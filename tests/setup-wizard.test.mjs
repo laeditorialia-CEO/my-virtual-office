@@ -30,8 +30,8 @@ test("el asistente comprueba conexión y permite alta e inicio de sesión", () =
 });
 
 test("el script de instalación contiene las tres migraciones en orden", () => {
-  const schema = setupSql.indexOf("CREATE TABLE IF NOT EXISTS public.profiles");
-  const trigger = setupSql.indexOf("CREATE OR REPLACE FUNCTION public.handle_new_user");
-  const queue = setupSql.indexOf("agent_job_queue");
+  const schema = setupSql.indexOf("create table if not exists public.profiles");
+  const trigger = setupSql.indexOf("create or replace function public.handle_new_user_profile");
+  const queue = setupSql.indexOf("public.agent_jobs");
   assert.ok(schema >= 0 && trigger > schema && queue > trigger);
 });
