@@ -56,6 +56,7 @@ import provider_layer_life
 import provider_layer_turns
 import provider_layer_gateway
 import office_life.routes as office_life_routes
+import kdp_approval_routes
 from agent_pc import AgentPCError, AgentPCStore
 from layout_library import LayoutLibrary, LayoutValidationError
 from openclaw_device import OpenClawDevice, pairing_status
@@ -19277,6 +19278,8 @@ class OfficeHandler(http.server.SimpleHTTPRequestHandler):
         parsed_url = urllib.parse.urlparse(self.path)
         request_path = parsed_url.path
         query_params = urllib.parse.parse_qs(parsed_url.query)
+        if kdp_approval_routes.dispatch(self, "GET", request_path, parsed_url.query):
+            return
         if request_path.startswith("/api/access/"):
             return self._handle_access_get(request_path)
         # (v0.11: the layer's agents only; Hermes API-server agents and VO's other providers keep 0.10's routes)
@@ -21266,6 +21269,8 @@ class OfficeHandler(http.server.SimpleHTTPRequestHandler):
     def _route_POST(self):
         parsed_url = urllib.parse.urlparse(self.path)
         request_path = parsed_url.path
+        if kdp_approval_routes.dispatch(self, "POST", request_path, parsed_url.query):
+            return
         if request_path.startswith("/api/access/"):
             return self._handle_access_post(request_path)
         # (v0.11: the agent is in the JSON body, read once and handed on unchanged; see the GET gate)
