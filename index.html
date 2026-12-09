@@ -107,9 +107,11 @@ filterText.oninput=renderTasks;filterState.onchange=renderTasks;
 // Supabase setup wizard: stores only the public project URL/key; never stores passwords.
 window.addEventListener("DOMContentLoaded",()=>{
  const $=id=>document.getElementById(id),message=$("setupMessage"),state=$("backendState"),topStatus=document.querySelector(".status");
+ const defaultConfig={url:"https://bqmpwkqkvtdjtloqdiub.supabase.co",anonKey:"sb_publishable_mnmKrvnCV6OZQ5XD9gpxXw_6JXYMV0M"};
+ const ensureBackend=()=>{if(!window.MVOBackend)throw new Error("No se ha cargado el adaptador. Recarga la oficina.");if(!window.MVOBackend.status().configured){window.MVOBackend.configure(defaultConfig);localStorage.setItem("mvo_supabase_public_config",JSON.stringify(defaultConfig));$("supabaseUrl").value=defaultConfig.url;$("supabaseKey").value=defaultConfig.anonKey;}return window.MVOBackend;};
  const say=(text,error=false)=>{message.textContent=text;message.classList.toggle("error",error);$("setupStatus").textContent=text};
  const paint=async()=>{
-  const status=window.MVOBackend?.status();
+  const status=ensureBackend().status();
   if(!status?.configured){state.textContent="SIN CONFIGURAR";topStatus.textContent="● MODO LOCAL · SIN BACKEND";return}
   try{
    const result=await MVOBackend.checkConnection();
@@ -129,11 +131,11 @@ window.addEventListener("DOMContentLoaded",()=>{
   }catch(error){say(error.message||"No se pudo configurar Supabase.",true)}
  };
  $("createAccount").onclick=async()=>{
-  try{if(!MVOBackend.status().configured)throw new Error("Conecta primero el proyecto Supabase.");const result=await MVOBackend.signUp($("authEmail").value.trim(),$("authPassword").value);$("authPassword").value="";await paint();if(!result.session)say("Cuenta creada. Revisa tu email para confirmar la dirección y después inicia sesión.");else say("Cuenta creada y sesión iniciada. La sincronización aún está pendiente de la siguiente fase.");}
+  try{ensureBackend();const result=await MVOBackend.signUp($("authEmail").value.trim(),$("authPassword").value);$("authPassword").value="";await paint();if(!result.session)say("Cuenta creada. Revisa tu email para confirmar la dirección y después inicia sesión.");else say("Cuenta creada y sesión iniciada. La sincronización aún está pendiente de la siguiente fase.");}
   catch(error){say(error.message||"No se pudo crear la cuenta.",true)}
  };
  $("signIn").onclick=async()=>{
-  try{if(!MVOBackend.status().configured)throw new Error("Conecta primero el proyecto Supabase.");const user=await MVOBackend.signIn($("authEmail").value.trim(),$("authPassword").value);$("authPassword").value="";say("Sesión iniciada: "+user.email+". La sincronización de tareas aún no está activada.");await paint();}
+  try{ensureBackend();const user=await MVOBackend.signIn($("authEmail").value.trim(),$("authPassword").value);$("authPassword").value="";say("Sesión iniciada: "+user.email+". La sincronización de tareas aún no está activada.");await paint();}
   catch(error){say(error.message||"No se pudo iniciar sesión.",true)}
  };
  $("signOut").onclick=async()=>{try{await MVOBackend.signOut();say("Sesión cerrada.");await paint()}catch(error){say(error.message||"No se pudo cerrar sesión.",true)}};
