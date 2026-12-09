@@ -24,47 +24,56 @@ async function executeAgentJob(job: Record<string, any>) {
     .select("id,owner_id,department_id,name,role,provider_key,status,configuration")
     .eq("id", job.agent_id).eq("owner_id", job.owner_id).single();
   if (agentError || !agent) throw new Error("Agent not found or not owned by this account");
-  if (agent.department_id !== task.department_id || agent.provider_key !== "openai") {
+  const provider = String(agent.provider_key || "");
+  if (agent.department_id !== task.department_id || !["openai", "gemini"].includes(provider)) {
     throw new Error("Agent provider or department configuration is invalid");
   }
 
   const { data: apiKey, error: keyError } = await admin.rpc("get_mvo_provider_key", {
-    p_owner_id: job.owner_id, p_provider: "openai"
+    p_owner_id: job.owner_id, p_provider: provider
   });
-  if (keyError || typeof apiKey !== "string" || !apiKey) throw new Error("OpenAI credential is not configured in Vault");
+  if (keyError || typeof apiKey !== "string" || !apiKey) throw new Error(`${provider} credential is not configured in Vault`);
 
   const config = agent.configuration && typeof agent.configuration === "object" ? agent.configuration : {};
-  const model = typeof config.model === "string" ? config.model : "gpt-4.1-mini";
+  const model = typeof config.model === "string" ? config.model : (provider === "gemini" ? "gemini-3.8-flash" : "gpt-4.1-mini");
   const role = String(agent.role || agent.name || "especialista").slice(0, 1000);
   const title = String(task.title || "").slice(0, 500);
   const description = String(task.description || "").slice(0, 12000);
 
-  const response = await fetch("https://api.openai.com/v1/chat/completions", {
-    method: "POST",
-    headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model,
-      temperature: 0.35,
-      max_tokens: 6000,
-      messages: [
-        {
-          role: "system",
-          content: `Eres ${role} dentro de My Virtual Office. Produce un entregable profesional, claro y completo en español. Trabaja únicamente sobre la tarea indicada. No afirmes haber ejecutado acciones externas, publicado, comprado, enviado mensajes ni accedido a sistemas. Si faltan datos, declara supuestos y preguntas pendientes. Entrega el resultado como Markdown listo para revisión humana.`
-        },
-        {
-          role: "user",
-          content: `TAREA: ${title}\n\nDESCRIPCIÓN Y CONTEXTO:\n${description || "Sin contexto adicional."}\n\nPrepara el entregable y añade al final una sección breve de comprobaciones y asuntos pendientes.`
-        }
-      ]
-    }),
-    signal: AbortSignal.timeout(90000)
-  });
+  const systemPrompt = `Eres ${role} dentro de My Virtual Office. Produce un entregable profesional, claro y completo en español. Trabaja únicamente sobre la tarea indicada. No afirmes haber ejecutado acciones externas, publicado, comprado, enviado mensajes ni accedido a sistemas. Si faltan datos, declara supuestos y preguntas pendientes. Entrega el resultado como Markdown listo para revisión humana.`;
+  const userPrompt = `TAREA: ${title}\\n\\nDESCRIPCIÓN Y CONTEXTO:\\n${description || "Sin contexto adicional."}\\n\\nPrepara el entregable y añade al final una sección breve de comprobaciones y asuntos pendientes.`;
+
+  let response: Response;
+  if (provider === "gemini") {
+    response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: "POST",
+      headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+        generationConfig: { temperature: 0.35, maxOutputTokens: 6000 }
+      }),
+      signal: AbortSignal.timeout(90000)
+    });
+  } else {
+    response = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model, temperature: 0.35, max_tokens: 6000,
+        messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }]
+      }),
+      signal: AbortSignal.timeout(90000)
+    });
+  }
   const result = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const message = String(result?.error?.message || `OpenAI API returned ${response.status}`);
+    const message = String(result?.error?.message || `${provider} API returned ${response.status}`);
     throw new Error(message.slice(0, 1000));
   }
-  const content = result?.choices?.[0]?.message?.content;
+  const content = provider === "gemini"
+    ? (result?.candidates?.[0]?.content?.parts || []).map((part: any) => typeof part.text === "string" ? part.text : "").join("")
+    : result?.choices?.[0]?.message?.content;
   if (typeof content !== "string" || !content.trim()) throw new Error("The model returned an empty deliverable");
   const deliverableContent = content.trim().slice(0, 60000);
 
@@ -75,7 +84,7 @@ async function executeAgentJob(job: Record<string, any>) {
     title: `Borrador: ${title}`.slice(0, 240),
     deliverable_type: "document",
     status: "draft",
-    metadata: { content: deliverableContent, provider: "openai", model, agent_id: agent.id, generated_at: new Date().toISOString() }
+    metadata: { content: deliverableContent, provider, model, agent_id: agent.id, generated_at: new Date().toISOString() }
   }).select("id,title,status").single();
   if (deliverableError || !deliverable) throw new Error("Could not save the draft deliverable");
 
@@ -87,7 +96,7 @@ async function executeAgentJob(job: Record<string, any>) {
   await admin.from("activity_logs").insert({
     owner_id: job.owner_id, actor_type: "agent", actor_id: agent.id,
     action: "draft_deliverable_created", entity_type: "deliverable", entity_id: deliverable.id,
-    details: { task_id: task.id, model, provider: "openai" }
+    details: { task_id: task.id, model, provider }
   });
   return { ok: true, deliverable_id: deliverable.id, title: deliverable.title, status: "draft", model };
 }
