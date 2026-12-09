@@ -118,6 +118,20 @@
     return data;
   }
 
+  async function updateTask(taskId, changes) {
+    if (!taskId || !changes || typeof changes !== "object") throw new TypeError("Cambios de tarea no válidos.");
+    const allowed = ["backlog", "todo", "in_progress", "blocked", "review", "done", "cancelled"];
+    const patch = {};
+    if (typeof changes.status === "string" && allowed.includes(changes.status)) patch.status = changes.status;
+    if (typeof changes.title === "string" && changes.title.trim()) patch.title = changes.title.trim().slice(0, 240);
+    if (!Object.keys(patch).length) throw new TypeError("No hay cambios válidos para guardar.");
+    const client = await getClient();
+    await currentUser(client);
+    const { data, error } = await client.from("tasks").update(patch).eq("id", taskId).select().single();
+    if (error) throw error;
+    return data;
+  }
+
   async function requestApproval(request) {
     if (!request || !APPROVAL_CATEGORIES.has(request.category)) {
       throw new TypeError("Tipo de aprobación no válido.");
@@ -169,6 +183,7 @@
     },
     list,
     createTask,
+    updateTask,
     requestApproval
   });
 })(window);
