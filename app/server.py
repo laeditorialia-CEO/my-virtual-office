@@ -57,6 +57,7 @@ import provider_layer_turns
 import provider_layer_gateway
 import office_life.routes as office_life_routes
 from director_orchestrator import PlanError, project_plan_snapshot
+from director_store import DirectorStore
 from agent_pc import AgentPCError, AgentPCStore
 from layout_library import LayoutLibrary, LayoutValidationError
 from openclaw_device import OpenClawDevice, pairing_status
@@ -755,6 +756,7 @@ PORT = VO_CONFIG["office"]["port"]
 WS_PORT = VO_CONFIG["office"]["wsPort"]
 WORKSPACE_BASE = VO_CONFIG["openclaw"]["homePath"]
 STATUS_DIR = VO_CONFIG["presence"]["statusDir"]
+DIRECTOR_STORE = DirectorStore(Path(STATUS_DIR) / "director.sqlite3")
 _OPENCLAW_PROXY_COOKIE_NAME = "vo_openclaw_proxy"
 def _load_or_create_secret(path):
     """A per-install secret kept across restarts (0600), so open tabs keep their
