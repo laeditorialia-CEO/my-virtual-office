@@ -87,7 +87,7 @@
   "approval_ledger": {
     "module": "app/kdp_approvals.py",
     "persistence": "VO_STATUS_DIR/kdp/approvals.json",
-    "status": "persistent_store_implemented_api_and_action_gate_pending",
+    "status": "persistent_store_and_owner_authenticated_http_api_integrated_action_gate_pending",
     "capabilities": [
       "request",
       "deduplicate_pending",
@@ -97,10 +97,15 @@
       "fail_closed_on_corrupt_store"
     ],
     "pending_integration": [
-      "owner-authenticated HTTP routes",
-      "approval gate at reserved action handlers",
-      "end-to-end authorization tests"
-    ]
+      "approval checks at reserved external/paid/publication action handlers",
+      "end-to-end authorization tests against those action handlers"
+    ],
+    "http_routes": {
+      "list": "GET /api/kdp/approvals",
+      "request": "POST /api/kdp/approvals/request",
+      "decision": "POST /api/kdp/approvals/{approval_id}/decision",
+      "access": "authenticated office manager only; agent tokens are denied"
+    }
   },
   "bootstrap": {
     "script": "scripts/bootstrap_kdp_office.py",
