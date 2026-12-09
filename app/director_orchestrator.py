@@ -243,3 +243,14 @@ def project_to_plan(project):
     })
     plan["project_id"] = project_id
     return plan
+
+def project_plan_snapshot(project):
+    """Build a read-only API snapshot of a project's Director plan."""
+    plan = project_to_plan(project)
+    ready = ready_tasks(plan["tasks"])
+    return {
+        "project_id": plan["project_id"],
+        "objective": plan["objective"],
+        "tasks": plan["tasks"],
+        "ready_task_ids": [task["id"] for task in ready],
+    }
