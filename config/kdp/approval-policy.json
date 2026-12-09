@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "policy_id": "kdp-human-approval-gates",
+  "autonomy": "high",
+  "director_general_may_autonomously": [
+    "research",
+    "plan",
+    "draft",
+    "organize",
+    "validate",
+    "prepare_files",
+    "run_tests",
+    "assign_internal_tasks",
+    "report_status"
+  ],
+  "human_approval_required_before": [
+    "spending_money_or_starting_paid_services",
+    "publishing_or_scheduling_public_content",
+    "contacting_third_parties_or_making_external_commitments",
+    "deleting_overwriting_migrating_or_replacing_canonical_assets",
+    "changing_credentials_permissions_or_access_controls",
+    "changing_production_infrastructure_or_public_dns"
+  ],
+  "defaults": {
+    "least_privilege": true,
+    "audit_log_required": true,
+    "reversible_changes_preferred": true,
+    "secrets_in_git": false,
+    "canonical_assets_read_only": true,
+    "external_publication_disabled_until_approved": true
+  }
+}
