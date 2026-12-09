@@ -117,7 +117,7 @@ def ready_tasks(tasks):
     for task in tasks:
         if not isinstance(task, dict) or task.get("status", "queued") not in SCHEDULABLE:
             continue
-        if task.get("approval_required") or task.get("action_type"):
+        if (task.get("approval_required") or task.get("action_type")) and task.get("approval_status") != "approved":
             continue
         deps = task.get("depends_on", [])
         if not isinstance(deps, list):
