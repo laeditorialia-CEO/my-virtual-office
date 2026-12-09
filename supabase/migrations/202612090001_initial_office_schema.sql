@@ -236,5 +236,6 @@ create policy "owner reads activity log" on public.activity_logs for select to a
 -- Grant only the client permissions needed; activity log writes remain server-only.
 grant select, insert, update on public.profiles to authenticated;
 grant select on public.departments to authenticated;
-grant select, insert, update, delete on public.projects, public.agents, public.tasks, public.deliverables to authenticated;\ngrant select, insert on public.approvals to authenticated;
+grant select, insert, update, delete on public.projects, public.agents, public.tasks, public.deliverables to authenticated;
+grant select, insert on public.approvals to authenticated;
 grant select on public.activity_logs to authenticated;
