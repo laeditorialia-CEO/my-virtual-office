@@ -87,7 +87,7 @@
   "approval_ledger": {
     "module": "app/kdp_approvals.py",
     "persistence": "VO_STATUS_DIR/kdp/approvals.json",
-    "status": "persistent_store_and_owner_authenticated_http_api_integrated_action_gate_pending",
+    "status": "persistent_store_owner_authenticated_api_and_kdp_workflow_dispatch_gate_integrated",
     "capabilities": [
       "request",
       "deduplicate_pending",
@@ -97,14 +97,29 @@
       "fail_closed_on_corrupt_store"
     ],
     "pending_integration": [
-      "approval checks at reserved external/paid/publication action handlers",
-      "end-to-end authorization tests against those action handlers"
+      "provider-level enforcement for external tools invoked outside the native KDP workflow",
+      "owner-facing approval UI and automatic binding of approved request IDs to task metadata",
+      "end-to-end live-office verification after deployment"
     ],
     "http_routes": {
       "list": "GET /api/kdp/approvals",
       "request": "POST /api/kdp/approvals/request",
       "decision": "POST /api/kdp/approvals/{approval_id}/decision",
       "access": "authenticated office manager only; agent tokens are denied"
+    },
+    "workflow_gate": {
+      "status": "implemented_fail_closed",
+      "scope": "KDP project tasks tagged kdp and la-pandilla-de-medianoche",
+      "reserved_actions": [
+        "spend",
+        "publish",
+        "schedule",
+        "external_contact",
+        "canonical_asset_change",
+        "credentials_or_permissions_change",
+        "infrastructure_or_dns_change"
+      ],
+      "behavior": "reserved task remains in Backlog and is not dispatched until approval_id, action, task_id and exact scope match an approved ledger record"
     }
   },
   "bootstrap": {
