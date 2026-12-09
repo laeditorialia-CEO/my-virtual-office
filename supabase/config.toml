@@ -1,0 +1,4 @@
+project_id = "bqmpwkqkvtdjtloqdiub"
+
+[functions.mvo-job-runner]
+verify_jwt = false
