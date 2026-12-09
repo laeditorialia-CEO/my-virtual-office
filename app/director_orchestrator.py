@@ -131,6 +131,12 @@ def resolve_approval(task, decision, note=""):
     """Apply one explicit approval decision to a single gated task."""
     if not isinstance(task, dict) or not (task.get("approval_required") or task.get("action_type")):
         raise PlanError("Task does not require approval.")
+    # An approval is a one-shot decision for a task that is still waiting.
+    # Never allow a late/replayed approval to resurrect cancelled or terminal work.
+    if str(task.get("status") or "").lower() != "awaiting_approval":
+        raise PlanError("Task is not awaiting approval.")
+    if task.get("approval_status") in {"approved", "rejected"}:
+        raise PlanError("Task approval has already been resolved.")
     decision = str(decision or "").strip().lower()
     if decision not in {"approved", "rejected"}:
         raise PlanError("Decision must be approved or rejected.")
