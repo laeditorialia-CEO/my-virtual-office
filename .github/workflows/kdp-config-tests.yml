@@ -8,12 +8,14 @@ on:
     paths:
       - "app/kdp_approvals.py"
       - "app/kdp_approval_routes.py"
+      - "app/kdp_workflow_gate.py"
       - "app/server.py"
       - "config/kdp/**"
       - "schemas/kdp/**"
       - "scripts/bootstrap_kdp_office.py"
       - "tests/test_kdp_approvals.py"
       - "tests/test_kdp_approval_routes.py"
+      - "tests/test_kdp_workflow_gate.py"
       - "tests/test_kdp_configuration.py"
       - ".github/workflows/kdp-config-tests.yml"
   pull_request:
@@ -45,5 +47,7 @@ jobs:
         run: python tests/test_kdp_approvals.py -v
       - name: Validate authenticated approval API routes
         run: python tests/test_kdp_approval_routes.py -v
+      - name: Validate fail-closed KDP workflow action gate
+        run: python tests/test_kdp_workflow_gate.py -v
       - name: Compile KDP runtime modules
-        run: python -m py_compile app/server.py app/kdp_approvals.py app/kdp_approval_routes.py
+        run: python -m py_compile app/server.py app/kdp_approvals.py app/kdp_approval_routes.py app/kdp_workflow_gate.py
