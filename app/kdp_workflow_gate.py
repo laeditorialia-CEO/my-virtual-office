@@ -9,8 +9,8 @@ RESERVED_ACTIONS = {
     "schedule",
     "external_contact",
     "canonical_asset_change",
-    "access_control_change",
-    "infrastructure_change",
+    "credentials_or_permissions_change",
+    "infrastructure_or_dns_change",
 }
 
 
