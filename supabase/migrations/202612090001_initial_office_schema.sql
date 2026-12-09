@@ -90,9 +90,9 @@ create table if not exists public.tasks (
   updated_at timestamptz not null default now(),
   unique (id, owner_id),
   constraint tasks_project_owner_fk
-    foreign key (project_id, owner_id) references public.projects(id, owner_id) on delete set null,
+    foreign key (project_id, owner_id) references public.projects(id, owner_id) on delete set null (project_id),
   constraint tasks_agent_owner_fk
-    foreign key (agent_id, owner_id) references public.agents(id, owner_id) on delete set null
+    foreign key (agent_id, owner_id) references public.agents(id, owner_id) on delete set null (agent_id)
 );
 
 create table if not exists public.deliverables (
@@ -112,7 +112,7 @@ create table if not exists public.deliverables (
   constraint deliverables_project_owner_fk
     foreign key (project_id, owner_id) references public.projects(id, owner_id) on delete set null,
   constraint deliverables_task_owner_fk
-    foreign key (task_id, owner_id) references public.tasks(id, owner_id) on delete set null
+    foreign key (task_id, owner_id) references public.tasks(id, owner_id) on delete set null (task_id)
 );
 
 create table if not exists public.approvals (
