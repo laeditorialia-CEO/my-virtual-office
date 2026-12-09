@@ -98,15 +98,23 @@ begin
     raise exception 'A valid worker identifier is required';
   end if;
 
-  update public.agent_jobs
+  with exhausted as (
+    update public.agent_jobs
+    set status = 'failed',
+        locked_at = null,
+        locked_by = null,
+        lease_expires_at = null,
+        last_error = coalesce(last_error, 'Lease expired after maximum attempts')
+    where status = 'running'
+      and lease_expires_at <= now()
+      and attempts >= max_attempts
+    returning id
+  )
+  update public.agent_job_attempts
   set status = 'failed',
-      locked_at = null,
-      locked_by = null,
-      lease_expires_at = null,
-      last_error = coalesce(last_error, 'Lease expired after maximum attempts')
-  where status = 'running'
-    and lease_expires_at <= now()
-    and attempts >= max_attempts;
+      finished_at = now(),
+      error = coalesce(error, 'Worker lease expired after maximum attempts')
+  where job_id in (select id from exhausted) and status = 'running';
 
   with candidate as (
     select id
