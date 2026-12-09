@@ -13,7 +13,7 @@ test("inline classic scripts in the deployed office compile", () => {
     .filter(Boolean);
   assert.ok(scripts.length >= 2, "expected the app's classic inline scripts");
   scripts.forEach((source, index) => {
-    assert.doesNotThrow(() => new Script(source), \`inline script \${index + 1} must parse\`);
+    assert.doesNotThrow(() => new Script(source), "inline script " + (index + 1) + " must parse");
   });
 });
 
