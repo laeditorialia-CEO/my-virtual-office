@@ -31,4 +31,4 @@ jobs:
         with:
           python-version: "3.12"
       - name: Validate KDP configuration contracts
-        run: python -m unittest tests.test_kdp_configuration -v
+        run: python tests/test_kdp_configuration.py -v
