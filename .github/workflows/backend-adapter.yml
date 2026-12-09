@@ -4,6 +4,7 @@ on:
     paths:
       - "backend-adapter.js"
       - "supabase/migrations/**"
+      - "tests/agent-job-queue-migration.test.mjs"
       - "docs/BACKEND-IMPLEMENTATION.md"
       - "tests/supabase-migration.test.mjs"
       - "tests/backend-adapter.test.mjs"
@@ -24,4 +25,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test tests/backend-adapter.test.mjs tests/supabase-migration.test.mjs
+      - run: node --test tests/backend-adapter.test.mjs tests/supabase-migration.test.mjs tests/agent-job-queue-migration.test.mjs
