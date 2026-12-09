@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101329"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest">
-<script src="./backend-adapter.js?v=mvo6" defer></script><link rel="icon" href="./icon.svg" type="image/svg+xml"><meta name="description" content="My Virtual Office — centro de operaciones editorial">
+<script src="./backend-adapter.js?v=mvo7" defer></script><link rel="icon" href="./icon.svg" type="image/svg+xml"><meta name="description" content="My Virtual Office — centro de operaciones editorial">
 <title>My Virtual Office</title>
 <style>
 :root{--bg:#0d1022;--panel:#171b35;--panel2:#202647;--line:#343c65;--ink:#f3f5ff;--muted:#a4acd0;--cyan:#5de5e0;--violet:#a58bff;--green:#76e6a2;--amber:#ffd27a;--red:#ff8297}
@@ -109,7 +109,7 @@ async function syncRemoteTasks(){
 async function persistCloudTask(t){
  if(!backendSessionActive||!t?.remote_id)return;
  try{await MVOBackend.updateTask(t.remote_id,{status:cloudStatus(t.state)});}
- catch(error){say("La tarea se guardó en este dispositivo, pero no se pudo actualizar en la nube: "+(error.message||error),true);}
+ catch(error){const m=document.getElementById("setupMessage");if(m){m.textContent="La tarea se guardó en este dispositivo, pero no se pudo actualizar en la nube: "+(error.message||error);m.classList.add("error");}}
 }
 function exportBackup(){const blob=new Blob([JSON.stringify({app:"My Virtual Office",version:2,exportedAt:new Date().toISOString(),tasks},null,2)],{type:"application/json"});const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="my-virtual-office-backup.json";a.click();URL.revokeObjectURL(url)}
 function importBackup(file){const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(!Array.isArray(data.tasks))throw new Error("Formato no válido");if(!confirm("La importación sustituirá las tareas actuales de este navegador. ¿Continuar?"))return;tasks=data.tasks.filter(t=>t&&typeof t.title==="string"&&t.title.trim()).map((t,i)=>({id:t.id??(Date.now()+i),title:t.title.trim().slice(0,240),dept:typeof t.dept==="string"?t.dept.slice(0,100):"Sin asignar",date:typeof t.date==="string"?t.date:"",state:["Pendiente","En curso","Completada"].includes(t.state)?t.state:"Pendiente"}));save();alert("Copia importada correctamente.")}catch(e){alert("No se pudo importar: "+e.message)}};reader.readAsText(file)}
