@@ -12,12 +12,23 @@ from urllib.parse import parse_qs
 from kdp_approvals import ApprovalLedger, ApprovalLedgerError
 
 
+def owner_access_allowed(access) -> bool:
+    """Require a human session or trusted loopback, not merely an open installation."""
+    return bool(
+        access
+        and access.authenticated
+        and access.can_manage
+        and not access.as_agent
+        and (getattr(access, "via_session", False) or getattr(access, "via_loopback", False))
+    )
+
+
 def dispatch(handler, method: str, path: str, query: str = "") -> bool:
     if not path.startswith("/api/kdp/approvals"):
         return False
 
     access = handler._vo_access()
-    if not access.authenticated or not access.can_manage or access.as_agent:
+    if not owner_access_allowed(access):
         handler._send_json({"ok": False, "error": "forbidden",
                             "message": "KDP approvals are restricted to the authenticated office owner."}, 403)
         return True
