@@ -38,3 +38,12 @@ Dirección general puede planificar, organizar y preparar trabajo interno. Requi
 6. Panel de auditoría, costes, aprobaciones y supervisión.
 
 Cada fase debe probarse antes de activar la siguiente. No se habilitarán acciones externas ni gasto automático sin autorización.
+
+## Publicación con GitHub Pages
+
+El flujo de despliegue está en `.github/workflows/pages.yml` y se ejecuta al actualizar `main` o manualmente desde Actions. En el repositorio, Pages debe estar habilitado y configurado para usar **GitHub Actions** como origen de publicación. La publicación solo se considera completada cuando el job `deploy` termina en verde y la URL pública responde correctamente.
+
+Comprobación tras cambiar la configuración de Pages:
+1. Abrir la pestaña **Actions** y localizar el flujo de Pages.
+2. Confirmar que `Configure Pages`, `Upload artifact` y `Deploy` terminan correctamente.
+3. Abrir la URL publicada y probar la carga inicial, la navegación y la persistencia local.
