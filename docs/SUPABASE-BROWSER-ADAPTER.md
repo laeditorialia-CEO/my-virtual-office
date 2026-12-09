@@ -1,30 +1,20 @@
-# Adaptador de navegador para Supabase
+# Asistente de conexión Supabase
 
-El archivo raíz `backend-adapter.js` añade una capa opcional para la futura conexión autenticada. Se carga en la página, pero permanece inactivo y no hace peticiones mientras no se invoque `MVOBackend.configure(...)`.
+La pestaña **Conexión** de la aplicación permite provisionar el acceso al proyecto desde el navegador.
 
-## Configuración futura
+## Pasos
+1. Crear un proyecto en Supabase.
+2. Abrir SQL Editor y ejecutar una sola vez el archivo `supabase/setup.sql`, que reúne las tres migraciones en orden.
+3. Copiar Project URL y la clave pública anon/publishable desde la configuración API del proyecto.
+4. Pegarlas en la pestaña Conexión y pulsar «Guardar y comprobar conexión».
+5. Crear una cuenta o iniciar sesión. Si Supabase exige confirmación por email, completar ese paso antes de iniciar sesión.
 
-Desde un módulo de inicialización de la aplicación se podrá llamar:
+La aplicación guarda únicamente la URL y la clave pública en el almacenamiento local del navegador. No guarda la contraseña. Nunca introduzcas una clave `service_role`, `sb_secret_` ni una contraseña de base de datos.
 
-```js
-MVOBackend.configure({
-  url: "https://TU-PROYECTO.supabase.co",
-  anonKey: "TU_CLAVE_PUBLICA_ANON_O_PUBLISHABLE"
-});
-```
+## Límite funcional
 
-La clave pública anon/publishable está diseñada para uso en navegador y queda limitada por las políticas RLS. Nunca se debe introducir `service_role`, una contraseña de base de datos ni otra credencial privada. No guardar la configuración ni credenciales privadas en el repositorio.
+El asistente activa la configuración y autenticación. **No activa la sincronización de tareas**: el panel de tareas continúa usando `localStorage` y no se modifica al conectar el backend. La sincronización se añadirá por separado después de validar RLS con dos usuarios y diseñar una migración aditiva que no sobrescriba los datos locales.
 
-## Operaciones incluidas
+## API del adaptador
 
-- Autenticación por email/contraseña y cierre de sesión.
-- Lectura acotada de departamentos, proyectos, agentes, tareas, entregables, aprobaciones y registros.
-- Alta de tareas asociadas al usuario autenticado.
-- Solicitud de aprobación que siempre se crea como `pending`.
-- No hay método de navegador para aprobar/rechazar solicitudes ni para escribir en el registro de auditoría.
-
-## Estado y límites
-
-Este adaptador **no activa Supabase por sí solo**. No existe aún URL/clave de proyecto configurada, ni se ha ejecutado la migración SQL en una instancia real. La interfaz actual de tareas sigue usando localStorage y no se migra automáticamente. La sincronización solo se conectará después de provisionar el proyecto, ejecutar la migración y superar pruebas RLS con dos usuarios.
-
-La librería Supabase JS se descarga dinámicamente desde jsDelivr únicamente después de configurar el backend. Sin configuración, la aplicación mantiene el modo local y no depende de esa descarga.
+`MVOBackend.configure({ url, anonKey })` configura el proyecto. `checkConnection()` comprueba que la API responde y devuelve si existe sesión; `signUp(email, password)` registra una cuenta; `signIn(email, password)` y `signOut()` gestionan la sesión. Las operaciones de lectura/escritura siguen acotadas por las políticas RLS.
