@@ -64,7 +64,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}.shell{max-width
 <h4>3 · Crear tu acceso</h4>
 <label class="setup-label" for="authEmail">Email</label><input class="field" id="authEmail" type="email" placeholder="tu@email.com" autocomplete="email">
 <label class="setup-label" for="authPassword">Contraseña (mínimo 8 caracteres)</label><input class="field" id="authPassword" type="password" placeholder="Contraseña" autocomplete="new-password">
-<div class="setup-actions"><button class="primary" id="createAccount" type="button">Crear cuenta</button><button class="secondary" id="signIn" type="button">Iniciar sesión</button><button class="secondary" id="signOut" type="button">Cerrar sesión</button></div>
+<div class="setup-actions"><button class="primary" id="createAccount" type="button">Crear cuenta</button><button class="secondary" id="signIn" type="button">Iniciar sesión</button><button class="secondary" id="resendConfirmation" type="button">Reenviar confirmación</button><button class="secondary" id="signOut" type="button">Cerrar sesión</button></div>
 </div>
 <div class="setup-step">
 <h4>Estado y siguiente fase</h4>
@@ -218,6 +218,17 @@ window.addEventListener("DOMContentLoaded",()=>{
  $("signIn").onclick=async()=>{
   try{ensureBackend();const user=await MVOBackend.signIn($("authEmail").value.trim(),$("authPassword").value);$("authPassword").value="";remoteSyncLoaded=false;say("Sesión iniciada: "+user.email+". Activando sincronización…");await paint();}
   catch(error){say(error.message||"No se pudo iniciar sesión.",true)}
+ };
+ $("resendConfirmation").onclick=async()=>{
+  try{
+   ensureBackend();
+   const email=$("authEmail").value.trim();
+   if(!email)throw new Error("Escribe el mismo email con el que creaste la cuenta.");
+   $("resendConfirmation").disabled=true;
+   await MVOBackend.resendConfirmation(email,window.location.origin+window.location.pathname);
+   say("Solicitud enviada. Revisa la bandeja de entrada y Spam; utiliza el correo más reciente.");
+  }catch(error){say(error.message||"No se pudo reenviar la confirmación.",true)}
+  finally{$("resendConfirmation").disabled=false;}
  };
  $("signOut").onclick=async()=>{try{await MVOBackend.signOut();say("Sesión cerrada.");await paint()}catch(error){say(error.message||"No se pudo cerrar sesión.",true)}};
 });
