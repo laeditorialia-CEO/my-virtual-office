@@ -41,6 +41,7 @@ An approval is bound to one exact action and must show destination, content or a
 
 The additive module app/director_orchestrator.py now provides deterministic primitives and a read-only adapter for the existing Markdown-backed project board:
 - project_to_plan(): translates existing project columns/tasks into a validated Director plan without mutating project data or starting the workflow;
+- The adapter preserves the source project ID in its normalized plan, so future route handlers can bind approvals and task operations to the correct project.
 - plan validation (unique IDs, known dependencies, cycle detection and valid states);
 - dependency-aware ready-task selection;
 - per-task approval decisions for spending, publishing and external commitments;
