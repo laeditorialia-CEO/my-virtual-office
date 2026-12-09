@@ -20,6 +20,15 @@ Agents may research, plan, draft, create internal files, code, test, organize ta
 
 An approval is bound to one exact action and must show destination, content or amount, and consequences. Approval does not authorize future similar actions. The owner can cancel any task; cancellation propagates to dependent queued work and is audited.
 
+### Existing server integration contract (audited)
+
+- All HTTP requests pass through the server's `_vo_gate` before route dispatch: host allow-list, same-origin checks and office authentication are already centralized.
+- Mutating routes that require owner authority should additionally use the same manager check pattern as `office_life/routes.py` (`_vo_access`, reject agent tokens, require `can_manage`).
+- Project data is Markdown-backed through `PROJECT_STORE`; writes use `_PROJECTS_FILE_LOCK`, `_load_projects()` and `_save_projects()` so the store's per-thread snapshot is preserved.
+- The existing project workflow already has start/stop/auto-mode handlers. Director integration must coordinate with these rather than create a second workflow runner.
+- Never hold the project file lock while calling an AI provider. Persist a state transition under lock, release it, call the provider, then persist the result under lock.
+- Cancellation must use the existing provider interruption path for active runs; setting a database flag alone does not stop a running process.
+
 ## Runtime boundaries
 
 - GitHub is source control. Work is isolated on this feature branch.
