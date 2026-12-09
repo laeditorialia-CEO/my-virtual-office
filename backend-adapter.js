@@ -150,21 +150,26 @@
   }
 
 
-  async function saveProviderKey(apiKey) {
-    if (typeof apiKey !== "string" || apiKey.trim().length < 30) throw new TypeError("Introduce una clave API válida.");
+  async function saveProviderKey(apiKey, provider) {
+    provider = String(provider || "gemini").toLowerCase();
+    if (!["gemini", "openai"].includes(provider)) throw new TypeError("Proveedor no admitido.");
+    if (typeof apiKey !== "string" || apiKey.trim().length < 20) throw new TypeError("Introduce una clave API válida.");
     const client = await getClient();
     await currentUser(client);
-    const { data, error } = await client.rpc("save_mvo_provider_key", { p_provider: "openai", p_api_key: apiKey.trim() });
+    const { data, error } = await client.rpc("save_mvo_provider_key", { p_provider: provider, p_api_key: apiKey.trim() });
     if (error) throw error;
     return data;
   }
 
-  async function configureAgent(agentId, model) {
+  async function configureAgent(agentId, model, provider) {
     if (!agentId) throw new TypeError("Selecciona un agente.");
+    provider = String(provider || "gemini").toLowerCase();
+    if (!["gemini", "openai"].includes(provider)) throw new TypeError("Proveedor no admitido.");
     const client = await getClient();
     await currentUser(client);
+    const defaultModel = provider === "gemini" ? "gemini-3.8-flash" : "gpt-4.1-mini";
     const { data, error } = await client.rpc("configure_mvo_agent", {
-      p_agent_id: agentId, p_provider: "openai", p_model: String(model || "gpt-4.1-mini").trim()
+      p_agent_id: agentId, p_provider: provider, p_model: String(model || defaultModel).trim()
     });
     if (error) throw error;
     return data;
