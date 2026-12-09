@@ -47,17 +47,17 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}.shell{max-width
 <div class="sectionhead"><div><h3>Activar la infraestructura</h3><small class="muted">Asistente de conexión · las tareas locales no se modifican.</small></div><span class="pill" id="backendState">SIN CONFIGURAR</span></div>
 <div class="setup-grid">
 <div class="setup-step">
-<h4>1 · Crear la base de datos</h4>
-<p>Crea un proyecto gratuito en Supabase. Después abre el SQL Editor y ejecuta el script completo de instalación, una sola vez.</p>
-<div class="setup-actions"><a href="https://supabase.com/dashboard" target="_blank" rel="noopener">Abrir Supabase ↗</a><a href="https://raw.githubusercontent.com/laeditorialia-CEO/my-virtual-office/main/supabase/setup.sql" target="_blank" rel="noopener">Abrir SQL de instalación ↗</a></div>
-<p>En Project Settings → API copia la Project URL y la clave pública anon/publishable. Nunca uses service_role ni una clave secreta.</p>
+<h4>1 · Infraestructura instalada</h4>
+<p>La base de datos de My Virtual Office ya está creada en tu organización LA EDITORIAL IA. El esquema y las políticas de seguridad están aplicados y verificados.</p>
+<div class="setup-actions"><a href="https://supabase.com/dashboard/project/bqmpwkqkvtdjtloqdiub" target="_blank" rel="noopener">Abrir proyecto Supabase ↗</a></div>
+<p>La conexión pública está preconfigurada. No necesitas copiar claves ni ejecutar SQL manualmente.</p>
 </div>
 <div class="setup-step">
-<h4>2 · Conectar el proyecto</h4>
-<label class="setup-label" for="supabaseUrl">Project URL</label><input class="field" id="supabaseUrl" type="url" placeholder="https://tu-proyecto.supabase.co" autocomplete="url">
-<label class="setup-label" for="supabaseKey">Clave pública anon / publishable</label><input class="field" id="supabaseKey" type="password" placeholder="Clave pública de Supabase" autocomplete="off">
-<button class="primary" id="connectBackend" type="button">Guardar y comprobar conexión</button>
-<p>La clave pública se guarda en este dispositivo. Está diseñada para el navegador y queda limitada por las políticas RLS.</p>
+<h4>2 · Conexión segura</h4>
+<label class="setup-label" for="supabaseUrl">Project URL</label><input class="field" id="supabaseUrl" type="url" readonly autocomplete="url">
+<label class="setup-label" for="supabaseKey">Clave pública publishable</label><input class="field" id="supabaseKey" type="password" readonly autocomplete="off">
+<button class="primary" id="connectBackend" type="button">Comprobar conexión</button>
+<p>Configuración pública cargada automáticamente. La clave secreta de servidor nunca se expone al navegador.</p>
 </div>
 <div class="setup-step">
 <h4>3 · Crear tu acceso</h4>
