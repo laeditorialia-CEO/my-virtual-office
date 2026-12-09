@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "roles": [
+    {"id":"director_general","purpose":"Coordinate priorities, assign internal work, review status and escalate reserved decisions.","autonomy":"high","can_publish":false,"can_spend":false},
+    {"id":"creative_director","purpose":"Protect creative identity, characters, voices, scripts, scenes, gestures and continuity.","autonomy":"review_and_recommend","can_publish":false,"can_spend":false},
+    {"id":"research","purpose":"Research claims, collect sources and record evidence and uncertainty.","autonomy":"high","can_publish":false,"can_spend":false},
+    {"id":"script_story","purpose":"Prepare drafts using approved briefs and references to canonical creative assets.","autonomy":"draft_only","can_publish":false,"can_spend":false},
+    {"id":"production","purpose":"Prepare production packages and media drafts without changing canonical originals.","autonomy":"draft_only","can_publish":false,"can_spend":false},
+    {"id":"quality_control","purpose":"Check factual accuracy, continuity, format, rights and technical requirements.","autonomy":"review_and_block","can_publish":false,"can_spend":false},
+    {"id":"distribution","purpose":"Prepare metadata, captions and scheduling proposals; never publish without human approval.","autonomy":"prepare_only","can_publish":false,"can_spend":false},
+    {"id":"analytics","purpose":"Analyze published performance and propose experiments; public changes require approval.","autonomy":"analyze_and_recommend","can_publish":false,"can_spend":false}
+  ]
+}
