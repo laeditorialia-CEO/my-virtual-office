@@ -11,10 +11,10 @@ Centro de operaciones editorial, diseñado primero para móvil.
 - Copia de seguridad de tareas mediante exportación/importación JSON.
 - Manifiesto PWA e icono para instalación como aplicación web.
 - Service worker para conservar la carcasa de la aplicación y permitir apertura offline tras la primera carga.
-- Persistencia de tareas en `localStorage` del navegador.
+- Persistencia local de tareas en `localStorage` y sincronización con Supabase al iniciar sesión; las tareas locales antiguas se copian a la nube sin borrar la copia del dispositivo.
 
 ## Límites actuales
-Esta versión es un **prototipo PWA con conexión Supabase opcional**. El asistente permite configurar el proyecto y autenticar usuarios cuando se provisiona Supabase. Las tareas del panel siguen guardándose en `localStorage`: todavía no hay sincronización entre dispositivos, agentes IA en segundo plano, scheduler ni ejecución autónoma 24/7. La disponibilidad offline no implica sincronización ni ejecución autónoma.
+Esta versión es un **prototipo PWA con conexión Supabase opcional**. El asistente permite configurar el proyecto y autenticar usuarios cuando se provisiona Supabase. Las tareas se guardan localmente y, con sesión autenticada, se sincronizan con Supabase; las tareas locales antiguas se copian a la nube al iniciar sesión sin borrar la copia del navegador. Todavía no hay agentes IA en segundo plano ni scheduler activo. La disponibilidad offline no implica sincronización ni ejecución autónoma.
 
 ## Gobierno y autorizaciones
 Dirección general puede planificar, organizar y preparar trabajo interno. Requieren aprobación explícita del usuario: (1) gastos y compromisos económicos; (2) publicación o distribución de contenidos; (3) contratos, mensajes vinculantes y otros compromisos externos. Las credenciales y secretos nunca deben guardarse en el frontend ni en el repositorio.
