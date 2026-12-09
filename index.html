@@ -249,7 +249,7 @@ window.addEventListener("DOMContentLoaded",()=>{
    const email=$("authEmail").value.trim();
    if(!email)throw new Error("Escribe el mismo email con el que creaste la cuenta.");
    $("resendConfirmation").disabled=true;
-   await MVOBackend.resendConfirmation(email,window.location.origin+window.location.pathname);
+   await MVOBackend.resendConfirmation(email,"https://laeditorialia-ceo.github.io/my-virtual-office/");
    say("Solicitud enviada. Revisa la bandeja de entrada y Spam; utiliza el correo más reciente.");
   }catch(error){say(error.message||"No se pudo reenviar la confirmación.",true)}
   finally{$("resendConfirmation").disabled=false;}
