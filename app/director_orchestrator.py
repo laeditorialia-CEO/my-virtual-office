@@ -254,3 +254,33 @@ def project_plan_snapshot(project):
         "tasks": plan["tasks"],
         "ready_task_ids": [task["id"] for task in ready],
     }
+
+def workflow_ready_task_ids(project, stored_plan):
+    """Return task IDs safe for the legacy workflow to dispatch.
+
+    Live board columns provide current progress; persisted Director approval
+    decisions are overlaid so sensitive tasks cannot enter the backlog runner
+    before explicit approval. This function is read-only.
+    """
+    live = project_to_plan(project)
+    if not isinstance(stored_plan, dict) or not isinstance(stored_plan.get("tasks"), list):
+        raise PlanError("Stored Director plan is invalid.")
+    saved_by_id = {
+        _task_id(task.get("id")): task
+        for task in stored_plan["tasks"]
+        if isinstance(task, dict) and _task_id(task.get("id"))
+    }
+    for task in live["tasks"]:
+        saved = saved_by_id.get(task["id"])
+        if not saved:
+            continue
+        if saved.get("approval_required") or saved.get("action_type"):
+            task["approval_required"] = True
+            task["action_type"] = saved.get("action_type") or task.get("action_type")
+            task["approval_status"] = saved.get("approval_status")
+            task["approval_note"] = saved.get("approval_note", "")
+            if saved.get("approval_status") == "rejected":
+                task["status"] = "cancelled"
+            elif task["status"] == "awaiting_approval" and saved.get("approval_status") == "approved":
+                task["status"] = saved.get("status", "queued")
+    return [task["id"] for task in ready_tasks(live["tasks"])]
