@@ -21,6 +21,6 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile Director server modules
-        run: python -m py_compile app/server.py app/director_orchestrator.py
+        run: python -m py_compile app/server.py app/director_orchestrator.py app/director_store.py
       - name: Run Director orchestration tests
-        run: python -m unittest discover -s tests -p "test_director_orchestrator.py" -v
+        run: python -m unittest discover -s tests -p "test_director*.py" -v
