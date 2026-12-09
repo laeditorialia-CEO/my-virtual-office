@@ -3,6 +3,7 @@
 This repository contains two ordered migrations:
 - `supabase/migrations/202612090001_initial_office_schema.sql`: schema, RLS and approval protections.
 - `supabase/migrations/202612090002_auth_profile_trigger.sql`: automatic profile creation for new Auth users.
+- `supabase/migrations/202612090003_agent_job_queue.sql`: leased job queue, attempt history, bounded retries and server-only claim/finish functions.
 
 ## What the schema establishes
 
@@ -40,4 +41,5 @@ The schema contains no credentials, API keys or service-role secrets.
 2. Add a server-side approval endpoint using service-role credentials held only in server secrets.
 3. Implement authenticated frontend data access and migrate local tasks without overwriting existing browser data.
 4. Add private Storage buckets and signed access for deliverables.
-5. Add an auditable job queue and worker only after the database and authorization tests pass.
+5. Apply the job queue migration only after the first two migrations. It creates a durable queue and worker-only claim/finish functions; it does not start a worker or enable autonomous execution by itself.
+6. Deploy a trusted worker with service-role credentials held only in server secrets. Verify lease expiry, retry limits, idempotency and audit logging before scheduling work.
