@@ -103,3 +103,12 @@ Every task has an owner agent, status, priority, input/output references, depend
 - Unit coverage verifies pending, approved and rejected sensitive tasks and dependency readiness.
 
 - The workflow-dispatch gate passed GitHub Actions run 48349035954: Python 3.12 syntax compilation succeeded and all 18 Director tests passed (`Ran 18 tests`, `OK`).
+
+
+### Android-first Director General frontend
+- Added `app/director.html`, `app/director.css` and `app/director.js`: a standalone responsive control panel in the existing dark pixel-office visual language.
+- The existing office's More menu now links to **Director General**. The original office canvas, characters, scenes and source creative assets are untouched.
+- The dashboard reads the existing project list, displays a selected project's live or persisted Director plan, ready-task count, approval state and audit events.
+- The owner can explicitly synchronize a project and approve/reject tasks flagged as sensitive. The server remains the authority for manager permissions; the UI is not treated as a security boundary.
+- The 10 departments and 18 profile slots are clearly marked as a provisional structure, not as connected or running agents. They must be reconciled with the owner's source org chart before activation.
+- No deployment was performed. The dashboard is committed to the feature branch and will be served by the existing app once that branch is built/run; the public domain is not assumed to be connected to this branch.
