@@ -111,10 +111,8 @@ class CancellationTests(unittest.TestCase):
         self.assertEqual(tasks[0]["status"], "queued")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-# The adapter tests intentionally exercise the existing board schema without writes.\nclass ExistingProjectAdapterTests(unittest.TestCase):
+# The adapter tests intentionally exercise the existing board schema without writes.
+class ExistingProjectAdapterTests(unittest.TestCase):
     def test_maps_existing_board_columns_without_mutating_project(self):
         from director_orchestrator import project_to_plan
 
@@ -150,3 +148,7 @@ if __name__ == "__main__":
                 "id": "p1", "title": "Project",
                 "columns": [], "tasks": [{"id": "", "title": "Missing id"}],
             })
+
+
+if __name__ == "__main__":
+    unittest.main()
