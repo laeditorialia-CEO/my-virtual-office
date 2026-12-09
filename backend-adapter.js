@@ -15,7 +15,7 @@
   let clientPromise = null;
 
   function isPrivilegedKey(key) {
-    if (/^sb_secret_/i.test(key)) return true;
+    if (/^sb_secret_/i.test(key) || /service[_-]?role/i.test(key)) return true;
     const parts = key.split(".");
     if (parts.length !== 3) return false;
     try {
