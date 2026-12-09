@@ -204,7 +204,13 @@
 
   root.MVOBackend = Object.freeze({
     configure(value) {
-      config = validateConfig(value);
+      const nextConfig = validateConfig(value);
+      // Keep the existing Supabase client (and its persisted auth session)
+      // when the public project configuration has not changed.
+      if (config && config.url === nextConfig.url && config.anonKey === nextConfig.anonKey) {
+        return { configured: true, mode: "supabase" };
+      }
+      config = nextConfig;
       clientPromise = null;
       return { configured: true, mode: "supabase" };
     },
@@ -219,7 +225,16 @@
       const client = await getClient();
       const { data, error } = await client.auth.signInWithPassword({ email, password });
       if (error) throw error;
-      return data.user;
+      // Do not report a successful login until the same client can read
+      // the persisted session and verify the authenticated user.
+      if (!data.session) throw new Error("Supabase aceptó el acceso, pero no devolvió una sesión. Vuelve a iniciar sesión.");
+      const { data: sessionData, error: sessionError } = await client.auth.getSession();
+      if (sessionError) throw sessionError;
+      if (!sessionData.session) throw new Error("El acceso se validó, pero la sesión no se ha guardado en este navegador. Comprueba que el navegador permite almacenamiento del sitio y vuelve a intentarlo.");
+      const { data: userData, error: userError } = await client.auth.getUser();
+      if (userError) throw userError;
+      if (!userData.user) throw new Error("No se pudo verificar la sesión iniciada. Vuelve a iniciar sesión.");
+      return userData.user;
     },
     async signOut() {
       const client = await getClient();
