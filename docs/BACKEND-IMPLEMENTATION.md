@@ -1,7 +1,8 @@
 # Backend foundation: Supabase
 
-This repository now contains the first database migration at
-`supabase/migrations/202612090001_initial_office_schema.sql`.
+This repository contains two ordered migrations:
+- `supabase/migrations/202612090001_initial_office_schema.sql`: schema, RLS and approval protections.
+- `supabase/migrations/202612090002_auth_profile_trigger.sql`: automatic profile creation for new Auth users.
 
 ## What the schema establishes
 
@@ -19,9 +20,9 @@ The schema contains no credentials, API keys or service-role secrets.
 ## Activation sequence
 
 1. Create a Supabase project under the owner's account.
-2. In Supabase, open **SQL Editor** and run the migration file in full.
+2. In Supabase, open **SQL Editor** and run both migration files in filename order.
 3. Enable email authentication and create the owner account.
-4. Insert the matching profile row (the profile `id` must equal the authenticated user's UUID).
+4. Verify that the profile row is created automatically and its `id` matches the Auth UUID.
 5. Verify RLS with two separate test users: each user must see only their own projects, agents, tasks, deliverables, approvals and logs.
 6. Verify that an authenticated browser session can create a pending approval but cannot insert one as approved, update its decision fields, or delete it.
 7. Only after these checks, connect the frontend through the public anon/publishable key. Keep the service-role key exclusively in a trusted server environment variable.
