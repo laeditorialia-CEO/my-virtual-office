@@ -6,7 +6,7 @@
 
   const TABLES = new Set([
     "departments", "projects", "agents", "tasks",
-    "deliverables", "approvals", "activity_logs"
+    "deliverables", "approvals", "activity_logs", "agent_jobs", "agent_job_attempts"
   ]);
   const APPROVAL_CATEGORIES = new Set([
     "expense", "publication", "external_commitment"
