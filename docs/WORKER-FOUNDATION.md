@@ -1,46 +1,47 @@
 # My Virtual Office — worker and scheduler
 
-The Supabase project now has a live serverless queue runner. This is separate from the Docker worker image, which is built and published but is not deployed as a container.
+## Live execution path
 
-## Active serverless execution path
+- Supabase Edge Function: `mvo-job-runner`.
+- Scheduler: `pg_cron` once per minute; it sends a signed request only when due jobs exist.
+- Transport: `pg_net` in the non-exposed `extensions` schema.
+- HMAC signing secret and project settings are stored in Supabase Vault.
+- Requests use timestamps, one-time nonces, and a service-role-only verification RPC.
+- Queue claiming, leases, retries, and finalization remain controlled by trusted Postgres RPCs.
 
-- Edge Function: `mvo-job-runner` (active, version 1).
-- Schedule: `pg_cron` job `mvo-worker-every-minute`, once per minute.
-- Idle behavior: the scheduled SQL checks the durable queue first and sends no HTTP request when there is no due job.
-- Transport: `pg_net`.
-- Secrets: the project URL, publishable API key, and a randomly generated HMAC key are stored in Supabase Vault. The HMAC key is never sent to the Edge Function; only a timestamp, one-time nonce, and signature are sent.
-- Replay protection: the Edge Function validates the HMAC through a service-role-only RPC; accepted nonces are stored in a private schema and cannot be reused.
-- Queue safety: the existing claim/finish RPCs allow only the trusted service role to claim and complete jobs. Leases and retry limits remain enforced in Postgres.
+## First real agent workflow
 
-## Supported job types at this stage
+The `agent.execute` job type:
+1. Validates that task, agent, and job belong to the same owner.
+2. Retrieves the owner's OpenAI credential from Vault through a service-role-only RPC.
+3. Calls the configured OpenAI chat-completions model with task title and description.
+4. Saves the response as a `draft` deliverable.
+5. Moves the task to `review`, returns the agent to `ready`, and records an activity event.
 
-- `office.healthcheck`: returns worker health metadata.
-- `office.echo`: echoes a JSON payload for transport testing.
+The worker never publishes content or takes external actions. Unknown job types are rejected. Failed attempts use the queue retry policy; after the final attempt, the agent is marked `error` and the task `blocked`.
 
-Unknown job types are rejected and recorded as failed attempts. No model provider, filesystem, email, publishing, payment, or external-action integration is enabled yet. The 18 department agents remain planned roles, not autonomous AI agents.
+## Provider credential security
 
-## Verification performed
+- The browser adapter sends the API key only to the authenticated Supabase RPC over HTTPS.
+- `save_mvo_provider_key` stores or updates the secret in Supabase Vault and keeps only the Vault secret ID in a private owner-scoped table.
+- `get_mvo_provider_key` is executable only by `service_role`.
+- The key is not written to localStorage, GitHub, or the frontend bundle.
+- First provider supported: OpenAI. Default model: `gpt-4.1-mini`.
 
-- The Edge Function deployed successfully and reports ACTIVE.
-- `pg_cron`, `pg_net`, Vault, and pgcrypto are installed. `pg_net` is installed in the non-exposed `extensions` schema.
-- The recurring cron job is active and a scheduled run completed successfully.
-- A real `office.healthcheck` job was inserted, claimed, processed, and finalized as `succeeded` in one attempt.
-- The security advisor no longer reports the pg_net extension in the public schema.
+## User activation steps
 
-## Docker worker image
+1. Open the **Conexión** tab in the office.
+2. Paste an OpenAI API key in the provider section and save it.
+3. Select an agent and activate it.
+4. Create a task in the matching department and choose **Enviar a [agent]**.
+5. Review the generated draft in Supabase deliverables before using or publishing it.
 
-The separate non-root image is published as:
+## Verification and limitations
 
-`ghcr.io/laeditorialia-ceo/my-virtual-office-worker:latest`
+- The scheduled worker and health/echo test jobs have been verified.
+- The provider workflow is deployed as code and database RPCs; it still needs an owner-supplied OpenAI API key and a browser-driven end-to-end test before it can generate its first real AI deliverable.
+- The 18 department entries are roles, not 18 separately configured agents.
+- Docker image publication does not mean a container is running; the serverless Edge Function is the active runner.
+- Supabase leaked-password protection remains flagged as disabled in the security advisor. Enable it in Authentication > Security.
 
-It is a standalone alternative for a future always-on host. Publishing the image does not mean a container is running. It still requires a host and server-side secret injection.
-
-## Remaining activation work
-
-1. Implement reviewed handlers for actual editorial, research, design, marketing, and operations workflows.
-2. Connect selected AI providers using server-side secrets and per-agent permissions/budgets.
-3. Add approval gates for publishing, spending, and external commitments.
-4. Verify account isolation with a second test user before opening any multi-user access.
-5. Enable Supabase leaked-password protection in Authentication > Security; the current security advisor still flags it as disabled.
-
-Never put a service-role or secret API key in GitHub Pages, browser storage, public commits, or chat.
+Never place service-role credentials or provider API keys in GitHub Pages, browser storage, public commits, or chat.
