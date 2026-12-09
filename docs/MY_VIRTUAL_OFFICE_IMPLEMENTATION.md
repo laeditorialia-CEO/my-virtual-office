@@ -81,3 +81,12 @@ Every task has an owner agent, status, priority, input/output references, depend
 - Cloudflare deployment account/project is not configured.
 - No AI provider credentials have been configured in the runtime.
 - CI now runs `py_compile` against `app/server.py` and `app/director_orchestrator.py` before the unit suite, so future route changes are syntax-checked as well as behavior-tested.
+
+
+### Director persistence and approval API
+- `app/director_store.py` adds a separate SQLite store for normalized plans, immutable one-shot approval decisions and an append-only event history. It does not write into the existing project-board store or start provider work.
+- The server initializes the store below `STATUS_DIR/director.sqlite3`; database file permissions are tightened where supported.
+- `POST /api/director/projects/{project_id}/plan` snapshots an existing project into persistent Director state. It is owner-only and validates the project before saving.
+- `POST /api/director/projects/{project_id}/tasks/{task_id}/approval` records an explicit owner decision transactionally. Agent API tokens are denied by both the people-only route gate and the explicit `can_manage` check.
+- Approval decisions survive later plan refreshes and cannot be replayed. Approval only changes Director state; it does not trigger task execution, publication, spending or external commitments.
+- CI now discovers all `test_director*.py` suites and syntax-compiles the server, orchestrator and store modules.
