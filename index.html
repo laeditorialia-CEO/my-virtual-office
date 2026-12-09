@@ -93,6 +93,9 @@ document.getElementById("office3dOpen").onclick=()=>{
 
 renderDepts();allAgents();renderTasks();stats();renderOffice3D();
 </script>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
@@ -105,7 +108,7 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
  const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.06;controls.target.set(0,0,0);controls.minDistance=12;controls.maxDistance=42;controls.maxPolarAngle=Math.PI*.48;
  scene.add(new THREE.HemisphereLight(0xb9d3ff,0x1b2440,2));
  const key=new THREE.DirectionalLight(0xffffff,2.4);key.position.set(-10,22,12);key.castShadow=true;key.shadow.mapSize.set(2048,2048);scene.add(key);
- const floor=new THREE.Mesh(new THREE.BoxGeometry(31,.5,20),new THREE.MeshStandardMaterial({color:0x263452,roughness:.8}));floor.position.y=-.35;floor.receiveShadow=true;scene.add(floor);
+ const floor=new THREE.Mesh(new THREE.BoxGeometry(31,.5,25),new THREE.MeshStandardMaterial({color:0x263452,roughness:.8}));floor.position.y=-.35;floor.receiveShadow=true;scene.add(floor);
  const grid=new THREE.GridHelper(31,31,0x50658d,0x354361);grid.position.y=-.08;scene.add(grid);
  const mat=(color,roughness=.65)=>new THREE.MeshStandardMaterial({color,roughness});
  const wallMat=mat(0x435579),glass= new THREE.MeshStandardMaterial({color:0x68dbe2,transparent:true,opacity:.22,roughness:.15});
@@ -139,7 +142,7 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
  label('MY VIRTUAL OFFICE',0,4.7,0,'#8ff5ef');
  const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
  function selectRoom(i){selected=i;const d=depts[i];document.getElementById('office3dTitle').textContent=d[1]+' '+d[2];document.getElementById('office3dDesc').textContent=d[3]+' · '+d[4].join(' / ');roomGroups.forEach((g,j)=>{const m=g.children[0].material;m.emissive=new THREE.Color(j===i?0x174d58:0x000000);m.emissiveIntensity=j===i?.7:0});}
- renderer.domElement.addEventListener('pointerup',e=>{if(Math.abs(e.movementX||0)>4||Math.abs(e.movementY||0)>4)return;const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;ray.setFromCamera(pointer,camera);const hit=ray.intersectObjects(pickables,false)[0];if(hit&&hit.object.userData.deptIndex!==undefined)selectRoom(hit.object.userData.deptIndex)});
+ let pressStart=null;renderer.domElement.addEventListener('pointerdown',e=>{pressStart={x:e.clientX,y:e.clientY,id:e.pointerId};});renderer.domElement.addEventListener('pointerup',e=>{if(!pressStart||pressStart.id!==e.pointerId)return;const moved=Math.hypot(e.clientX-pressStart.x,e.clientY-pressStart.y);pressStart=null;if(moved>7)return;const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;ray.setFromCamera(pointer,camera);const hit=ray.intersectObjects(pickables,false)[0];if(hit&&hit.object.userData.deptIndex!==undefined)selectRoom(hit.object.userData.deptIndex)});renderer.domElement.addEventListener('pointercancel',()=>{pressStart=null});
  document.getElementById('office3dOpen').onclick=()=>{document.querySelector('[data-tab="overview"]').click();renderDepts();};
  const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)};new ResizeObserver(resize).observe(host);resize();selectRoom(0);
  let frame;const animate=()=>{frame=requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)};animate();
