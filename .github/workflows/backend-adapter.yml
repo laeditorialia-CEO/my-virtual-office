@@ -14,6 +14,8 @@ on:
       - "index.html"
       - "tests/pwa-shell.test.mjs"
       - "tests/setup-wizard.test.mjs"
+      - "tests/agent-provider-workflow.test.mjs"
+      - "supabase/functions/mvo-job-runner/**"
       - "supabase/setup.sql"
       - ".github/workflows/backend-adapter.yml"
   push:
@@ -39,6 +41,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test tests/backend-adapter.test.mjs tests/supabase-migration.test.mjs tests/agent-job-queue-migration.test.mjs tests/worker.test.mjs tests/pwa-shell.test.mjs tests/setup-wizard.test.mjs
+      - run: node --test tests/backend-adapter.test.mjs tests/supabase-migration.test.mjs tests/agent-job-queue-migration.test.mjs tests/worker.test.mjs tests/pwa-shell.test.mjs tests/setup-wizard.test.mjs tests/agent-provider-workflow.test.mjs
       - name: Build worker container (no secrets)
         run: docker build -f worker/Dockerfile -t my-virtual-office-worker:test .
