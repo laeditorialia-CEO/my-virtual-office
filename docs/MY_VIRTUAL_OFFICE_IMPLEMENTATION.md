@@ -28,6 +28,16 @@ An approval is bound to one exact action and must show destination, content or a
 - Provider credentials belong only in server-side secret storage. Never put API keys, service-role keys or gateway tokens in browser code, committed config or logs.
 - The existing local JSON/Markdown/SQLite stores remain the compatibility baseline until a tested dual-write/read migration is implemented. No destructive data migration is authorized.
 
+## Director orchestration core (first implementation)
+
+The additive module app/director_orchestrator.py now provides deterministic primitives:
+- plan validation (unique IDs, known dependencies, cycle detection and valid states);
+- dependency-aware ready-task selection;
+- per-task approval decisions for spending, publishing and external commitments;
+- cancellation propagation to child/dependent work, with running work marked for interruption.
+
+Focused unit tests are in tests/test_director_orchestrator.py. They are committed but have not yet been executed in a project runtime. The module is intentionally not wired into HTTP routes or provider execution yet: route integration must preserve the server's existing owner/session gate and task-store locking, and must not accidentally start provider actions before the approval boundary.
+
 ## Orchestration lifecycle
 
 `objective -> plan -> tasks -> dependency scheduling -> specialist execution -> quality review -> approval gate (if sensitive) -> completion`
@@ -47,9 +57,10 @@ Every task has an owner agent, status, priority, input/output references, depend
 1. Preserve and test the existing office UI and providers.
 2. Apply the Supabase schema only after the owner connects the service and confirms the target project.
 3. Implement owner-scoped repository/API adapters and row-level security tests.
-4. Implement orchestration and approval/cancellation services.
-5. Add mobile UI panels without replacing the existing pixel-art office.
-6. Add end-to-end tests, then deploy the static front and persistent runtime separately.
+4. Integrate and test the Director orchestration primitives with the existing project store and authenticated routes.
+5. Add provider execution adapters that respect the approval/cancellation gates.
+6. Add mobile UI panels without replacing the existing pixel-art office.
+7. Add end-to-end tests, then deploy the static front and persistent runtime separately.
 
 ## Current blockers
 
