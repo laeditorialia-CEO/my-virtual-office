@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "workflow_id": "kdp-short-form-production",
+  "production_line": "la-pandilla-de-medianoche",
+  "mode": "draft_and_review_only",
+  "states": [
+    "backlog",
+    "brief",
+    "research",
+    "script_draft",
+    "creative_review",
+    "production_preparation",
+    "quality_control",
+    "awaiting_human_approval",
+    "approved",
+    "scheduled",
+    "published",
+    "analytics",
+    "blocked"
+  ],
+  "transitions": [
+    {"from":"backlog","to":"brief","owner":"director_general"},
+    {"from":"brief","to":"research","owner":"research"},
+    {"from":"research","to":"script_draft","owner":"script_story"},
+    {"from":"script_draft","to":"creative_review","owner":"creative_director"},
+    {"from":"creative_review","to":"production_preparation","owner":"production"},
+    {"from":"production_preparation","to":"quality_control","owner":"quality_control"},
+    {"from":"quality_control","to":"awaiting_human_approval","owner":"director_general"},
+    {"from":"awaiting_human_approval","to":"approved","approval":"human_required"},
+    {"from":"approved","to":"scheduled","approval":"human_required"},
+    {"from":"scheduled","to":"published","approval":"human_required"},
+    {"from":"published","to":"analytics","owner":"analytics"}
+  ],
+  "required_task_fields": [
+    "task_id",
+    "production_line",
+    "title",
+    "state",
+    "owner",
+    "created_at",
+    "source_references",
+    "output_references",
+    "change_summary",
+    "approval_status"
+  ],
+  "safety": {
+    "publishing_enabled": false,
+    "external_contact_enabled": false,
+    "paid_actions_enabled": false,
+    "canonical_asset_mutation_enabled": false,
+    "all_approval_transitions_must_be_audited": true
+  }
+}
