@@ -97,3 +97,14 @@ These are target responsibilities, not a claim that agents are already configure
 3. Inventory the actual source assets and their location; do not assume they are in this repository.
 4. Select the smallest deployable architecture only after current infrastructure is confirmed.
 5. Implement the production registry and approval ledger as isolated, reviewable additions.
+
+
+## 9. Implemented KDP approval enforcement (9 Dec 2026)
+
+- The persistent approval ledger is exposed through owner-authenticated routes: `GET /api/kdp/approvals`, `POST /api/kdp/approvals/request`, and `POST /api/kdp/approvals/{approval_id}/decision`.
+- Agent tokens are denied access to the approval API. Decisions are accepted only from an authenticated office manager.
+- The native workflow checks KDP tasks before dispatch. A task marked with `kdp_reserved_action` remains in Backlog unless the ledger contains an approved record matching the exact task ID, reserved action, approval ID and scope.
+- Supported reserved actions: spend, publish, schedule, external contact, canonical asset change, credentials/permissions change, and infrastructure/DNS change.
+- Only an office manager may set or change the task's KDP approval metadata. Agents cannot remove the gate or substitute an approval record through the task update API.
+- Internal tasks without reserved-action metadata continue through the normal workflow. Non-KDP projects are unaffected.
+- This is a gate on the native KDP workflow dispatch path. It does **not yet** intercept every provider-native tool or external integration an agent might invoke outside that workflow. Provider-level enforcement and live end-to-end testing remain required before enabling public operations.
