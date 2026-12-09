@@ -7,7 +7,7 @@ APP = Path(__file__).resolve().parents[1] / "app"
 sys.path.insert(0, str(APP))
 
 from director_orchestrator import (  # noqa: E402
-    PlanError, cancel_tree, ready_tasks, resolve_approval, validate_plan,
+    PlanError, cancel_tree, project_plan_snapshot, ready_tasks, resolve_approval, validate_plan,
 )
 
 
@@ -139,6 +139,31 @@ class ExistingProjectAdapterTests(unittest.TestCase):
         self.assertEqual([task["status"] for task in plan["tasks"]],
                          ["completed", "in_progress", "awaiting_approval"])
         self.assertEqual(plan["tasks"][1]["depends_on"], ["research"])
+        self.assertEqual(project, original)
+
+
+    def test_project_plan_snapshot_lists_only_dependency_ready_work(self):
+        project = {
+            "id": "p2",
+            "title": "Launch",
+            "columns": [
+                {"id": "backlog", "title": "Backlog"},
+                {"id": "done", "title": "Done"},
+            ],
+            "tasks": [
+                {"id": "source", "title": "Source material", "columnId": "done"},
+                {"id": "draft", "title": "Draft copy", "columnId": "backlog",
+                 "dependsOn": ["source"]},
+                {"id": "publish", "title": "Publish", "columnId": "backlog",
+                 "actionType": "publish"},
+                {"id": "blocked", "title": "Blocked draft", "columnId": "backlog",
+                 "dependsOn": ["publish"]},
+            ],
+        }
+        original = __import__("copy").deepcopy(project)
+        snapshot = project_plan_snapshot(project)
+        self.assertEqual(snapshot["project_id"], "p2")
+        self.assertEqual(snapshot["ready_task_ids"], ["draft"])
         self.assertEqual(project, original)
 
     def test_rejects_malformed_existing_project_task(self):
