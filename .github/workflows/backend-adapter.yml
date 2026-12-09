@@ -7,7 +7,7 @@ on:
       - "tests/agent-job-queue-migration.test.mjs"
       - "docs/BACKEND-IMPLEMENTATION.md"
       - "tests/supabase-migration.test.mjs"
-      - "tests/backend-adapter.test.mjs"
+      - "tests/backend-adapter.test.mjs"\n      - "worker/**"\n      - "tests/worker.test.mjs"
       - ".github/workflows/backend-adapter.yml"
   push:
     branches: [main, 'feature/**']
@@ -25,4 +25,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test tests/backend-adapter.test.mjs tests/supabase-migration.test.mjs tests/agent-job-queue-migration.test.mjs
+      - run: node --test tests/backend-adapter.test.mjs tests/supabase-migration.test.mjs tests/agent-job-queue-migration.test.mjs tests/worker.test.mjs
