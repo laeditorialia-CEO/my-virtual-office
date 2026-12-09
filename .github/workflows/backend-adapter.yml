@@ -1,0 +1,24 @@
+name: Backend adapter checks
+on:
+  pull_request:
+    paths:
+      - "backend-adapter.js"
+      - "tests/backend-adapter.test.mjs"
+      - ".github/workflows/backend-adapter.yml"
+  push:
+    branches: [main]
+    paths:
+      - "backend-adapter.js"
+      - "tests/backend-adapter.test.mjs"
+      - ".github/workflows/backend-adapter.yml"
+permissions:
+  contents: read
+jobs:
+  adapter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/backend-adapter.test.mjs
