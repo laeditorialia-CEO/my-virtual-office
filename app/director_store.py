@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -34,7 +35,7 @@ class DirectorStore:
         return conn
 
     def _initialize(self):
-        with self._connect() as conn:
+        with closing(self._connect()) as conn:
             conn.execute("PRAGMA journal_mode = WAL")
             conn.executescript("""
                 CREATE TABLE IF NOT EXISTS director_plans (
@@ -83,7 +84,7 @@ class DirectorStore:
             raise PlanError("Project id is required.")
         normalized = validate_plan(plan)
         now = _now()
-        with self._connect() as conn:
+        with closing(self._connect()) as conn:
             conn.execute("BEGIN IMMEDIATE")
             row = conn.execute(
                 "SELECT plan_json, revision, created_at FROM director_plans WHERE project_id = ?",
@@ -116,7 +117,7 @@ class DirectorStore:
         return {"project_id": project_id, "revision": revision, "updated_at": now}
 
     def get_plan(self, project_id):
-        with self._connect() as conn:
+        with closing(self._connect()) as conn:
             row = conn.execute(
                 "SELECT project_id, objective, plan_json, revision, created_at, updated_at "
                 "FROM director_plans WHERE project_id = ?",
@@ -140,7 +141,7 @@ class DirectorStore:
         if not project_id or not task_id or not actor:
             raise PlanError("Project, task and approving owner are required.")
         now = _now()
-        with self._connect() as conn:
+        with closing(self._connect()) as conn:
             conn.execute("BEGIN IMMEDIATE")
             row = conn.execute(
                 "SELECT plan_json, revision FROM director_plans WHERE project_id = ?",
@@ -176,7 +177,7 @@ class DirectorStore:
 
     def list_events(self, project_id, limit=100):
         limit = max(1, min(500, int(limit)))
-        with self._connect() as conn:
+        with closing(self._connect()) as conn:
             rows = conn.execute(
                 "SELECT id, task_id, event_type, actor, detail_json, created_at "
                 "FROM director_events WHERE project_id=? ORDER BY id DESC LIMIT ?",
