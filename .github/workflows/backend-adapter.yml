@@ -26,6 +26,8 @@ on:
       - "sw.js"
       - "index.html"
       - "tests/pwa-shell.test.mjs"
+      - "tests/setup-wizard.test.mjs"
+      - "supabase/setup.sql"
       - ".github/workflows/backend-adapter.yml"
 permissions:
   contents: read
