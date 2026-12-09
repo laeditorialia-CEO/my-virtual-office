@@ -59,6 +59,42 @@ class SchedulingTests(unittest.TestCase):
         self.assertEqual(rejected["status"], "cancelled")
 
 
+class ApprovalSafetyTests(unittest.TestCase):
+    def test_cancelled_sensitive_task_cannot_be_reapproved(self):
+        task = {
+            "id": "publish",
+            "status": "cancelled",
+            "approval_required": True,
+            "action_type": "publish",
+        }
+        with self.assertRaises(PlanError):
+            resolve_approval(task, "approved")
+        self.assertEqual(task["status"], "cancelled")
+
+    def test_approval_is_one_shot(self):
+        task = {
+            "id": "spend",
+            "status": "awaiting_approval",
+            "approval_required": True,
+            "action_type": "spend",
+        }
+        approved = resolve_approval(task, "approved", "Approved once")
+        with self.assertRaises(PlanError):
+            resolve_approval(approved, "rejected")
+        self.assertEqual(approved["status"], "queued")
+        self.assertEqual(approved["approval_status"], "approved")
+
+    def test_completed_sensitive_task_cannot_be_reopened(self):
+        task = {
+            "id": "commitment",
+            "status": "completed",
+            "approval_required": True,
+            "action_type": "external_commitment",
+        }
+        with self.assertRaises(PlanError):
+            resolve_approval(task, "approved")
+
+
 class CancellationTests(unittest.TestCase):
     def test_cancellation_propagates_to_descendants_and_dependents(self):
         tasks = [
