@@ -120,7 +120,8 @@
         "infrastructure_or_dns_change"
       ],
       "behavior": "reserved task remains in Backlog and is not dispatched until approval_id, action, task_id and exact scope match an approved ledger record"
-    }
+    },
+    "access_policy": "requires authenticated human session or trusted loopback; remote approvals are denied on an unprotected office; agent tokens are always denied"
   },
   "bootstrap": {
     "script": "scripts/bootstrap_kdp_office.py",
