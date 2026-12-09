@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "production_line": "la-pandilla-de-medianoche",
+  "project": {
+    "title": "KDP — La Pandilla de Medianoche",
+    "description": "Centro operativo de la primera línea editorial KDP. Los originales creativos permanecen en su ubicación canónica y son de solo lectura.",
+    "tags": [
+      "kdp",
+      "la-pandilla-de-medianoche",
+      "canonical-assets-read-only"
+    ]
+  },
+  "tasks": [
+    {
+      "id": "original-assets-inventory",
+      "title": "Inventariar y enlazar los originales creativos",
+      "priority": "critical",
+      "description": "Localizar las rutas canónicas de personajes, voces, guiones, escenas, gestos y cuenta de Instagram. Registrar referencias sin copiar, mover, renombrar, editar ni regenerar originales.",
+      "checklist": [
+        "Identificar ubicación original en el ordenador",
+        "Registrar rutas y propietarios",
+        "Verificar que el acceso sea de solo lectura",
+        "No modificar ningún original"
+      ]
+    },
+    {
+      "id": "agent-roster-and-role-binding",
+      "title": "Descubrir agentes reales y preparar asignación por departamentos",
+      "priority": "high",
+      "description": "Consultar el roster real de /api/agents. Proponer vínculos solo cuando identidad y capacidades sean verificables. No inventar IDs ni asignar agentes por aproximación.",
+      "checklist": [
+        "Obtener roster real",
+        "Registrar ID, proveedor, estado y capacidades",
+        "Proponer correspondencias con roles KDP",
+        "Mantener sin asignar cualquier rol no verificado"
+      ]
+    },
+    {
+      "id": "approval-ledger",
+      "title": "Implementar registro persistente de aprobaciones y auditoría",
+      "priority": "high",
+      "description": "Crear registros duraderos para gasto, publicación, programación, contacto externo, cambios de originales, credenciales e infraestructura. Ninguna acción bloqueada se ejecuta sin aprobación válida.",
+      "checklist": [
+        "Persistencia atómica",
+        "Estados pending, approved, rejected y cancelled",
+        "Vinculación a tarea y alcance exacto",
+        "Auditoría de solicitud y decisión"
+      ]
+    },
+    {
+      "id": "workflow-stage-adapter",
+      "title": "Conectar etapas KDP con el workflow nativo",
+      "priority": "high",
+      "description": "Adaptar las etapas KDP a las columnas y ciclo de workflow existentes. No iniciar ejecución automática hasta verificar agentes y guardas de aprobación.",
+      "checklist": [
+        "Mapear estados a columnas nativas",
+        "Conservar estado KDP en metadatos",
+        "Verificar persistencia tras reinicio",
+        "Probar detención y recuperación"
+      ]
+    },
+    {
+      "id": "continuous-operations",
+      "title": "Preparar supervisión y recuperación 24/7",
+      "priority": "high",
+      "description": "Configurar health checks, reinicio, detección de workflows bloqueados, reintentos seguros, alertas internas y registro de errores. Sin gasto ni comunicaciones externas.",
+      "checklist": [
+        "Verificar health endpoint",
+        "Verificar restart policy",
+        "Detectar tareas estancadas",
+        "Probar recuperación sin duplicados",
+        "Definir escalado al Director General"
+      ]
+    },
+    {
+      "id": "production-quality-gates",
+      "title": "Validar control de calidad editorial de extremo a extremo",
+      "priority": "medium",
+      "description": "Establecer controles de investigación, fuentes, continuidad narrativa, derechos, audio, vídeo, formatos y revisión final antes de aprobación humana.",
+      "checklist": [
+        "Verificación de fuentes y afirmaciones",
+        "Control de continuidad creativa",
+        "Control técnico audiovisual",
+        "Bloqueo ante fallos críticos"
+      ]
+    }
+  ]
+}
