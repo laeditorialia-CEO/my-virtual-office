@@ -102,7 +102,7 @@ These are target responsibilities, not a claim that agents are already configure
 ## 9. Implemented KDP approval enforcement (9 Dec 2026)
 
 - The persistent approval ledger is exposed through owner-authenticated routes: `GET /api/kdp/approvals`, `POST /api/kdp/approvals/request`, and `POST /api/kdp/approvals/{approval_id}/decision`.
-- Agent tokens are denied access to the approval API. Decisions are accepted only from an authenticated office manager.
+- Agent tokens and remote callers on an unprotected installation are denied access to the approval API. Decisions require a human office session or trusted loopback; remote use therefore requires the office passcode/session protection.
 - The native workflow checks KDP tasks before dispatch. A task marked with `kdp_reserved_action` remains in Backlog unless the ledger contains an approved record matching the exact task ID, reserved action, approval ID and scope.
 - Supported reserved actions: spend, publish, schedule, external contact, canonical asset change, credentials/permissions change, and infrastructure/DNS change.
 - Only an office manager may set or change the task's KDP approval metadata. Agents cannot remove the gate or substitute an approval record through the task update API.
