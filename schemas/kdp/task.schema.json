@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://laeditorialia-CEO.github.io/my-virtual-office/schemas/kdp-task.schema.json",
+  "title": "KDP production task",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["task_id","production_line","title","state","owner","created_at","source_references","output_references","approval_status"],
+  "properties": {
+    "task_id": {"type":"string","minLength":1},
+    "production_line": {"type":"string","const":"la-pandilla-de-medianoche"},
+    "title": {"type":"string","minLength":1},
+    "state": {"enum":["backlog","brief","research","script_draft","creative_review","production_preparation","quality_control","awaiting_human_approval","approved","scheduled","published","analytics","blocked"]},
+    "owner": {"enum":["director_general","creative_director","research","script_story","production","quality_control","distribution","analytics"]},
+    "created_at": {"type":"string","format":"date-time"},
+    "updated_at": {"type":"string","format":"date-time"},
+    "source_references": {"type":"array","items":{"type":"string"}},
+    "output_references": {"type":"array","items":{"type":"string"}},
+    "change_summary": {"type":"string"},
+    "approval_status": {"enum":["not_required","pending","approved","rejected"]},
+    "approval_id": {"type":["string","null"]},
+    "blocked_reason": {"type":["string","null"]}
+  }
+}
