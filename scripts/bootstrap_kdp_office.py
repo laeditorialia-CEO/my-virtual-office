@@ -32,14 +32,14 @@ def load_config(path: Path = CONFIG) -> dict:
 def plan_bootstrap(projects: list[dict], config: dict) -> dict:
     """Return a deterministic create-only plan; never proposes edits or deletions."""
     tags = set(config["project"]["tags"])
-    project = next(
-        (
-            item for item in projects
-            if item.get("title") == config["project"]["title"]
-            and tags.issubset(set(item.get("tags") or []))
-        ),
-        None,
-    )
+    same_title = [item for item in projects if item.get("title") == config["project"]["title"]]
+    if len(same_title) > 1:
+        return {"project": "conflict", "reason": "multiple projects share the canonical KDP title",
+                "project_id": None, "tasks_to_create": []}
+    project = same_title[0] if same_title else None
+    if project is not None and not tags.issubset(set(project.get("tags") or [])):
+        return {"project": "conflict", "reason": "a project has the canonical title but lacks the KDP identity tags",
+                "project_id": project.get("id"), "tasks_to_create": []}
     if project is None:
         return {"project": "create", "project_id": None, "tasks_to_create": [t["id"] for t in config["tasks"]]}
     existing = project.get("tasks") or []
@@ -83,6 +83,8 @@ def execute(api: OfficeAPI, config: dict, apply: bool = False) -> dict:
     listing = api.request("GET", "/api/projects")
     projects = listing.get("projects") or []
     plan = plan_bootstrap(projects, config)
+    if plan["project"] == "conflict":
+        raise RuntimeError("Bootstrap stopped safely: " + plan["reason"])
     roster_result = api.request("GET", "/api/agents")
     roster = roster_result.get("agents", roster_result.get("roster", []))
     if not isinstance(roster, list):
