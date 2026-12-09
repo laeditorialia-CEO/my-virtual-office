@@ -186,3 +186,59 @@ def cancel_tree(tasks, root_task_id):
         else:
             task["status"] = "cancelled"
     return copied
+
+def project_to_plan(project):
+    """Adapt one existing Virtual Office project into a validated Director plan.
+
+    This is deliberately read-only: it does not rewrite project tasks or start
+    the existing workflow. Existing column names are translated to scheduler
+    states; optional dependency/action metadata is read only when explicitly
+    present on a task.
+    """
+    if not isinstance(project, dict):
+        raise PlanError("Project must be an object.")
+    project_id = _task_id(project.get("id"))
+    objective = str(project.get("title") or "").strip()
+    if not project_id or not objective:
+        raise PlanError("Project needs an id and title.")
+
+    columns = project.get("columns") if isinstance(project.get("columns"), list) else []
+    column_titles = {
+        _task_id(column.get("id")): str(column.get("title") or "").strip().lower()
+        for column in columns if isinstance(column, dict) and _task_id(column.get("id"))
+    }
+    states = {
+        "backlog": "queued", "to do": "queued", "todo": "queued",
+        "in progress": "in_progress", "doing": "in_progress",
+        "review": "review", "blocked": "blocked",
+        "done": "completed", "complete": "completed",
+        "completed": "completed", "published": "completed",
+    }
+    tasks = []
+    raw_tasks = project.get("tasks")
+    if not isinstance(raw_tasks, list):
+        raise PlanError("Project tasks must be a list.")
+    for raw in raw_tasks:
+        if not isinstance(raw, dict):
+            raise PlanError("Every project task must be an object.")
+        column_state = states.get(column_titles.get(_task_id(raw.get("columnId")), ""), "queued")
+        status = str(raw.get("status") or column_state).strip().lower()
+        if raw.get("completedAt"):
+            status = "completed"
+        task = {
+            "id": _task_id(raw.get("id")),
+            "title": str(raw.get("title") or "").strip(),
+            "assignee": raw.get("assignee"),
+            "depends_on": raw.get("depends_on", raw.get("dependsOn", [])),
+            "status": status,
+        }
+        action_type = raw.get("action_type", raw.get("actionType"))
+        if action_type:
+            task["action_type"] = action_type
+        tasks.append(task)
+
+    return validate_plan({
+        "objective": objective,
+        "project_id": project_id,
+        "tasks": tasks,
+    })
