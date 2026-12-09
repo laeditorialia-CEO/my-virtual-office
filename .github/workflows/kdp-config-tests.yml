@@ -7,10 +7,13 @@ on:
       - kdp-office-foundation
     paths:
       - "app/kdp_approvals.py"
+      - "app/kdp_approval_routes.py"
+      - "app/server.py"
       - "config/kdp/**"
       - "schemas/kdp/**"
       - "scripts/bootstrap_kdp_office.py"
       - "tests/test_kdp_approvals.py"
+      - "tests/test_kdp_approval_routes.py"
       - "tests/test_kdp_configuration.py"
       - ".github/workflows/kdp-config-tests.yml"
   pull_request:
@@ -40,3 +43,5 @@ jobs:
         run: python tests/test_kdp_configuration.py -v
       - name: Validate persistent approval ledger
         run: python tests/test_kdp_approvals.py -v
+      - name: Validate authenticated approval API routes
+        run: python tests/test_kdp_approval_routes.py -v
