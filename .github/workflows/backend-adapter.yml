@@ -30,3 +30,5 @@ jobs:
         with:
           node-version: 22
       - run: node --test tests/backend-adapter.test.mjs tests/supabase-migration.test.mjs tests/agent-job-queue-migration.test.mjs tests/worker.test.mjs
+      - name: Build worker container (no secrets)
+        run: docker build -f worker/Dockerfile -t my-virtual-office-worker:test .
