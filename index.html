@@ -120,7 +120,7 @@ window.addEventListener("DOMContentLoaded",()=>{
   }catch(error){state.textContent="ERROR DE CONEXIÓN";say(error.message||"No se pudo conectar.",true)}
  };
  const saved=localStorage.getItem("mvo_supabase_public_config");
- if(saved){try{const cfg=JSON.parse(saved);$("supabaseUrl").value=cfg.url||"";$("supabaseKey").value=cfg.anonKey||"";MVOBackend.configure(cfg);paint()}catch(error){localStorage.removeItem("mvo_supabase_public_config");say("La configuración guardada no es válida. Vuelve a introducirla.",true)}}
+ if(saved){try{const cfg=JSON.parse(saved);$("supabaseUrl").value=cfg.url||"";$("supabaseKey").value=cfg.anonKey||"";MVOBackend.configure(cfg);paint()}catch(error){localStorage.removeItem("mvo_supabase_public_config");say("La configuración guardada no es válida. Vuelve a introducirla.",true)}}else{const cfg={url:"https://bqmpwkqkvtdjtloqdiub.supabase.co",anonKey:"sb_publishable_mnmKrvnCV6OZQ5XD9gpxXw_6JXYMV0M"};$("supabaseUrl").value=cfg.url;$("supabaseKey").value=cfg.anonKey;MVOBackend.configure(cfg);localStorage.setItem("mvo_supabase_public_config",JSON.stringify(cfg));paint()}
  $("connectBackend").onclick=async()=>{
   try{
    const cfg={url:$("supabaseUrl").value.trim(),anonKey:$("supabaseKey").value.trim()};
