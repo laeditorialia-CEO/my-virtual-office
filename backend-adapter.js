@@ -132,6 +132,36 @@
     return data;
   }
 
+
+  async function saveProviderKey(apiKey) {
+    if (typeof apiKey !== "string" || apiKey.trim().length < 30) throw new TypeError("Introduce una clave API válida.");
+    const client = await getClient();
+    await currentUser(client);
+    const { data, error } = await client.rpc("save_mvo_provider_key", { p_provider: "openai", p_api_key: apiKey.trim() });
+    if (error) throw error;
+    return data;
+  }
+
+  async function configureAgent(agentId, model) {
+    if (!agentId) throw new TypeError("Selecciona un agente.");
+    const client = await getClient();
+    await currentUser(client);
+    const { data, error } = await client.rpc("configure_mvo_agent", {
+      p_agent_id: agentId, p_provider: "openai", p_model: String(model || "gpt-4.1-mini").trim()
+    });
+    if (error) throw error;
+    return data;
+  }
+
+  async function enqueueAgentTask(taskId, agentId) {
+    if (!taskId || !agentId) throw new TypeError("Falta la tarea o el agente.");
+    const client = await getClient();
+    await currentUser(client);
+    const { data, error } = await client.rpc("queue_mvo_agent_task", { p_task_id: taskId, p_agent_id: agentId });
+    if (error) throw error;
+    return data;
+  }
+
   async function requestApproval(request) {
     if (!request || !APPROVAL_CATEGORIES.has(request.category)) {
       throw new TypeError("Tipo de aprobación no válido.");
@@ -184,6 +214,9 @@
     list,
     createTask,
     updateTask,
+    saveProviderKey,
+    configureAgent,
+    enqueueAgentTask,
     requestApproval
   });
 })(window);
