@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101329"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest">
-<script src="./backend-adapter.js" defer></script><link rel="icon" href="./icon.svg" type="image/svg+xml"><meta name="description" content="My Virtual Office — centro de operaciones editorial">
+<script src="./backend-adapter.js?v=mvo5" defer></script><link rel="icon" href="./icon.svg" type="image/svg+xml"><meta name="description" content="My Virtual Office — centro de operaciones editorial">
 <title>My Virtual Office</title>
 <style>
 :root{--bg:#0d1022;--panel:#171b35;--panel2:#202647;--line:#343c65;--ink:#f3f5ff;--muted:#a4acd0;--cyan:#5de5e0;--violet:#a58bff;--green:#76e6a2;--amber:#ffd27a;--red:#ff8297}
@@ -108,7 +108,7 @@ filterText.oninput=renderTasks;filterState.onchange=renderTasks;
 window.addEventListener("DOMContentLoaded",()=>{
  const $=id=>document.getElementById(id),message=$("setupMessage"),state=$("backendState"),topStatus=document.querySelector(".status");
  const defaultConfig={url:"https://bqmpwkqkvtdjtloqdiub.supabase.co",anonKey:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJxbXB3a3FrdnRkanRsb3FkaXViIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MzQ5MzYsImV4cCI6MjExMjQxMDkzNn0.hDZITi8ebxzqeaDDMPa9JyMmo07X0jTYK5vFbwaIKHc"};
- const ensureBackend=()=>{if(!window.MVOBackend)throw new Error("No se ha cargado el adaptador. Recarga la oficina.");if(!window.MVOBackend.status().configured){window.MVOBackend.configure(defaultConfig);localStorage.setItem("mvo_supabase_public_config",JSON.stringify(defaultConfig));$("supabaseUrl").value=defaultConfig.url;$("supabaseKey").value=defaultConfig.anonKey;}return window.MVOBackend;};
+ const ensureBackend=()=>{if(!window.MVOBackend)throw new Error("No se ha cargado el adaptador Supabase (MVO5). Recarga la oficina.");if(typeof window.MVOBackend.checkConnection!=="function")throw new Error("Se ha cargado una versión antigua del adaptador Supabase. Actualiza la página para cargar MVO5.");if(!window.MVOBackend.status().configured){window.MVOBackend.configure(defaultConfig);localStorage.setItem("mvo_supabase_public_config",JSON.stringify(defaultConfig));$("supabaseUrl").value=defaultConfig.url;$("supabaseKey").value=defaultConfig.anonKey;}return window.MVOBackend;};
  const say=(text,error=false)=>{message.textContent=text;message.classList.toggle("error",error);$("setupStatus").textContent=text};
  const paint=async()=>{
   const status=ensureBackend().status();
