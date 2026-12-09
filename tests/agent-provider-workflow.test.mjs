@@ -1,0 +1,39 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { Script } from "node:vm";
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+
+test("inline scripts in the deployed office compile", () => {
+  const html = read("../index.html");
+  const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)]
+    .map((match) => match[1].trim())
+    .filter(Boolean);
+  assert.ok(scripts.length >= 3, "expected the app's inline scripts");
+  scripts.forEach((source, index) => {
+    assert.doesNotThrow(() => new Script(source), `inline script ${index + 1} must parse`);
+  });
+});
+
+test("provider keys are sent to authenticated RPCs and never stored in browser storage", () => {
+  const adapter = read("../backend-adapter.js");
+  assert.match(adapter, /client\\.rpc\\("save_mvo_provider_key"/);
+  assert.match(adapter, /await currentUser\\(client\\)/);
+  assert.doesNotMatch(adapter, /localStorage\\.(?:setItem|getItem).*apiKey/i);
+});
+
+test("agent workflow has owner-scoped Vault access and review-only output", () => {
+  const migration = read("../supabase/migrations/20261209203000_mvo_provider_credentials_and_agent_execution.sql");
+  const worker = read("../supabase/functions/mvo-job-runner/index.ts");
+  const html = read("../index.html");
+  assert.match(migration, /private\\.mvo_provider_credentials/);
+  assert.match(migration, /get_mvo_provider_key/);
+  assert.match(migration, /queue_mvo_agent_task/);
+  assert.match(worker, /job\\.job_type === "agent\\.execute"/);
+  assert.match(worker, /status: "draft"/);
+  assert.match(worker, /status: "review"/);
+  assert.match(html, /Guardar clave de forma segura/);
+  assert.match(html, /Enviar a /);
+  assert.match(html, /id="deliverables"/);
+});
