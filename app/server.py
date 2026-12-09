@@ -18639,7 +18639,7 @@ PEOPLE_ONLY_ROUTES = {
     }),
     "DELETE": frozenset({"/api/agent/delete"}),
 }
-_PEOPLE_ONLY_PREFIXES = ("/api/native-models/",)  # every write: agent models, provider addresses, keys
+_PEOPLE_ONLY_PREFIXES = ("/api/native-models/", "/api/director/")  # owner-only writes: agent models, Director plans and approvals
 PEOPLE_ONLY_TEXT = ("Agents cannot do this through the office API token. "
                     "Sign in to the office in a browser to change settings, providers or agents.")
 
@@ -21298,6 +21298,57 @@ class OfficeHandler(http.server.SimpleHTTPRequestHandler):
         if office_life_routes.handles(request_path):
             return office_life_routes.dispatch(self, "POST", request_path,
                                                urllib.parse.parse_qs(parsed_url.query))
+        # ── DIRECTOR OWNER-GATED PERSISTENCE API ───────────────────────
+        if request_path.startswith("/api/director/projects/"):
+            access = self._vo_access()
+            if access is None or getattr(access, "via_token", False) or not getattr(access, "can_manage", False):
+                return self._send_json({"ok": False, "error": "forbidden"}, 403)
+            parts = [urllib.parse.unquote(part) for part in request_path.split("/")[4:]]
+            if len(parts) == 2 and parts[1] == "plan":
+                project_id = parts[0]
+                if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}", project_id):
+                    return self._send_json({"ok": False, "error": "invalid_project_id"}, 400)
+                if self.headers.get("Transfer-Encoding"):
+                    return self._send_json({"ok": False, "error": "invalid_body"}, 400)
+                source = _handle_project_get(project_id)
+                if source.get("_status"):
+                    status = source.pop("_status")
+                    return self._send_json(source, status)
+                try:
+                    snapshot = project_plan_snapshot(source["project"])
+                    saved = DIRECTOR_STORE.save_plan(project_id, {
+                        "objective": snapshot["objective"], "tasks": snapshot["tasks"],
+                    })
+                    return self._send_json({
+                        "ok": True, "saved": saved,
+                        "plan": DIRECTOR_STORE.get_plan(project_id),
+                    })
+                except PlanError as exc:
+                    return self._send_json({"ok": False, "error": "invalid_project_plan",
+                                            "message": str(exc)}, 422)
+            if len(parts) == 4 and parts[1] == "tasks" and parts[3] == "approval":
+                project_id, task_id = parts[0], parts[2]
+                if (not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}", project_id)
+                        or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}", task_id)):
+                    return self._send_json({"ok": False, "error": "invalid_resource_id"}, 400)
+                try:
+                    length = int(self.headers.get("Content-Length", "0"))
+                    if self.headers.get("Transfer-Encoding") or not 0 < length <= 8192:
+                        return self._send_json({"ok": False, "error": "invalid_body"}, 400)
+                    body = self._read_json_body(length)
+                    if not isinstance(body, dict):
+                        return self._send_json({"ok": False, "error": "invalid_json"}, 400)
+                    result = DIRECTOR_STORE.decide_approval(
+                        project_id, task_id, body.get("decision"), "owner_session",
+                        body.get("note", ""),
+                    )
+                    return self._send_json({"ok": True, "approval": result})
+                except (TypeError, ValueError, json.JSONDecodeError):
+                    return self._send_json({"ok": False, "error": "invalid_json"}, 400)
+                except PlanError as exc:
+                    return self._send_json({"ok": False, "error": "approval_rejected",
+                                            "message": str(exc)}, 409)
+            return self._send_json({"ok": False, "error": "not_found"}, 404)
         agent_pc_parts = _agent_pc_route_parts(request_path)
         if len(agent_pc_parts) == 2 and agent_pc_parts[1] in {"activity", "roots", "saved"}:
             try:
