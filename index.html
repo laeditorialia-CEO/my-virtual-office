@@ -62,7 +62,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}.shell{max-width
 </div>
 <div class="setup-step">
 <h4>3 · Crear tu acceso</h4>
-<label class="setup-label" for="authEmail">Email</label><input class="field" id="authEmail" type="email" placeholder="tu@email.com" autocomplete="email">
+<label class="setup-label" for="authEmail">Email</label><input class="field" id="authEmail" type="email" value="laeditorialia@gmail.com" placeholder="tu@email.com" autocomplete="email">
 <label class="setup-label" for="authPassword">Contraseña (mínimo 8 caracteres)</label><input class="field" id="authPassword" type="password" placeholder="Contraseña" autocomplete="new-password">
 <div class="setup-actions"><button class="primary" id="createAccount" type="button">Crear cuenta</button><button class="secondary" id="signIn" type="button">Iniciar sesión</button><button class="secondary" id="resendConfirmation" type="button">Reenviar confirmación</button><button class="secondary" id="signOut" type="button">Cerrar sesión</button></div>
 </div>
@@ -233,7 +233,7 @@ window.addEventListener("DOMContentLoaded",()=>{
  $("configureAgent").onclick=async()=>{try{const id=$("agentConfigSelect").value;if(!id)throw new Error("No hay ningún agente seleccionado.");await MVOBackend.configureAgent(id,$("agentModel").value);await refreshCloudAgents();renderTasks();say("Agente preparado. Ya puede recibir tareas de su departamento.");}catch(error){say("No se pudo activar el agente: "+(error.message||error),true);}};
  $("refreshDeliverables").onclick=refreshCloudDeliverables;
  $("createAccount").onclick=async()=>{
-  try{ensureBackend();const result=await MVOBackend.signUp($("authEmail").value.trim(),$("authPassword").value);$("authPassword").value="";await paint();if(!result.session)say("Cuenta creada. Revisa tu email para confirmar la dirección y después inicia sesión.");else say("Cuenta creada y sesión iniciada. La sincronización aún está pendiente de la siguiente fase.");}
+  try{ensureBackend();const result=await MVOBackend.signUp($("authEmail").value.trim(),$("authPassword").value);$("authPassword").value="";await paint();if(!result.session)say("Cuenta creada. Revisa tu email para confirmar la dirección y después inicia sesión.");else say("Cuenta creada y sesión iniciada. Las tareas se sincronizarán; configura un proveedor para activar agentes.");}
   catch(error){say(error.message||"No se pudo crear la cuenta.",true)}
  };
  $("signIn").onclick=async()=>{
