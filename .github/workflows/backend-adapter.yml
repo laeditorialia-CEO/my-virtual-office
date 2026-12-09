@@ -3,10 +3,13 @@ on:
   pull_request:
     paths:
       - "backend-adapter.js"
+      - "supabase/migrations/**"
+      - "docs/BACKEND-IMPLEMENTATION.md"
+      - "tests/supabase-migration.test.mjs"
       - "tests/backend-adapter.test.mjs"
       - ".github/workflows/backend-adapter.yml"
   push:
-    branches: [main]
+    branches: [main, 'feature/**']
     paths:
       - "backend-adapter.js"
       - "tests/backend-adapter.test.mjs"
@@ -21,4 +24,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test tests/backend-adapter.test.mjs
+      - run: node --test tests/backend-adapter.test.mjs tests/supabase-migration.test.mjs

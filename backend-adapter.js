@@ -14,6 +14,17 @@
   let config = null;
   let clientPromise = null;
 
+  function isPrivilegedKey(key) {
+    if (/^sb_secret_/i.test(key) || /service[_-]?role/i.test(key)) return true;
+    const parts = key.split(".");
+    if (parts.length !== 3) return false;
+    try {
+      const payload = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+      const decoded = atob(payload + "=".repeat((4 - payload.length % 4) % 4));
+      return JSON.parse(decoded).role === "service_role";
+    } catch (_) { return false; }
+  }
+
   function validateConfig(value) {
     if (!value || typeof value !== "object") {
       throw new TypeError("Falta la configuración de Supabase.");
@@ -31,7 +42,7 @@
     if (typeof value.anonKey !== "string" || value.anonKey.trim().length < 20) {
       throw new TypeError("Falta la clave pública anon/publishable.");
     }
-    if (/service[_-]?role/i.test(value.anonKey)) {
+    if (isPrivilegedKey(value.anonKey.trim())) {
       throw new TypeError("La clave service_role está prohibida en el navegador.");
     }
     return { url: parsed.origin, anonKey: value.anonKey.trim() };

@@ -20,6 +20,20 @@ test("rechaza claves service_role en el navegador", () => {
   }), /service_role/);
 });
 
+test("rechaza JWT de Supabase cuyo payload declara role service_role", () => {
+  const payload = Buffer.from(JSON.stringify({ role: "service_role" })).toString("base64url");
+  const privilegedJwt = "header." + payload + ".signature";
+  assert.throws(() => MVOBackend.configure({
+    url: "https://example.supabase.co", anonKey: privilegedJwt
+  }), /service_role/);
+});
+
+test("rechaza claves secret modernas de Supabase", () => {
+  assert.throws(() => MVOBackend.configure({
+    url: "https://example.supabase.co", anonKey: "sb_secret_" + "x".repeat(40)
+  }), /service_role/);
+});
+
 test("acepta URL de proyecto y clave pública sin iniciar sesión ni conectar", () => {
   assert.deepEqual(MVOBackend.configure({
     url: "https://example.supabase.co", anonKey: "public-anon-key-placeholder-long-enough"
