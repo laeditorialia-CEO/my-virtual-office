@@ -21,6 +21,9 @@ on:
       - "tests/backend-adapter.test.mjs"
       - "worker/**"
       - "tests/worker.test.mjs"
+      - "sw.js"
+      - "index.html"
+      - "tests/pwa-shell.test.mjs"
       - ".github/workflows/backend-adapter.yml"
 permissions:
   contents: read
