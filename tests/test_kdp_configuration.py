@@ -92,6 +92,12 @@ class KDPConfigurationTests(unittest.TestCase):
         third = plan_bootstrap([project], config)
         self.assertEqual(len(third["tasks_to_create"]), len(config["tasks"]) - 1)
         self.assertNotIn(config["tasks"][0]["id"], third["tasks_to_create"])
+        ambiguous = plan_bootstrap(
+            [{"id": "p-wrong", "title": config["project"]["title"], "tags": [], "tasks": []}],
+            config,
+        )
+        self.assertEqual(ambiguous["project"], "conflict")
+        self.assertEqual(ambiguous["tasks_to_create"], [])
 
     def test_bootstrap_never_includes_external_or_workflow_actions(self):
         script = (ROOT / "scripts" / "bootstrap_kdp_office.py").read_text(encoding="utf-8")
