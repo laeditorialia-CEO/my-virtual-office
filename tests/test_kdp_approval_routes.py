@@ -13,10 +13,12 @@ import kdp_approval_routes
 
 
 class Access:
-    def __init__(self, *, authenticated=True, can_manage=True, as_agent=False):
+    def __init__(self, *, authenticated=True, can_manage=True, as_agent=False, via_session=True, via_loopback=False):
         self.authenticated = authenticated
         self.can_manage = can_manage
         self.as_agent = as_agent
+        self.via_session = via_session
+        self.via_loopback = via_loopback
 
 
 class Handler:
@@ -44,7 +46,13 @@ class KdpApprovalRoutesTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
 
     def test_agent_token_cannot_read_or_decide(self):
-        handler = Handler(access=Access(as_agent=True))
+        handler = Handler(access=Access(as_agent=True, via_session=False))
+        self.assertTrue(kdp_approval_routes.dispatch(handler, "GET", "/api/kdp/approvals"))
+        self.assertEqual(handler.response[0], 403)
+
+    def test_remote_caller_on_unprotected_office_cannot_approve(self):
+        handler = Handler(access=Access(authenticated=True, can_manage=True,
+                                        as_agent=False, via_session=False, via_loopback=False))
         self.assertTrue(kdp_approval_routes.dispatch(handler, "GET", "/api/kdp/approvals"))
         self.assertEqual(handler.response[0], 403)
 
