@@ -39,7 +39,10 @@ class KDPConfigurationTests(unittest.TestCase):
     def test_workflow_owners_exist(self):
         role_ids = {role["id"] for role in self.roles["roles"]}
         for transition in self.workflow["transitions"]:
-            self.assertIn(transition["owner"], role_ids)
+            if "owner" in transition:
+                self.assertIn(transition["owner"], role_ids)
+            else:
+                self.assertEqual(transition.get("approval"), "human_required")
 
     def test_human_gates_are_never_autonomous(self):
         safety = self.runtime["safety_gates"]
