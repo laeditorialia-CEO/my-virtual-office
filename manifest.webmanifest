@@ -1,0 +1,15 @@
+{
+  "name": "My Virtual Office — KDP",
+  "short_name": "My Office",
+  "description": "Centro de operaciones editorial y coordinación de proyectos KDP.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d1022",
+  "theme_color": "#101329",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
