@@ -90,3 +90,6 @@ Every task has an owner agent, status, priority, input/output references, depend
 - `POST /api/director/projects/{project_id}/tasks/{task_id}/approval` records an explicit owner decision transactionally. Agent API tokens are denied by both the people-only route gate and the explicit `can_manage` check.
 - Approval decisions survive later plan refreshes and cannot be replayed. Approval only changes Director state; it does not trigger task execution, publication, spending or external commitments.
 - CI now discovers all `test_director*.py` suites and syntax-compiles the server, orchestrator and store modules.
+
+- `GET /api/director/projects/{project_id}/plan` now returns persisted approval state and the stored revision when a Director plan exists; before the first sync it remains a read-only live snapshot.
+- `GET /api/director/projects/{project_id}/events` exposes the plan's audit trail without allowing writes.
