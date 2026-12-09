@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://laeditorialia-CEO.github.io/my-virtual-office/schemas/kdp-approval.schema.json",
+  "title": "KDP human approval record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["approval_id","task_id","action","status","requested_at","requested_by"],
+  "properties": {
+    "approval_id": {"type":"string","minLength":1},
+    "task_id": {"type":"string","minLength":1},
+    "action": {"enum":["spend","publish","schedule","external_contact","canonical_asset_change","credentials_or_permissions_change","infrastructure_or_dns_change"]},
+    "status": {"enum":["pending","approved","rejected","cancelled"]},
+    "requested_at": {"type":"string","format":"date-time"},
+    "requested_by": {"type":"string","minLength":1},
+    "decided_at": {"type":["string","null"],"format":"date-time"},
+    "decided_by": {"type":["string","null"]},
+    "decision_note": {"type":["string","null"]},
+    "scope": {"type":"string","minLength":1}
+  }
+}
