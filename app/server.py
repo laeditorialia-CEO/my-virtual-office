@@ -56,6 +56,7 @@ import provider_layer_life
 import provider_layer_turns
 import provider_layer_gateway
 import office_life.routes as office_life_routes
+from director_orchestrator import PlanError, project_plan_snapshot
 from agent_pc import AgentPCError, AgentPCStore
 from layout_library import LayoutLibrary, LayoutValidationError
 from openclaw_device import OpenClawDevice, pairing_status
@@ -20171,6 +20172,23 @@ class OfficeHandler(http.server.SimpleHTTPRequestHandler):
             self.end_headers()
             result.pop("_status", None)
             self.wfile.write(json.dumps(result).encode())
+        # ── DIRECTOR READ-ONLY PLAN API ───────────────────────────────
+        elif request_path.startswith("/api/director/projects/") and request_path.endswith("/plan"):
+            prefix = "/api/director/projects/"
+            project_id = request_path[len(prefix):-len("/plan")].strip("/")
+            if not project_id or "/" in project_id:
+                return self._send_json({"ok": False, "error": "not_found"}, 404)
+            result = _handle_project_get(project_id)
+            if result.get("_status"):
+                status = result.pop("_status")
+                return self._send_json(result, status)
+            try:
+                snapshot = project_plan_snapshot(result["project"])
+            except PlanError as exc:
+                return self._send_json({
+                    "ok": False, "error": "invalid_project_plan", "message": str(exc)
+                }, 422)
+            return self._send_json({"ok": True, "plan": snapshot})
         # ── PROJECTS API ────────────────────────────────────────────
         elif request_path == "/api/projects" or self.path.startswith("/api/projects?"):
             qs = self.path.split("?", 1)[1] if "?" in self.path else ""
