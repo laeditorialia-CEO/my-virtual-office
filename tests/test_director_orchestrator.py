@@ -114,7 +114,7 @@ class CancellationTests(unittest.TestCase):
 if __name__ == "__main__":
     unittest.main()
 
-class ExistingProjectAdapterTests(unittest.TestCase):
+# The adapter tests intentionally exercise the existing board schema without writes.\nclass ExistingProjectAdapterTests(unittest.TestCase):
     def test_maps_existing_board_columns_without_mutating_project(self):
         from director_orchestrator import project_to_plan
 
