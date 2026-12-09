@@ -1,58 +1,46 @@
-# Trusted worker foundation
+# My Virtual Office — worker and scheduler
 
-This is a server-side worker scaffold for the durable Supabase queue. It is intentionally **disabled by default** and is not deployed or running. A separate non-root container is built from `worker/Dockerfile` and published as `ghcr.io/laeditorialia-ceo/my-virtual-office-worker:latest` after a successful push to `main`.
+The Supabase project now has a live serverless queue runner. This is separate from the Docker worker image, which is built and published but is not deployed as a container.
 
-## Supported safe job types
+## Active serverless execution path
 
-- `office.healthcheck`: returns a small health result.
-- `office.echo`: returns the supplied JSON payload for transport testing.
+- Edge Function: `mvo-job-runner` (active, version 1).
+- Schedule: `pg_cron` job `mvo-worker-every-minute`, once per minute.
+- Idle behavior: the scheduled SQL checks the durable queue first and sends no HTTP request when there is no due job.
+- Transport: `pg_net`.
+- Secrets: the project URL, publishable API key, and a randomly generated HMAC key are stored in Supabase Vault. The HMAC key is never sent to the Edge Function; only a timestamp, one-time nonce, and signature are sent.
+- Replay protection: the Edge Function validates the HMAC through a service-role-only RPC; accepted nonces are stored in a private schema and cannot be reused.
+- Queue safety: the existing claim/finish RPCs allow only the trusted service role to claim and complete jobs. Leases and retry limits remain enforced in Postgres.
 
-No model provider, filesystem, email, publishing, payment, or external-action integration is enabled. Unknown job types are rejected and returned as failed attempts; do not enqueue production jobs for this worker until a reviewed handler exists.
+## Supported job types at this stage
 
-## Configuration
+- `office.healthcheck`: returns worker health metadata.
+- `office.echo`: echoes a JSON payload for transport testing.
 
-Copy `.env.example` into the server's secret/configuration manager and set:
+Unknown job types are rejected and recorded as failed attempts. No model provider, filesystem, email, publishing, payment, or external-action integration is enabled yet. The 18 department agents remain planned roles, not autonomous AI agents.
 
-- `SUPABASE_URL`
-- `SUPABASE_SERVICE_ROLE_KEY` (server secret only; never in browser, GitHub Pages, commits, or chat)
-- `WORKER_ID`
-- `WORKER_ENABLED=true` only after the Supabase migrations and RLS checks are complete.
+## Verification performed
 
-The worker polls one job at a time, claims a bounded lease, and finalizes only with its own worker ID. The database enforces retry limits and backoff. The worker does not approve publication, spending, or external commitments.
+- The Edge Function deployed successfully and reports ACTIVE.
+- `pg_cron`, `pg_net`, Vault, and pgcrypto are installed. `pg_net` is installed in the non-exposed `extensions` schema.
+- The recurring cron job is active and a scheduled run completed successfully.
+- A real `office.healthcheck` job was inserted, claimed, processed, and finalized as `succeeded` in one attempt.
+- The security advisor no longer reports the pg_net extension in the public schema.
 
-## Container deployment
+## Docker worker image
 
-After the worker image has been published, deploy it as a separate always-restart container on a trusted host. Inject the three private settings through the host's secret manager; do not put the service-role key in a committed Compose file or frontend config.
+The separate non-root image is published as:
 
-Example (replace the URL and provide the secret through your host's secure environment injection):
+`ghcr.io/laeditorialia-ceo/my-virtual-office-worker:latest`
 
-```sh
-docker run -d --name mvo-worker \
-  --restart unless-stopped \
-  -e WORKER_ENABLED=false \
-  -e SUPABASE_URL=https://YOUR-PROJECT.supabase.co \
-  -e SUPABASE_SERVICE_ROLE_KEY \
-  -e WORKER_ID=mvo-worker-1 \
-  ghcr.io/laeditorialia-ceo/my-virtual-office-worker:latest
-```
+It is a standalone alternative for a future always-on host. Publishing the image does not mean a container is running. It still requires a host and server-side secret injection.
 
-Keep it disabled until the activation blockers below are completed. Then change `WORKER_ENABLED=true` through the host's secret/configuration manager and recreate the container. The image being published does not mean the worker is deployed or running.
+## Remaining activation work
 
-## Local checks
+1. Implement reviewed handlers for actual editorial, research, design, marketing, and operations workflows.
+2. Connect selected AI providers using server-side secrets and per-agent permissions/budgets.
+3. Add approval gates for publishing, spending, and external commitments.
+4. Verify account isolation with a second test user before opening any multi-user access.
+5. Enable Supabase leaked-password protection in Authentication > Security; the current security advisor still flags it as disabled.
 
-Run:
-
-```sh
-node --test tests/worker.test.mjs tests/backend-adapter.test.mjs tests/supabase-migration.test.mjs tests/agent-job-queue-migration.test.mjs
-```
-
-## Activation blockers
-
-1. Provision the owner's Supabase project.
-2. Apply migrations `202612090001`, `202612090002`, then `202612090003` in order.
-3. Verify profile creation and row-level isolation with two test accounts.
-4. Verify browser users cannot claim or finish jobs.
-5. Deploy this worker to a trusted server/container platform and inject the service-role key through that platform's secret manager.
-6. Keep `WORKER_ENABLED=false` until the checks above pass.
-
-This scaffold is not a 24/7 service until a host is configured and a running instance is observed.
+Never put a service-role or secret API key in GitHub Pages, browser storage, public commits, or chat.
