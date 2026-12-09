@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101329"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest">
-<script src="./backend-adapter.js?v=mvo5" defer></script><link rel="icon" href="./icon.svg" type="image/svg+xml"><meta name="description" content="My Virtual Office — centro de operaciones editorial">
+<script src="./backend-adapter.js?v=mvo6" defer></script><link rel="icon" href="./icon.svg" type="image/svg+xml"><meta name="description" content="My Virtual Office — centro de operaciones editorial">
 <title>My Virtual Office</title>
 <style>
 :root{--bg:#0d1022;--panel:#171b35;--panel2:#202647;--line:#343c65;--ink:#f3f5ff;--muted:#a4acd0;--cyan:#5de5e0;--violet:#a58bff;--green:#76e6a2;--amber:#ffd27a;--red:#ff8297}
@@ -91,18 +91,37 @@ const depts=[
 ["AD","💼","Administración y finanzas","Control económico y documentación",["Responsable financiero/a"]]
 ];
 let tasks=JSON.parse(localStorage.getItem("mvo_tasks")||"[]"),selected=0;
+let backendSessionActive=false,remoteSyncLoaded=false;
 function save(){localStorage.setItem("mvo_tasks",JSON.stringify(tasks));renderTasks();stats()}
+const cloudStatus=s=>s==="Completada"?"done":s==="En curso"?"in_progress":"backlog";
+const localStatus=s=>s==="done"?"Completada":s==="in_progress"?"En curso":"Pendiente";
+const deptSlug=name=>({"Dirección general":"direccion-general","Editorial y contenidos":"editorial-contenidos","Creatividad y guion":"creatividad-guion","Arte y diseño":"arte-diseno","Producción audiovisual":"produccion-audiovisual","Marketing y crecimiento":"marketing-crecimiento","Redes y comunidad":"redes-comunidad","Comercial y ventas":"comercial-ventas","Operaciones y sistemas":"operaciones-sistemas","Administración y finanzas":"administracion-finanzas"}[name]||"direccion-general");
+async function syncRemoteTasks(){
+ if(!backendSessionActive||remoteSyncLoaded)return;
+ const rows=await MVOBackend.list("tasks",100);
+ for(const r of rows){
+  const existing=tasks.find(t=>t.remote_id===r.id||t.id===r.id);
+  const item={id:r.id,remote_id:r.id,title:r.title,dept:(depts.find(d=>deptSlug(d[2])===r.department_id)||[])[2]||"Dirección general",date:r.created_at?new Date(r.created_at).toLocaleDateString("es-ES"):"",state:localStatus(r.status)};
+  if(existing)Object.assign(existing,item);else tasks.push(item);
+ }
+ remoteSyncLoaded=true;save();
+}
+async function persistCloudTask(t){
+ if(!backendSessionActive||!t?.remote_id)return;
+ try{await MVOBackend.updateTask(t.remote_id,{status:cloudStatus(t.state)});}
+ catch(error){say("La tarea se guardó en este dispositivo, pero no se pudo actualizar en la nube: "+(error.message||error),true);}
+}
 function exportBackup(){const blob=new Blob([JSON.stringify({app:"My Virtual Office",version:2,exportedAt:new Date().toISOString(),tasks},null,2)],{type:"application/json"});const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="my-virtual-office-backup.json";a.click();URL.revokeObjectURL(url)}
 function importBackup(file){const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(!Array.isArray(data.tasks))throw new Error("Formato no válido");if(!confirm("La importación sustituirá las tareas actuales de este navegador. ¿Continuar?"))return;tasks=data.tasks.filter(t=>t&&typeof t.title==="string"&&t.title.trim()).map((t,i)=>({id:t.id??(Date.now()+i),title:t.title.trim().slice(0,240),dept:typeof t.dept==="string"?t.dept.slice(0,100):"Sin asignar",date:typeof t.date==="string"?t.date:"",state:["Pendiente","En curso","Completada"].includes(t.state)?t.state:"Pendiente"}));save();alert("Copia importada correctamente.")}catch(e){alert("No se pudo importar: "+e.message)}};reader.readAsText(file)}
 function stats(){document.getElementById("sTasks").textContent=tasks.filter(t=>t.state!=="Completada").length;document.getElementById("sDone").textContent=tasks.filter(t=>t.state==="Completada").length}
 function renderDepts(){deptGrid.innerHTML=depts.map((d,i)=>'<button class="dept '+(i===selected?'selected':'')+'" data-i="'+i+'"><span class="emoji">'+d[1]+'</span><strong>'+d[2]+'</strong><small>'+d[4].length+' puestos</small></button>').join("");deptGrid.querySelectorAll("button").forEach(b=>b.onclick=()=>{selected=+b.dataset.i;renderDepts();renderDept()});renderDept()}
 function renderDept(){let d=depts[selected];deptTitle.textContent=d[1]+" "+d[2];deptDesc.textContent=d[3];deptAgents.innerHTML=d[4].map((a,i)=>'<div class="agent"><div class="avatar">'+(i+1)+'</div><div><b>'+a+'</b><small>Puesto definido · conexión pendiente</small></div><span class="pill">DISEÑO</span></div>').join("")}
 function allAgents(){allAgentsEl.innerHTML=depts.flatMap(d=>d[4].map((a,i)=>'<div class="agent"><div class="avatar">'+d[0]+'</div><div><b>'+a+'</b><small>'+d[2]+'</small></div><span class="pill">SIN CONECTAR</span></div>')).join("")}
-function renderTasks(){let q=filterText.value.toLowerCase(),f=filterState.value;let list=tasks.filter(t=>(f==="all"||t.state===f)&&t.title.toLowerCase().includes(q));taskList.innerHTML=list.length?list.map(t=>'<div class="task '+(t.state==="Completada"?'done':'')+'"><input type="checkbox" '+(t.state==="Completada"?'checked':'')+' data-id="'+t.id+'"><div style="flex:1"><strong>'+esc(t.title)+'</strong><small>'+esc(t.dept||'Sin asignar')+' · '+esc(String(t.date||''))+'</small></div><select data-state="'+t.id+'"><option '+(t.state==="Pendiente"?'selected':'')+'>Pendiente</option><option '+(t.state==="En curso"?'selected':'')+'>En curso</option><option '+(t.state==="Completada"?'selected':'')+'>Completada</option></select></div>').join(""):'<p class="muted">No hay tareas. Crea la primera para empezar.</p>';taskList.querySelectorAll('input').forEach(x=>x.onchange=()=>{let t=tasks.find(t=>t.id==x.dataset.id);t.state=x.checked?'Completada':'En curso';save()});taskList.querySelectorAll('select').forEach(x=>x.onchange=()=>{tasks.find(t=>t.id==x.dataset.state).state=x.value;save()});stats()}
+function renderTasks(){let q=filterText.value.toLowerCase(),f=filterState.value;let list=tasks.filter(t=>(f==="all"||t.state===f)&&t.title.toLowerCase().includes(q));taskList.innerHTML=list.length?list.map(t=>'<div class="task '+(t.state==="Completada"?'done':'')+'"><input type="checkbox" '+(t.state==="Completada"?'checked':'')+' data-id="'+t.id+'"><div style="flex:1"><strong>'+esc(t.title)+'</strong><small>'+esc(t.dept||'Sin asignar')+' · '+esc(String(t.date||''))+'</small></div><select data-state="'+t.id+'"><option '+(t.state==="Pendiente"?'selected':'')+'>Pendiente</option><option '+(t.state==="En curso"?'selected':'')+'>En curso</option><option '+(t.state==="Completada"?'selected':'')+'>Completada</option></select></div>').join(""):'<p class="muted">No hay tareas. Crea la primera para empezar.</p>';taskList.querySelectorAll('input').forEach(x=>x.onchange=()=>{let t=tasks.find(t=>t.id==x.dataset.id);t.state=x.checked?'Completada':'En curso';save();persistCloudTask(t)});taskList.querySelectorAll('select').forEach(x=>x.onchange=()=>{let t=tasks.find(t=>t.id==x.dataset.state);t.state=x.value;save();persistCloudTask(t)});stats()}
 function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 const deptGrid=document.getElementById("deptGrid"),deptTitle=document.getElementById("deptTitle"),deptDesc=document.getElementById("deptDesc"),deptAgents=document.getElementById("deptAgents"),taskList=document.getElementById("taskList"),filterText=document.getElementById("filterText"),filterState=document.getElementById("filterState"),allAgentsEl=document.getElementById("allAgents");
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".view").forEach(x=>x.classList.toggle("hidden",x.id!==b.dataset.tab));if(b.dataset.tab==="tasks")renderTasks()});
-document.getElementById("addTask").onclick=()=>{let title=prompt("¿Qué tarea hay que realizar?");if(!title||!title.trim())return;let dept=prompt("Departamento (por ejemplo: Editorial y contenidos)","Editorial y contenidos")||"Sin asignar";tasks.unshift({id:Date.now(),title:title.trim(),dept,date:new Date().toLocaleDateString("es-ES"),state:"Pendiente"});save()};
+document.getElementById("addTask").onclick=async()=>{let title=prompt("¿Qué tarea hay que realizar?");if(!title||!title.trim())return;let dept=prompt("Departamento (por ejemplo: Editorial y contenidos)","Editorial y contenidos")||"Dirección general";let task={id:Date.now(),title:title.trim(),dept,date:new Date().toLocaleDateString("es-ES"),state:"Pendiente"};tasks.unshift(task);save();if(backendSessionActive){try{const row=await MVOBackend.createTask({title:task.title,department_id:deptSlug(dept),status:"backlog"});task.id=row.id;task.remote_id=row.id;save();}catch(error){say("Tarea guardada localmente. No se pudo enviar a la nube: "+(error.message||error),true);}}};
 filterText.oninput=renderTasks;filterState.onchange=renderTasks;
 // Supabase setup wizard: stores only the public project URL/key; never stores passwords.
 window.addEventListener("DOMContentLoaded",()=>{
@@ -112,14 +131,15 @@ window.addEventListener("DOMContentLoaded",()=>{
  const say=(text,error=false)=>{message.textContent=text;message.classList.toggle("error",error);$("setupStatus").textContent=text};
  const paint=async()=>{
   const status=ensureBackend().status();
-  if(!status?.configured){state.textContent="SIN CONFIGURAR";topStatus.textContent="● MODO LOCAL · SIN BACKEND";return}
+  if(!status?.configured){state.textContent="SIN CONFIGURAR";topStatus.textContent="● MODO LOCAL · SIN BACKEND";backendSessionActive=false;return}
   try{
    const result=await MVOBackend.checkConnection();
+   backendSessionActive=Boolean(result.authenticated);
    state.textContent=result.authenticated?"CONECTADO · SESIÓN ACTIVA":"CONECTADO · SIN SESIÓN";
    topStatus.textContent=result.authenticated?"● SUPABASE · CONECTADO":"● SUPABASE · SIN SESIÓN";
-   if(result.authenticated)say("Conectado como "+result.email+". La sincronización de tareas todavía no está activada.");
-   else say("Proyecto accesible. Ya puedes crear tu cuenta o iniciar sesión.");
-  }catch(error){state.textContent="ERROR DE CONEXIÓN";say(error.message||"No se pudo conectar.",true)}
+   if(result.authenticated){await syncRemoteTasks();say("Conectado como "+result.email+". Sincronización de tareas en la nube activa.");}
+   else say("Proyecto accesible. Inicia sesión para activar la sincronización de tareas.");
+  }catch(error){backendSessionActive=false;state.textContent="ERROR DE CONEXIÓN";say(error.message||"No se pudo conectar.",true)}
  };
  // Always replace any stale browser-stored key with the verified current public anon key.
  localStorage.setItem("mvo_supabase_public_config",JSON.stringify(defaultConfig));
@@ -137,7 +157,7 @@ window.addEventListener("DOMContentLoaded",()=>{
   catch(error){say(error.message||"No se pudo crear la cuenta.",true)}
  };
  $("signIn").onclick=async()=>{
-  try{ensureBackend();const user=await MVOBackend.signIn($("authEmail").value.trim(),$("authPassword").value);$("authPassword").value="";say("Sesión iniciada: "+user.email+". La sincronización de tareas aún no está activada.");await paint();}
+  try{ensureBackend();const user=await MVOBackend.signIn($("authEmail").value.trim(),$("authPassword").value);$("authPassword").value="";remoteSyncLoaded=false;say("Sesión iniciada: "+user.email+". Activando sincronización…");await paint();}
   catch(error){say(error.message||"No se pudo iniciar sesión.",true)}
  };
  $("signOut").onclick=async()=>{try{await MVOBackend.signOut();say("Sesión cerrada.");await paint()}catch(error){say(error.message||"No se pudo cerrar sesión.",true)}};
