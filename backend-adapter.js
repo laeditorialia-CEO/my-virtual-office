@@ -70,7 +70,10 @@
   async function signUp(email, password) {
     if (!email || !password || password.length < 8) throw new TypeError("Introduce un email y una contraseña de al menos 8 caracteres.");
     const client = await getClient();
-    const { data, error } = await client.auth.signUp({ email, password });
+    const { data, error } = await client.auth.signUp({
+      email, password,
+      options: { emailRedirectTo: "https://laeditorialia-ceo.github.io/my-virtual-office/" }
+    });
     if (error) throw error;
     return { user: data.user, session: data.session };
   }
