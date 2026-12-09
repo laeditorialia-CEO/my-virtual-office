@@ -1,0 +1,146 @@
+/* My Virtual Office — safe Supabase browser adapter.
+ * No service-role key belongs here. The adapter stays dormant until configured.
+ */
+(function (root) {
+  "use strict";
+
+  const TABLES = new Set([
+    "departments", "projects", "agents", "tasks",
+    "deliverables", "approvals", "activity_logs"
+  ]);
+  const APPROVAL_CATEGORIES = new Set([
+    "expense", "publication", "external_commitment"
+  ]);
+  let config = null;
+  let clientPromise = null;
+
+  function validateConfig(value) {
+    if (!value || typeof value !== "object") {
+      throw new TypeError("Falta la configuración de Supabase.");
+    }
+    let parsed;
+    try { parsed = new URL(value.url); }
+    catch (_) { throw new TypeError("La URL de Supabase no es válida."); }
+    const local = parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1";
+    if (parsed.protocol !== "https:" && !local) {
+      throw new TypeError("Supabase debe usar HTTPS.");
+    }
+    if (!parsed.hostname.endsWith(".supabase.co") && !local) {
+      throw new TypeError("Usa la URL del proyecto Supabase.");
+    }
+    if (typeof value.anonKey !== "string" || value.anonKey.trim().length < 20) {
+      throw new TypeError("Falta la clave pública anon/publishable.");
+    }
+    if (/service[_-]?role/i.test(value.anonKey)) {
+      throw new TypeError("La clave service_role está prohibida en el navegador.");
+    }
+    return { url: parsed.origin, anonKey: value.anonKey.trim() };
+  }
+
+  async function getClient() {
+    if (!config) throw new Error("Backend no configurado. La oficina sigue en modo local.");
+    if (!clientPromise) {
+      clientPromise = import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm")
+        .then(({ createClient }) => createClient(config.url, config.anonKey, {
+          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+        }))
+        .catch((error) => { clientPromise = null; throw error; });
+    }
+    return clientPromise;
+  }
+
+  async function currentUser(client) {
+    const { data, error } = await client.auth.getUser();
+    if (error) throw error;
+    if (!data.user) throw new Error("Inicia sesión para acceder a los datos compartidos.");
+    return data.user;
+  }
+
+  async function list(table, limit) {
+    if (!TABLES.has(table)) throw new TypeError("Tabla no permitida.");
+    const client = await getClient();
+    await currentUser(client);
+    const orderColumn = table === "departments" ? "sort_order" : "created_at";
+    const { data, error } = await client.from(table)
+      .select("*")
+      .order(orderColumn, { ascending: table === "departments" })
+      .limit(Math.min(Math.max(Number(limit) || 50, 1), 100));
+    if (error) throw error;
+    return data || [];
+  }
+
+  async function createTask(task) {
+    if (!task || typeof task.title !== "string" || !task.title.trim()) {
+      throw new TypeError("La tarea necesita un título.");
+    }
+    const client = await getClient();
+    const user = await currentUser(client);
+    const allowed = ["backlog", "todo", "in_progress", "blocked", "review", "done", "cancelled"];
+    const row = {
+      owner_id: user.id,
+      department_id: String(task.department_id || "direccion-general"),
+      title: task.title.trim().slice(0, 240),
+      description: String(task.description || "").slice(0, 10000),
+      status: allowed.includes(task.status) ? task.status : "backlog",
+      priority: ["low", "normal", "high", "urgent"].includes(task.priority) ? task.priority : "normal"
+    };
+    if (task.project_id) row.project_id = task.project_id;
+    if (task.agent_id) row.agent_id = task.agent_id;
+    if (task.due_at) row.due_at = task.due_at;
+    const { data, error } = await client.from("tasks").insert(row).select().single();
+    if (error) throw error;
+    return data;
+  }
+
+  async function requestApproval(request) {
+    if (!request || !APPROVAL_CATEGORIES.has(request.category)) {
+      throw new TypeError("Tipo de aprobación no válido.");
+    }
+    if (typeof request.title !== "string" || !request.title.trim()) {
+      throw new TypeError("La solicitud necesita un título.");
+    }
+    const client = await getClient();
+    const user = await currentUser(client);
+    const row = {
+      owner_id: user.id,
+      category: request.category,
+      title: request.title.trim().slice(0, 240),
+      description: String(request.description || "").slice(0, 10000),
+      payload: request.payload && typeof request.payload === "object" && !Array.isArray(request.payload)
+        ? request.payload : {},
+      status: "pending"
+    };
+    const { data, error } = await client.from("approvals").insert(row).select().single();
+    if (error) throw error;
+    return data;
+  }
+
+  root.MVOBackend = Object.freeze({
+    configure(value) {
+      config = validateConfig(value);
+      clientPromise = null;
+      return { configured: true, mode: "supabase" };
+    },
+    status() {
+      return { configured: Boolean(config), mode: config ? "supabase" : "local" };
+    },
+    async signIn(email, password) {
+      if (!email || !password) throw new TypeError("Introduce email y contraseña.");
+      const client = await getClient();
+      const { data, error } = await client.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      return data.user;
+    },
+    async signOut() {
+      const client = await getClient();
+      const { error } = await client.auth.signOut();
+      if (error) throw error;
+    },
+    async getUser() {
+      return currentUser(await getClient());
+    },
+    list,
+    createTask,
+    requestApproval
+  });
+})(window);
