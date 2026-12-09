@@ -1,0 +1,42 @@
+# Backend foundation: Supabase
+
+This repository now contains the first database migration at
+`supabase/migrations/202612090001_initial_office_schema.sql`.
+
+## What the schema establishes
+
+- Auth-linked user profiles.
+- The ten editorial departments.
+- User-owned projects, agents, tasks and deliverables.
+- A human approval queue for expenses, publications and external commitments.
+- An activity log that clients can read but cannot write.
+- Row Level Security (RLS) on all tables.
+- Ownership-aware foreign keys so a task cannot reference another user's project or agent.
+- A database guard that prevents a browser-authenticated user from approving/rejecting an item directly. Approval decisions must be made by a trusted server using the Supabase service role.
+
+The schema contains no credentials, API keys or service-role secrets.
+
+## Activation sequence
+
+1. Create a Supabase project under the owner's account.
+2. In Supabase, open **SQL Editor** and run the migration file in full.
+3. Enable email authentication and create the owner account.
+4. Insert the matching profile row (the profile `id` must equal the authenticated user's UUID).
+5. Verify RLS with two separate test users: each user must see only their own projects, agents, tasks, deliverables, approvals and logs.
+6. Verify that an authenticated browser session cannot change an approval's `status`, `decided_at` or `decision_note`.
+7. Only after these checks, connect the frontend through the public anon/publishable key. Keep the service-role key exclusively in a trusted server environment variable.
+
+## Deliberate non-actions
+
+- This migration has been committed to the repository; it has **not** been run against a live Supabase project.
+- No Supabase project, user, database, storage bucket or secret has been created by this change.
+- The current GitHub Pages frontend remains a static/local prototype until an authenticated backend adapter is implemented and tested.
+- No autonomous external action is enabled. Expense, publication and external-commitment approvals remain human gates.
+
+## Next engineering steps
+
+1. Provision Supabase and apply the migration.
+2. Add a server-side approval endpoint using service-role credentials held only in server secrets.
+3. Implement authenticated frontend data access and migrate local tasks without overwriting existing browser data.
+4. Add private Storage buckets and signed access for deliverables.
+5. Add an auditable job queue and worker only after the database and authorization tests pass.
