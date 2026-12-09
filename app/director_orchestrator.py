@@ -237,8 +237,9 @@ def project_to_plan(project):
             task["action_type"] = action_type
         tasks.append(task)
 
-    return validate_plan({
+    plan = validate_plan({
         "objective": objective,
-        "project_id": project_id,
         "tasks": tasks,
     })
+    plan["project_id"] = project_id
+    return plan
