@@ -175,7 +175,7 @@ for each row execute function public.set_updated_at();
 
 -- Only a trusted server using the service role may record a decision.
 create or replace function public.protect_approval_decision()
-returns trigger language plpgsql as $
+returns trigger language plpgsql as $$
 begin
   if auth.role() is distinct from 'service_role' then
     if tg_op = 'INSERT' then
@@ -190,7 +190,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists approvals_protect_decision on public.approvals;
 create trigger approvals_protect_decision before insert or update on public.approvals
