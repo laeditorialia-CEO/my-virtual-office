@@ -60,6 +60,21 @@
     return clientPromise;
   }
 
+  async function checkConnection() {
+    const client = await getClient();
+    const { data, error } = await client.auth.getSession();
+    if (error) throw error;
+    return { connected: true, authenticated: Boolean(data.session), email: data.session?.user?.email || null };
+  }
+
+  async function signUp(email, password) {
+    if (!email || !password || password.length < 8) throw new TypeError("Introduce un email y una contraseña de al menos 8 caracteres.");
+    const client = await getClient();
+    const { data, error } = await client.auth.signUp({ email, password });
+    if (error) throw error;
+    return { user: data.user, session: data.session };
+  }
+
   async function currentUser(client) {
     const { data, error } = await client.auth.getUser();
     if (error) throw error;
@@ -135,6 +150,8 @@
     status() {
       return { configured: Boolean(config), mode: config ? "supabase" : "local" };
     },
+    checkConnection,
+    async signUp(email, password) { return signUp(email, password); },
     async signIn(email, password) {
       if (!email || !password) throw new TypeError("Introduce email y contraseña.");
       const client = await getClient();
