@@ -7,13 +7,17 @@ on:
       - "tests/agent-job-queue-migration.test.mjs"
       - "docs/BACKEND-IMPLEMENTATION.md"
       - "tests/supabase-migration.test.mjs"
-      - "tests/backend-adapter.test.mjs"\n      - "worker/**"\n      - "tests/worker.test.mjs"
+      - "tests/backend-adapter.test.mjs"
+      - "worker/**"
+      - "tests/worker.test.mjs"
       - ".github/workflows/backend-adapter.yml"
   push:
     branches: [main, 'feature/**']
     paths:
       - "backend-adapter.js"
       - "tests/backend-adapter.test.mjs"
+      - "worker/**"
+      - "tests/worker.test.mjs"
       - ".github/workflows/backend-adapter.yml"
 permissions:
   contents: read
