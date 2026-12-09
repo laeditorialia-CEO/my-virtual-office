@@ -80,3 +80,4 @@ Every task has an owner agent, status, priority, input/output references, depend
 - Supabase is not yet connected in ChatGPT; no project has been selected and no migration has been run.
 - Cloudflare deployment account/project is not configured.
 - No AI provider credentials have been configured in the runtime.
+- CI now runs `py_compile` against `app/server.py` and `app/director_orchestrator.py` before the unit suite, so future route changes are syntax-checked as well as behavior-tested.
