@@ -53,6 +53,7 @@ class SchedulingTests(unittest.TestCase):
                 "action_type": "publish"}
         approved = resolve_approval(task, "approved", "Approved for this post only")
         self.assertEqual(approved["status"], "queued")
+        self.assertEqual([t["id"] for t in ready_tasks([approved])], ["p"])
         self.assertEqual(task["status"], "awaiting_approval")
         rejected = resolve_approval(task, "rejected")
         self.assertEqual(rejected["status"], "cancelled")
