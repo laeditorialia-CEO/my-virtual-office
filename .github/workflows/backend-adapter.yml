@@ -9,7 +9,7 @@ on:
       - "tests/backend-adapter.test.mjs"
       - ".github/workflows/backend-adapter.yml"
   push:
-    branches: [main]
+    branches: [main, 'feature/**']
     paths:
       - "backend-adapter.js"
       - "tests/backend-adapter.test.mjs"
