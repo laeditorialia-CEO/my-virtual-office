@@ -6,13 +6,15 @@ Centro de operaciones editorial, diseñado primero para móvil.
 - Interfaz web responsive en español.
 - 10 departamentos y 18 puestos definidos.
 - Panel de tareas con búsqueda, filtros y estados.
+- Asistente de conexión Supabase con comprobación de conexión, creación de cuenta e inicio/cierre de sesión.
+- Script único de instalación de base de datos en `supabase/setup.sql`.
 - Copia de seguridad de tareas mediante exportación/importación JSON.
 - Manifiesto PWA e icono para instalación como aplicación web.
 - Service worker para conservar la carcasa de la aplicación y permitir apertura offline tras la primera carga.
 - Persistencia de tareas en `localStorage` del navegador.
 
 ## Límites actuales
-Esta versión es un **prototipo local/PWA**. Todavía no dispone de cuentas de usuario, base de datos compartida, sincronización entre dispositivos, agentes IA en segundo plano, colas de trabajo, scheduler ni ejecución 24/7. La disponibilidad offline no implica sincronización ni ejecución autónoma.
+Esta versión es un **prototipo PWA con conexión Supabase opcional**. El asistente permite configurar el proyecto y autenticar usuarios cuando se provisiona Supabase. Las tareas del panel siguen guardándose en `localStorage`: todavía no hay sincronización entre dispositivos, agentes IA en segundo plano, scheduler ni ejecución autónoma 24/7. La disponibilidad offline no implica sincronización ni ejecución autónoma.
 
 ## Gobierno y autorizaciones
 Dirección general puede planificar, organizar y preparar trabajo interno. Requieren aprobación explícita del usuario: (1) gastos y compromisos económicos; (2) publicación o distribución de contenidos; (3) contratos, mensajes vinculantes y otros compromisos externos. Las credenciales y secretos nunca deben guardarse en el frontend ni en el repositorio.
@@ -29,7 +31,7 @@ Dirección general puede planificar, organizar y preparar trabajo interno. Requi
 9. Operaciones y sistemas
 10. Administración y finanzas
 
-## Base de datos preparada (pendiente de activar)
+## Activación rápida de Supabase\n\n1. Abre la pestaña **Conexión** de la oficina y crea un proyecto en Supabase.\n2. En SQL Editor ejecuta una sola vez el contenido de `supabase/setup.sql`.\n3. Copia Project URL y la clave pública anon/publishable en el asistente. Nunca uses `service_role` ni claves secretas en el navegador.\n4. Crea tu cuenta e inicia sesión. Si la confirmación por email está activa, confirma el mensaje recibido antes de iniciar sesión.\n\nLa conexión y autenticación no activan todavía la sincronización de tareas. Esa integración requiere una fase posterior y pruebas de RLS.\n\n## Base de datos preparada (pendiente de activar)
 
 Se han añadido migraciones de Supabase en `supabase/migrations/`: esquema inicial con RLS, proyectos, agentes, tareas, entregables, aprobaciones y registro de actividad; creación automática del perfil al registrar un usuario y cola de trabajos con leases/reintentos controlados para futuros workers. La cola está preparada, no ejecuta agentes por sí sola. Se ha añadido un worker de servidor de prueba, desactivado por defecto y limitado a dos tipos de trabajo inocuos; no conecta modelos ni ejecuta acciones externas. Consulta [la base del worker](docs/WORKER-FOUNDATION.md). **Preparado no significa conectado:** la migración aún no se ha ejecutado en un proyecto Supabase. Consulta [la guía de activación](docs/BACKEND-IMPLEMENTATION.md). La clave `service_role` nunca debe entrar en el frontend ni en GitHub.
 
