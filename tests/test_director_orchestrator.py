@@ -166,6 +166,44 @@ class ExistingProjectAdapterTests(unittest.TestCase):
         self.assertEqual(snapshot["ready_task_ids"], ["draft"])
         self.assertEqual(project, original)
 
+
+    def test_workflow_gate_requires_sensitive_approval_and_completed_dependencies(self):
+        from director_orchestrator import workflow_ready_task_ids
+
+        project = {
+            "id": "p3", "title": "Launch",
+            "columns": [
+                {"id": "backlog", "title": "Backlog"},
+                {"id": "done", "title": "Done"},
+            ],
+            "tasks": [
+                {"id": "research", "title": "Research", "columnId": "done"},
+                {"id": "draft", "title": "Draft", "columnId": "backlog",
+                 "dependsOn": ["research"]},
+                {"id": "publish", "title": "Publish", "columnId": "backlog",
+                 "actionType": "publish"},
+                {"id": "announce", "title": "Announce", "columnId": "backlog",
+                 "dependsOn": ["publish"]},
+            ],
+        }
+        pending = {"tasks": [
+            {"id": "publish", "title": "Publish", "action_type": "publish",
+             "approval_required": True, "status": "awaiting_approval"}
+        ]}
+        approved = {"tasks": [
+            {"id": "publish", "title": "Publish", "action_type": "publish",
+             "approval_required": True, "approval_status": "approved", "status": "queued"}
+        ]}
+        rejected = {"tasks": [
+            {"id": "publish", "title": "Publish", "action_type": "publish",
+             "approval_required": True, "approval_status": "rejected", "status": "cancelled"}
+        ]}
+        original = __import__("copy").deepcopy(project)
+        self.assertEqual(workflow_ready_task_ids(project, pending), ["draft"])
+        self.assertEqual(workflow_ready_task_ids(project, approved), ["draft", "publish"])
+        self.assertEqual(workflow_ready_task_ids(project, rejected), ["draft"])
+        self.assertEqual(project, original)
+
     def test_rejects_malformed_existing_project_task(self):
         from director_orchestrator import project_to_plan
         with self.assertRaises(PlanError):
