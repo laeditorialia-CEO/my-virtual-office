@@ -57,6 +57,7 @@ import provider_layer_turns
 import provider_layer_gateway
 import office_life.routes as office_life_routes
 import kdp_approval_routes
+import kdp_workflow_gate
 from agent_pc import AgentPCError, AgentPCStore
 from layout_library import LayoutLibrary, LayoutValidationError
 from openclaw_device import OpenClawDevice, pairing_status
@@ -15075,6 +15076,21 @@ def _wf_run_pipeline_inner(project_id, single_task, wf, stop_flag):
 
         task_id = task["id"]
         assignee = task.get("assignee")
+        gate_allowed, gate_reason = kdp_workflow_gate.check_task_gate(project, task)
+        if not gate_allowed:
+            # Keep the task in Backlog. No agent is dispatched until the exact
+            # task/action/scope approval has been granted by the office owner.
+            with _WORKFLOW_LOCK:
+                wf["phase"] = "awaiting_human_approval"
+                wf["error"] = gate_reason
+                wf["currentTaskId"] = task_id
+                wf["active"] = False
+            _wf_sync_project_workflow_meta(
+                project_id, active=False, phase="awaiting_human_approval",
+                current_task_id=task_id, active_agent=None
+            )
+            _wf_persist_state(project_id)
+            break
         if not assignee:
             # Skip unassigned tasks
             with _WORKFLOW_LOCK:
