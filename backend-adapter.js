@@ -76,9 +76,14 @@
   }
 
   async function currentUser(client) {
+    const { data: sessionData, error: sessionError } = await client.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!sessionData.session) {
+      throw new Error("No hay una sesión activa en esta oficina. Inicia sesión aquí y vuelve a intentarlo.");
+    }
     const { data, error } = await client.auth.getUser();
     if (error) throw error;
-    if (!data.user) throw new Error("Inicia sesión para acceder a los datos compartidos.");
+    if (!data.user) throw new Error("La sesión ha caducado. Cierra sesión, vuelve a entrar y repite la operación.");
     return data.user;
   }
 
@@ -210,6 +215,19 @@
     },
     async getUser() {
       return currentUser(await getClient());
+    },
+    onAuthStateChange(callback) {
+      if (typeof callback !== "function") throw new TypeError("El observador de sesión no es válido.");
+      let active = true;
+      getClient().then(client => {
+        if (!active) return;
+        const { data } = client.auth.onAuthStateChange((event, session) => {
+          if (active) callback({ event, authenticated: Boolean(session), email: session?.user?.email || null });
+        });
+        unsubscribe = () => data.subscription.unsubscribe();
+      }).catch(() => {});
+      let unsubscribe = () => {};
+      return () => { active = false; unsubscribe(); };
     },
     list,
     createTask,
