@@ -1,0 +1,59 @@
+# My Virtual Office — implementation foundation
+
+Status: implementation branch `feat/virtual-office-foundation`. This document records the first integration boundary; it does not claim that cloud services or agents are deployed.
+
+## Product decisions
+
+- Android-first, installable PWA; preserve the existing pixel-art office and its character/scene assets.
+- The current upstream app remains the office UI and provider gateway. Do not replace its Python/Node runtime with a Cloudflare Worker.
+- Add a central Director General orchestration layer beside the existing provider integrations. It plans, delegates, tracks dependencies, reviews outputs, escalates blockers and replans.
+- Start with 18 specialist profiles grouped into 10 departments. Department mapping is provisional until the owner's original org chart is verified; do not overwrite source creative material.
+- Keep source originals immutable. Store generated revisions as separate versioned documents.
+- Initial infrastructure budget: €0. Do not activate paid services or incur usage charges without explicit approval.
+
+## Authority and approvals
+
+Agents may research, plan, draft, create internal files, code, test, organize tasks and prepare publication material. They must stop for owner approval before:
+1. spending money, purchasing, subscribing, hiring or accepting a paid service;
+2. publishing or sending material outside the workspace (including KDP, social platforms, email and messaging);
+3. entering contracts, making promises, accepting bookings or other external commitments.
+
+An approval is bound to one exact action and must show destination, content or amount, and consequences. Approval does not authorize future similar actions. The owner can cancel any task; cancellation propagates to dependent queued work and is audited.
+
+## Runtime boundaries
+
+- GitHub is source control. Work is isolated on this feature branch.
+- Supabase is the proposed durable data/auth layer. The migration in `supabase/migrations` is prepared but has not been applied.
+- Cloudflare may host the static PWA and edge entry point. The existing Python 3.12 + Node 24 office/provider runtime needs a persistent container host; it cannot be moved wholesale into a Worker.
+- Provider credentials belong only in server-side secret storage. Never put API keys, service-role keys or gateway tokens in browser code, committed config or logs.
+- The existing local JSON/Markdown/SQLite stores remain the compatibility baseline until a tested dual-write/read migration is implemented. No destructive data migration is authorized.
+
+## Orchestration lifecycle
+
+`objective -> plan -> tasks -> dependency scheduling -> specialist execution -> quality review -> approval gate (if sensitive) -> completion`
+
+Every task has an owner agent, status, priority, input/output references, dependency links, timestamps and failure reason. Retries must be bounded and idempotent. A failed task is escalated or replanned; it must not be silently marked complete.
+
+## Data domains
+
+- Organization: departments and agent profiles.
+- Work: projects, tasks and task dependencies.
+- Knowledge: versioned documents, knowledge records and decisions.
+- Governance: approvals and append-only activity log.
+- Integrations: provider connection metadata only; secrets remain outside the database.
+
+## Implementation sequence
+
+1. Preserve and test the existing office UI and providers.
+2. Apply the Supabase schema only after the owner connects the service and confirms the target project.
+3. Implement owner-scoped repository/API adapters and row-level security tests.
+4. Implement orchestration and approval/cancellation services.
+5. Add mobile UI panels without replacing the existing pixel-art office.
+6. Add end-to-end tests, then deploy the static front and persistent runtime separately.
+
+## Current blockers
+
+- GitHub write access is now confirmed and the feature branch exists.
+- Supabase is not yet connected in ChatGPT; no project has been selected and no migration has been run.
+- Cloudflare deployment account/project is not configured.
+- No AI provider credentials have been configured in the runtime.
