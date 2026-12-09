@@ -20,5 +20,7 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Compile Director server modules
+        run: python -m py_compile app/server.py app/director_orchestrator.py
       - name: Run Director orchestration tests
         run: python -m unittest discover -s tests -p "test_director_orchestrator.py" -v
