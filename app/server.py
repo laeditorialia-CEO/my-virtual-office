@@ -56,7 +56,7 @@ import provider_layer_life
 import provider_layer_turns
 import provider_layer_gateway
 import office_life.routes as office_life_routes
-from director_orchestrator import PlanError, project_plan_snapshot
+from director_orchestrator import PlanError, project_plan_snapshot, ready_tasks
 from director_store import DirectorStore
 from agent_pc import AgentPCError, AgentPCStore
 from layout_library import LayoutLibrary, LayoutValidationError
@@ -20174,23 +20174,48 @@ class OfficeHandler(http.server.SimpleHTTPRequestHandler):
             self.end_headers()
             result.pop("_status", None)
             self.wfile.write(json.dumps(result).encode())
-        # ── DIRECTOR READ-ONLY PLAN API ───────────────────────────────
-        elif request_path.startswith("/api/director/projects/") and request_path.endswith("/plan"):
+        # ── DIRECTOR READ-ONLY PLAN AND AUDIT API ───────────────────────
+        elif request_path.startswith("/api/director/projects/"):
             prefix = "/api/director/projects/"
-            project_id = request_path[len(prefix):-len("/plan")].strip("/")
-            if not project_id or "/" in project_id:
-                return self._send_json({"ok": False, "error": "not_found"}, 404)
-            result = _handle_project_get(project_id)
-            if result.get("_status"):
-                status = result.pop("_status")
-                return self._send_json(result, status)
-            try:
-                snapshot = project_plan_snapshot(result["project"])
-            except PlanError as exc:
+            suffix = request_path[len(prefix):]
+            if suffix.endswith("/plan"):
+                project_id = suffix[:-len("/plan")].strip("/")
+                if not project_id or "/" in project_id:
+                    return self._send_json({"ok": False, "error": "not_found"}, 404)
+                result = _handle_project_get(project_id)
+                if result.get("_status"):
+                    status = result.pop("_status")
+                    return self._send_json(result, status)
+                try:
+                    stored = DIRECTOR_STORE.get_plan(project_id)
+                    if stored:
+                        plan = stored["plan"]
+                        snapshot = {
+                            "project_id": project_id,
+                            "objective": plan["objective"],
+                            "tasks": plan["tasks"],
+                            "ready_task_ids": [task["id"] for task in ready_tasks(plan["tasks"])],
+                            "revision": stored["revision"],
+                            "persisted": True,
+                        }
+                    else:
+                        snapshot = project_plan_snapshot(result["project"])
+                        snapshot["persisted"] = False
+                except PlanError as exc:
+                    return self._send_json({
+                        "ok": False, "error": "invalid_project_plan", "message": str(exc)
+                    }, 422)
+                return self._send_json({"ok": True, "plan": snapshot})
+            if suffix.endswith("/events"):
+                project_id = suffix[:-len("/events")].strip("/")
+                if not project_id or "/" in project_id:
+                    return self._send_json({"ok": False, "error": "not_found"}, 404)
+                if DIRECTOR_STORE.get_plan(project_id) is None:
+                    return self._send_json({"ok": False, "error": "director_plan_not_found"}, 404)
                 return self._send_json({
-                    "ok": False, "error": "invalid_project_plan", "message": str(exc)
-                }, 422)
-            return self._send_json({"ok": True, "plan": snapshot})
+                    "ok": True, "events": DIRECTOR_STORE.list_events(project_id),
+                })
+            return self._send_json({"ok": False, "error": "not_found"}, 404)
         # ── PROJECTS API ────────────────────────────────────────────
         elif request_path == "/api/projects" or self.path.startswith("/api/projects?"):
             qs = self.path.split("?", 1)[1] if "?" in self.path else ""
