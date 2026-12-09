@@ -1,0 +1,24 @@
+name: Director orchestration tests
+
+on:
+  push:
+    branches:
+      - feat/virtual-office-foundation
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  director-tests:
+    name: Director governance tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run Director orchestration tests
+        run: python -m unittest discover -s tests -p "test_director_orchestrator.py" -v
