@@ -1,5 +1,5 @@
-const CACHE_NAME = "mvo-shell-v6";
-const CORE_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./backend-adapter.js?v=mvo7"];
+const CACHE_NAME = "mvo-shell-v7";
+const CORE_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./backend-adapter.js?v=mvo8"];
 
 self.addEventListener("install", event => {
   event.waitUntil(
