@@ -31,7 +31,7 @@ Dirección general puede planificar, organizar y preparar trabajo interno. Requi
 
 ## Base de datos preparada (pendiente de activar)
 
-Se ha añadido el esquema inicial de Supabase en `supabase/migrations/202612090001_initial_office_schema.sql`, con RLS, proyectos, agentes, tareas, entregables, aprobaciones y registro de actividad. **Preparado no significa conectado:** la migración aún no se ha ejecutado en un proyecto Supabase. Consulta [la guía de activación](docs/BACKEND-IMPLEMENTATION.md). La clave `service_role` nunca debe entrar en el frontend ni en GitHub.
+Se han añadido migraciones de Supabase en `supabase/migrations/`: esquema inicial con RLS, proyectos, agentes, tareas, entregables, aprobaciones y registro de actividad; y creación automática del perfil al registrar un usuario. **Preparado no significa conectado:** la migración aún no se ha ejecutado en un proyecto Supabase. Consulta [la guía de activación](docs/BACKEND-IMPLEMENTATION.md). La clave `service_role` nunca debe entrar en el frontend ni en GitHub.
 
 ## Próximas fases técnicas
 1. Publicación HTTPS estable.
