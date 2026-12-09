@@ -56,7 +56,7 @@ import provider_layer_life
 import provider_layer_turns
 import provider_layer_gateway
 import office_life.routes as office_life_routes
-from director_orchestrator import PlanError, project_plan_snapshot, ready_tasks
+from director_orchestrator import PlanError, project_plan_snapshot, ready_tasks, workflow_ready_task_ids
 from director_store import DirectorStore
 from agent_pc import AgentPCError, AgentPCStore
 from layout_library import LayoutLibrary, LayoutValidationError
@@ -13958,13 +13958,24 @@ def _wf_get_done_col(project):
     return None
 
 def _wf_next_backlog_task(project):
-    """Get highest priority task from backlog column."""
+    """Get the highest-priority backlog task, respecting persisted Director gates."""
     backlog = _wf_get_backlog_col(project)
     if not backlog:
         return None
     tasks = [t for t in project.get("tasks", []) if t.get("columnId") == backlog["id"]]
     if not tasks:
         return None
+
+    # Legacy projects without a Director plan keep their existing workflow.
+    # Once a plan is synced, dependency and approval gates are enforced here
+    # before the legacy runner can dispatch any backlog task.
+    stored = DIRECTOR_STORE.get_plan(project.get("id"))
+    if stored:
+        ready_ids = set(workflow_ready_task_ids(project, stored["plan"]))
+        tasks = [task for task in tasks if task.get("id") in ready_ids]
+        if not tasks:
+            return None
+
     priority_order = {"critical": 0, "high": 1, "medium": 2, "low": 3}
     tasks.sort(key=lambda t: (priority_order.get(t.get("priority", "medium"), 2), t.get("order", 0)))
     return tasks[0]
