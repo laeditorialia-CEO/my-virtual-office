@@ -5,13 +5,16 @@ import { Script } from "node:vm";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
-test("inline classic scripts in the deployed office compile", () => {
+test("inline JavaScript scripts in the deployed office compile", () => {
   const html = read("../index.html");
   const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
-    .filter((match) => !/type\s*=\s*["']module["']/i.test(match[1]))
+    .filter((match) => {
+      const type = match[1].match(/type\s*=\s*["']([^"']+)["']/i)?.[1];
+      return !type || /^(text|application)\/javascript$/i.test(type);
+    })
     .map((match) => match[2].trim())
     .filter(Boolean);
-  assert.ok(scripts.length >= 2, "expected the app's classic inline scripts");
+  assert.ok(scripts.length >= 2, "expected the app's inline JavaScript scripts");
   scripts.forEach((source, index) => {
     assert.doesNotThrow(() => new Script(source), "inline script " + (index + 1) + " must parse");
   });
