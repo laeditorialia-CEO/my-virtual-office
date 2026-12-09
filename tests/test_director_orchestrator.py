@@ -113,3 +113,40 @@ class CancellationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class ExistingProjectAdapterTests(unittest.TestCase):
+    def test_maps_existing_board_columns_without_mutating_project(self):
+        from director_orchestrator import project_to_plan
+
+        project = {
+            "id": "p1",
+            "title": "Editorial launch",
+            "columns": [
+                {"id": "backlog", "title": "Backlog"},
+                {"id": "doing", "title": "In Progress"},
+                {"id": "review", "title": "Review"},
+                {"id": "done", "title": "Done"},
+            ],
+            "tasks": [
+                {"id": "research", "title": "Research", "columnId": "done"},
+                {"id": "draft", "title": "Draft", "columnId": "doing",
+                 "dependsOn": ["research"], "assignee": "writer"},
+                {"id": "publish", "title": "Publish", "columnId": "backlog",
+                 "actionType": "publish"},
+            ],
+        }
+        original = __import__("copy").deepcopy(project)
+        plan = project_to_plan(project)
+        self.assertEqual(plan["project_id"], "p1")
+        self.assertEqual([task["status"] for task in plan["tasks"]],
+                         ["completed", "in_progress", "awaiting_approval"])
+        self.assertEqual(plan["tasks"][1]["depends_on"], ["research"])
+        self.assertEqual(project, original)
+
+    def test_rejects_malformed_existing_project_task(self):
+        from director_orchestrator import project_to_plan
+        with self.assertRaises(PlanError):
+            project_to_plan({
+                "id": "p1", "title": "Project",
+                "columns": [], "tasks": [{"id": "", "title": "Missing id"}],
+            })
