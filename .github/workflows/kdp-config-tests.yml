@@ -45,3 +45,5 @@ jobs:
         run: python tests/test_kdp_approvals.py -v
       - name: Validate authenticated approval API routes
         run: python tests/test_kdp_approval_routes.py -v
+      - name: Compile KDP runtime modules
+        run: python -m py_compile app/server.py app/kdp_approvals.py app/kdp_approval_routes.py
