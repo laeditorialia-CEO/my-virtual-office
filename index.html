@@ -150,4 +150,13 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
  document.querySelector('[data-tab="office3d"]').addEventListener('click',()=>{resize();});
 })();
 </script>
+<script>
+// Register the app-shell service worker on HTTPS hosting (including GitHub Pages).
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { scope: './' })
+      .catch(error => console.warn('My Virtual Office: service worker unavailable', error));
+  }, { once: true });
+}
+</script>
 </body></html>
