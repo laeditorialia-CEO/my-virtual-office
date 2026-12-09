@@ -44,3 +44,8 @@ test("acepta URL de proyecto y clave pública sin iniciar sesión ni conectar", 
 test("solo permite tablas explícitas", async () => {
   await assert.rejects(() => MVOBackend.list("users"), /Tabla no permitida/);
 });
+
+test("expone comprobación de conexión y registro de cuentas", () => {
+  assert.equal(typeof MVOBackend.checkConnection, "function");
+  assert.equal(typeof MVOBackend.signUp, "function");
+});
