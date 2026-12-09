@@ -33,3 +33,10 @@ class DirectorFrontendTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+    def test_dashboard_declares_android_viewport_and_owner_confirmation(self):
+        html=(ROOT/'director.html').read_text(encoding='utf-8')
+        js=(ROOT/'director.js').read_text(encoding='utf-8')
+        self.assertIn('width=device-width, initial-scale=1, viewport-fit=cover', html)
+        self.assertIn('window.confirm', js)
+        self.assertIn('window.prompt', js)
