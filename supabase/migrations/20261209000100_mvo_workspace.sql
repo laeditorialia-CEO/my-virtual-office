@@ -38,7 +38,7 @@ create table if not exists public.mvo_agents (
   unique (owner_id, id),
   constraint mvo_agents_department_owner_fk
     foreign key (owner_id, department_id)
-    references public.mvo_departments(owner_id, id) on delete set null
+    references public.mvo_departments(owner_id, id) on delete restrict
 );
 
 create table if not exists public.mvo_projects (
@@ -80,7 +80,7 @@ create table if not exists public.mvo_tasks (
   updated_at timestamptz not null default now(),
   unique (owner_id, id),
   foreign key (owner_id, project_id) references public.mvo_projects(owner_id, id) on delete cascade,
-  foreign key (owner_id, assigned_agent_id) references public.mvo_agents(owner_id, id) on delete set null,
+  foreign key (owner_id, assigned_agent_id) references public.mvo_agents(owner_id, id) on delete restrict,
   foreign key (owner_id, parent_task_id) references public.mvo_tasks(owner_id, id) on delete cascade
 );
 
@@ -202,8 +202,7 @@ begin
   foreach t in array array[
     'mvo_departments','mvo_agents','mvo_projects','mvo_tasks',
     'mvo_task_dependencies','mvo_documents','mvo_knowledge',
-    'mvo_decisions','mvo_approvals','mvo_activity_log',
-    'mvo_provider_connections'
+    'mvo_decisions','mvo_approvals','mvo_provider_connections'
   ] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists owner_all on public.%I', t);
@@ -213,6 +212,14 @@ begin
     );
   end loop;
 end $$;
+
+-- Activity log is append-only for authenticated clients (no UPDATE or DELETE policy).
+alter table public.mvo_activity_log enable row level security;
+drop policy if exists owner_all on public.mvo_activity_log;
+drop policy if exists owner_select on public.mvo_activity_log;
+create policy owner_select on public.mvo_activity_log for select using (owner_id = auth.uid());
+drop policy if exists owner_insert on public.mvo_activity_log;
+create policy owner_insert on public.mvo_activity_log for insert with check (owner_id = auth.uid());
 
 -- Originals are immutable through normal authenticated client operations.
 create or replace function public.mvo_prevent_original_document_mutation()
@@ -229,10 +236,3 @@ create trigger mvo_original_document_immutable
 before update or delete on public.mvo_documents
 for each row execute function public.mvo_prevent_original_document_mutation();
 
--- Append-only activity log for authenticated clients.
-drop policy if exists owner_no_update on public.mvo_activity_log;
-create policy owner_no_update on public.mvo_activity_log
-  for update using (false);
-drop policy if exists owner_no_delete on public.mvo_activity_log;
-create policy owner_no_delete on public.mvo_activity_log
-  for delete using (false);
