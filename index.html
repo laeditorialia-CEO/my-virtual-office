@@ -126,6 +126,21 @@ async function syncRemoteTasks(){
   const item={id:r.id,remote_id:r.id,title:r.title,dept:(depts.find(d=>deptSlug(d[2])===r.department_id)||[])[2]||"Dirección general",date:r.created_at?new Date(r.created_at).toLocaleDateString("es-ES"):"",state:localStatus(r.status)};
   if(existing)Object.assign(existing,item);else tasks.push(item);
  }
+ // Importa a la nube las tareas antiguas que solo existían en este navegador.
+ // La copia local se conserva; cada tarea obtiene remote_id al confirmarse el alta.
+ for(const t of tasks){
+  if(t.remote_id||!t.title||!t.title.trim())continue;
+  try{
+   const row=await MVOBackend.createTask({
+    title:t.title,
+    department_id:deptSlug(t.dept),
+    status:cloudStatus(t.state)
+   });
+   t.id=row.id;t.remote_id=row.id;
+  }catch(error){
+   console.warn("MVO: no se pudo migrar una tarea local",error);
+  }
+ }
  remoteSyncLoaded=true;save();
 }
 async function refreshCloudAgents(){
@@ -318,5 +333,3 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
       .catch(error => console.warn('My Virtual Office: service worker unavailable', error));
   }, { once: true });
 }
-</script>
-</body></html>
