@@ -110,7 +110,7 @@ create table if not exists public.deliverables (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint deliverables_project_owner_fk
-    foreign key (project_id, owner_id) references public.projects(id, owner_id) on delete set null,
+    foreign key (project_id, owner_id) references public.projects(id, owner_id) on delete set null (project_id),
   constraint deliverables_task_owner_fk
     foreign key (task_id, owner_id) references public.tasks(id, owner_id) on delete set null (task_id)
 );
@@ -175,20 +175,25 @@ for each row execute function public.set_updated_at();
 
 -- Only a trusted server using the service role may record a decision.
 create or replace function public.protect_approval_decision()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql as $
 begin
-  if auth.role() is distinct from 'service_role'
-     and (new.status is distinct from old.status
+  if auth.role() is distinct from 'service_role' then
+    if tg_op = 'INSERT' then
+      if new.status <> 'pending' or new.decided_at is not null or new.decision_note is not null then
+        raise exception 'New approval requests must start pending and undecided';
+      end if;
+    elsif new.status is distinct from old.status
        or new.decided_at is distinct from old.decided_at
-       or new.decision_note is distinct from old.decision_note) then
-    raise exception 'Approval decisions must be processed by the trusted server';
+       or new.decision_note is distinct from old.decision_note then
+      raise exception 'Approval decisions must be processed by the trusted server';
+    end if;
   end if;
   return new;
 end;
-$$;
+$;
 
 drop trigger if exists approvals_protect_decision on public.approvals;
-create trigger approvals_protect_decision before update on public.approvals
+create trigger approvals_protect_decision before insert or update on public.approvals
 for each row execute function public.protect_approval_decision();
 
 -- Enable row-level security on every user-owned table.
@@ -220,7 +225,10 @@ create policy "owner manages tasks" on public.tasks for all to authenticated usi
 drop policy if exists "owner manages deliverables" on public.deliverables;
 create policy "owner manages deliverables" on public.deliverables for all to authenticated using (owner_id = auth.uid()) with check (owner_id = auth.uid());
 drop policy if exists "owner manages approvals" on public.approvals;
-create policy "owner manages approvals" on public.approvals for all to authenticated using (owner_id = auth.uid()) with check (owner_id = auth.uid());
+drop policy if exists "owner reads approvals" on public.approvals;
+create policy "owner reads approvals" on public.approvals for select to authenticated using (owner_id = auth.uid());
+drop policy if exists "owner creates pending approvals" on public.approvals;
+create policy "owner creates pending approvals" on public.approvals for insert to authenticated with check (owner_id = auth.uid());
 
 drop policy if exists "owner reads activity log" on public.activity_logs;
 create policy "owner reads activity log" on public.activity_logs for select to authenticated using (owner_id = auth.uid());
@@ -228,5 +236,5 @@ create policy "owner reads activity log" on public.activity_logs for select to a
 -- Grant only the client permissions needed; activity log writes remain server-only.
 grant select, insert, update on public.profiles to authenticated;
 grant select on public.departments to authenticated;
-grant select, insert, update, delete on public.projects, public.agents, public.tasks, public.deliverables, public.approvals to authenticated;
+grant select, insert, update, delete on public.projects, public.agents, public.tasks, public.deliverables to authenticated;\ngrant select, insert on public.approvals to authenticated;
 grant select on public.activity_logs to authenticated;
