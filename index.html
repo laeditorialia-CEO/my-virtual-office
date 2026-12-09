@@ -107,7 +107,7 @@ filterText.oninput=renderTasks;filterState.onchange=renderTasks;
 // Supabase setup wizard: stores only the public project URL/key; never stores passwords.
 window.addEventListener("DOMContentLoaded",()=>{
  const $=id=>document.getElementById(id),message=$("setupMessage"),state=$("backendState"),topStatus=document.querySelector(".status");
- const defaultConfig={url:"https://bqmpwkqkvtdjtloqdiub.supabase.co",anonKey:"sb_publishable_mnmKrvnCV6OZQ5XD9gpxXw_6JXYMV0M"};
+ const defaultConfig={url:"https://bqmpwkqkvtdjtloqdiub.supabase.co",anonKey:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJxbXB3a3FrdnRkanRsb3FkaXViIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MzQ5MzYsImV4cCI6MjExMjQxMDkzNn0.hDZITi8ebxzqeaDDMPa9JyMmo07X0jTYK5vFbwaIKHc"};
  const ensureBackend=()=>{if(!window.MVOBackend)throw new Error("No se ha cargado el adaptador. Recarga la oficina.");if(!window.MVOBackend.status().configured){window.MVOBackend.configure(defaultConfig);localStorage.setItem("mvo_supabase_public_config",JSON.stringify(defaultConfig));$("supabaseUrl").value=defaultConfig.url;$("supabaseKey").value=defaultConfig.anonKey;}return window.MVOBackend;};
  const say=(text,error=false)=>{message.textContent=text;message.classList.toggle("error",error);$("setupStatus").textContent=text};
  const paint=async()=>{
@@ -121,8 +121,10 @@ window.addEventListener("DOMContentLoaded",()=>{
    else say("Proyecto accesible. Ya puedes crear tu cuenta o iniciar sesión.");
   }catch(error){state.textContent="ERROR DE CONEXIÓN";say(error.message||"No se pudo conectar.",true)}
  };
- const saved=localStorage.getItem("mvo_supabase_public_config");
- if(saved){try{const cfg=JSON.parse(saved);$("supabaseUrl").value=cfg.url||"";$("supabaseKey").value=cfg.anonKey||"";MVOBackend.configure(cfg);paint()}catch(error){localStorage.removeItem("mvo_supabase_public_config");say("La configuración guardada no es válida. Vuelve a introducirla.",true)}}else{const cfg={url:"https://bqmpwkqkvtdjtloqdiub.supabase.co",anonKey:"sb_publishable_mnmKrvnCV6OZQ5XD9gpxXw_6JXYMV0M"};$("supabaseUrl").value=cfg.url;$("supabaseKey").value=cfg.anonKey;MVOBackend.configure(cfg);localStorage.setItem("mvo_supabase_public_config",JSON.stringify(cfg));paint()}
+ // Always replace any stale browser-stored key with the verified current public anon key.
+ localStorage.setItem("mvo_supabase_public_config",JSON.stringify(defaultConfig));
+ $("supabaseUrl").value=defaultConfig.url;$("supabaseKey").value=defaultConfig.anonKey;
+ try{MVOBackend.configure(defaultConfig);paint()}catch(error){say("No se pudo inicializar Supabase: "+(error.message||error),true)}
  $("connectBackend").onclick=async()=>{
   try{
    const cfg={url:$("supabaseUrl").value.trim(),anonKey:$("supabaseKey").value.trim()};
