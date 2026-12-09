@@ -45,7 +45,7 @@ The additive module app/director_orchestrator.py now provides deterministic prim
 - per-task approval decisions for spending, publishing and external commitments;
 - cancellation propagation to child/dependent work, with running work marked for interruption.
 
-Focused unit tests are in tests/test_director_orchestrator.py. They are committed but have not yet been executed in a project runtime. The module is intentionally not wired into HTTP routes or provider execution yet: route integration must preserve the server's existing owner/session gate and task-store locking, and must not accidentally start provider actions before the approval boundary.
+Focused unit tests are in tests/test_director_orchestrator.py. A GitHub Actions workflow (`.github/workflows/director-orchestrator-tests.yml`) now runs them on pushes to this feature branch and on pull requests. The first CI run on 9 December 2026 passed all 9 tests under Python 3.12, including one-shot approval and cancelled/completed-task protection. The module is still not wired into HTTP routes or provider execution: route integration must preserve the server's existing owner/session gate and task-store locking, and must not start provider actions before the approval boundary.
 
 ## Orchestration lifecycle
 
