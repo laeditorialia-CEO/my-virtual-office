@@ -75,6 +75,15 @@
     return { user: data.user, session: data.session };
   }
 
+  async function resendConfirmation(email, redirectTo) {
+    if (!email) throw new TypeError("Introduce el email con el que creaste la cuenta.");
+    const client = await getClient();
+    const options = redirectTo ? { emailRedirectTo: redirectTo } : undefined;
+    const { data, error } = await client.auth.resend({ type: "signup", email, options });
+    if (error) throw error;
+    return data;
+  }
+
   async function currentUser(client) {
     const { data: sessionData, error: sessionError } = await client.auth.getSession();
     if (sessionError) throw sessionError;
@@ -201,6 +210,7 @@
     },
     checkConnection,
     async signUp(email, password) { return signUp(email, password); },
+    async resendConfirmation(email, redirectTo) { return resendConfirmation(email, redirectTo); },
     async signIn(email, password) {
       if (!email || !password) throw new TypeError("Introduce email y contraseña.");
       const client = await getClient();
