@@ -29,6 +29,9 @@ on:
       - "index.html"
       - "tests/pwa-shell.test.mjs"
       - "tests/setup-wizard.test.mjs"
+      - "tests/agent-provider-workflow.test.mjs"
+      - "supabase/migrations/**"
+      - "supabase/functions/mvo-job-runner/**"
       - "supabase/setup.sql"
       - ".github/workflows/backend-adapter.yml"
 permissions:
