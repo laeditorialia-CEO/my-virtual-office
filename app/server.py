@@ -13752,7 +13752,7 @@ def _handle_task_update(project_id, task_id, body):
         life_hooks.append(("task_assigned", {
             "task_id": task_id, "title": body.get("title") or task.get("title", ""), "project_id": project_id,
             "old": task.get("assignee"), "new": body["assignee"], "by": by}))
-    updatable = ["title", "description", "columnId", "order", "priority", "assignee", "assigneeBranch", "dueDate", "tags", "checklist", "completedAt"]
+    updatable = ["title", "description", "columnId", "order", "priority", "assignee", "assigneeBranch", "dueDate", "tags", "checklist", "completedAt", "kdp_reserved_action", "kdp_approval_id", "kdp_approval_scope"]
     # Track which fields changed for md file update
     changed_fields = []
     for field in updatable:
@@ -21168,8 +21168,13 @@ class OfficeHandler(http.server.SimpleHTTPRequestHandler):
                 # PUT /api/projects/{id}/tasks/reorder
                 result = _handle_tasks_reorder(proj_id, body)
             elif len(parts) == 3 and parts[1] == "tasks":
-                # PUT /api/projects/{id}/tasks/{taskId}
-                result = _handle_task_update(proj_id, parts[2], body)
+                # KDP approval metadata is owner-managed only; agents must not be
+                # able to remove or forge a task's reserved-action gate.
+                kdp_gate_fields = {"kdp_reserved_action", "kdp_approval_id", "kdp_approval_scope"}
+                if kdp_gate_fields.intersection(body) and not agent_providers._can_manage(self._vo_access()):
+                    result = {"error": "forbidden", "message": "Only the office owner may change KDP approval metadata.", "_status": 403}
+                else:
+                    result = _handle_task_update(proj_id, parts[2], body)
             else:
                 result = {"error": "Not found", "_status": 404}
             self.send_response(result.get("_status", 200))
