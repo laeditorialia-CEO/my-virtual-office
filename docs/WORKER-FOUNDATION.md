@@ -13,8 +13,8 @@
 
 The `agent.execute` job type:
 1. Validates that task, agent, and job belong to the same owner.
-2. Retrieves the owner's OpenAI credential from Vault through a service-role-only RPC.
-3. Calls the configured OpenAI chat-completions model with task title and description.
+2. Retrieves the owner's selected provider credential from Vault through a service-role-only RPC. Gemini is the recommended zero-cost option on its free tier; OpenAI remains optional and may incur charges.
+3. Calls the configured Gemini `generateContent` or OpenAI chat-completions model with task title and description.
 4. Saves the response as a `draft` deliverable.
 5. Moves the task to `review`, returns the agent to `ready`, and records an activity event.
 
@@ -26,7 +26,8 @@ The worker never publishes content or takes external actions. Unknown job types 
 - `save_mvo_provider_key` stores or updates the secret in Supabase Vault and keeps only the Vault secret ID in a private owner-scoped table.
 - `get_mvo_provider_key` is executable only by `service_role`.
 - The key is not written to localStorage, GitHub, or the frontend bundle.
-- First provider supported: OpenAI. Default model: `gpt-4.1-mini`.
+- Supported providers: Gemini and OpenAI. Recommended free-tier model: `gemini-3.8-flash` (subject to Google's free-tier quotas and model availability). OpenAI is optional and can incur charges.
+- Gemini free-tier prompts may be used by Google to improve its products. Do not send confidential or sensitive material through that tier. Never enable paid billing for this zero-cost setup.
 
 ## User activation steps
 
@@ -39,7 +40,7 @@ The worker never publishes content or takes external actions. Unknown job types 
 ## Verification and limitations
 
 - The scheduled worker and health/echo test jobs have been verified.
-- The provider workflow is deployed as code and database RPCs; it still needs an owner-supplied OpenAI API key and a browser-driven end-to-end test before it can generate its first real AI deliverable.
+- The provider workflow supports Gemini and OpenAI. The Instagram growth agent is configured to use Gemini but is paused until the owner saves a free-tier Gemini API key in the office and activates it. No paid OpenAI call is needed for this agent.
 - The 18 department entries are roles, not 18 separately configured agents.
 - Docker image publication does not mean a container is running; the serverless Edge Function is the active runner.
 - Supabase leaked-password protection remains flagged as disabled in the security advisor. Enable it in Authentication > Security.
