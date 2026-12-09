@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "project": "KDP",
+  "production_lines": [
+    {
+      "id": "la-pandilla-de-medianoche",
+      "name": "La Pandilla de Medianoche",
+      "sequence": 1,
+      "status": "canonical-existing-production",
+      "priority": "first-production-line",
+      "preservation": {
+        "canonical_source": true,
+        "overwrite_allowed": false,
+        "regeneration_allowed": false,
+        "migration_allowed": false,
+        "required_approval_for_changes": true
+      },
+      "assets": {
+        "characters": "existing-originals",
+        "voices": "existing-originals",
+        "scripts": "existing-originals",
+        "scenes": "existing-originals",
+        "gestures_and_performance": "existing-originals",
+        "instagram_account": "existing-account",
+        "storage_location": "external-existing-workstation; exact paths pending inventory"
+      },
+      "integration_rule": "Reference existing source assets and preserve provenance. Do not recreate, replace, rename, or move originals during infrastructure setup."
+    }
+  ]
+}
