@@ -101,3 +101,5 @@ Every task has an owner agent, status, priority, input/output references, depend
 - Projects without a synced Director plan retain their legacy workflow behavior.
 - The gate is read-only and runs before the existing runner moves a task to In Progress or calls an agent. Approval does not itself start the runner.
 - Unit coverage verifies pending, approved and rejected sensitive tasks and dependency readiness.
+
+- The workflow-dispatch gate passed GitHub Actions run 48349035954: Python 3.12 syntax compilation succeeded and all 18 Director tests passed (`Ran 18 tests`, `OK`).
