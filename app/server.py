@@ -21171,7 +21171,7 @@ class OfficeHandler(http.server.SimpleHTTPRequestHandler):
                 # KDP approval metadata is owner-managed only; agents must not be
                 # able to remove or forge a task's reserved-action gate.
                 kdp_gate_fields = {"kdp_reserved_action", "kdp_approval_id", "kdp_approval_scope"}
-                if kdp_gate_fields.intersection(body) and not agent_providers._can_manage(self._vo_access()):
+                if kdp_gate_fields.intersection(body) and not kdp_approval_routes.owner_access_allowed(self._vo_access()):
                     result = {"error": "forbidden", "message": "Only the office owner may change KDP approval metadata.", "_status": 403}
                 else:
                     result = _handle_task_update(proj_id, parts[2], body)
