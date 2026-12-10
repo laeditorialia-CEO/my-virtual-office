@@ -227,6 +227,30 @@
     return data;
   }
 
+  async function startInstagramOAuth() {
+    const client = await getClient();
+    await currentUser(client);
+    const { data: sessionData, error: sessionError } = await client.auth.getSession();
+    if (sessionError) throw sessionError;
+    const token = sessionData.session?.access_token;
+    if (!token) throw new Error("Inicia sesión en My Virtual Office antes de conectar Instagram.");
+    const { data, error } = await client.functions.invoke("instagram-oauth-callback", {
+      body: { action: "start" },
+      headers: { Authorization: "Bearer " + token }
+    });
+    if (error) {
+      if (data?.required_secrets) throw new Error("Faltan las credenciales privadas de Instagram en Supabase: " + data.required_secrets.join(" y ") + ".");
+      throw error;
+    }
+    if (!data?.ok || !data.authorization_url) {
+      const missing = data?.required_secrets;
+      if (missing) throw new Error("Faltan las credenciales privadas de Instagram en Supabase: " + missing.join(" y ") + ".");
+      throw new Error(data?.error || "No se pudo iniciar la autorización de Instagram.");
+    }
+    window.location.assign(data.authorization_url);
+    return true;
+  }
+
   root.MVOBackend = Object.freeze({
     configure(value) {
       const nextConfig = validateConfig(value);
@@ -289,6 +313,7 @@
     configureAgent,
     enqueueAgentTask,
     requestApproval,
-    decideApproval
+    decideApproval,
+    startInstagramOAuth
   });
 })(window);
