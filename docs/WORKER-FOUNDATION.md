@@ -15,8 +15,9 @@ The `agent.execute` job type:
 1. Validates that task, agent, and job belong to the same owner.
 2. Retrieves the owner's selected provider credential from Vault through a service-role-only RPC. Gemini is the recommended zero-cost option on its free tier; OpenAI remains optional and may incur charges.
 3. Calls the configured Gemini `generateContent` or OpenAI chat-completions model with task title and description.
-4. Saves the response as a `draft` deliverable.
-5. Moves the task to `review`, returns the agent to `ready`, and records an activity event.
+4. Saves the response as a `draft` deliverable with a job-scoped idempotency marker, so retries reuse the same deliverable.
+5. For `redes-comunidad`, automatically creates or reuses a pending `publication` approval linked to the deliverable. This is an internal review request only; it never publishes or replies on Instagram.
+6. Moves the task to `review`, returns the agent to `ready`, and records an activity event including the approval reference.
 
 The worker never publishes content or takes external actions. Unknown job types are rejected. Failed attempts use the queue retry policy; after the final attempt, the agent is marked `error` and the task `blocked`.
 
@@ -31,16 +32,16 @@ The worker never publishes content or takes external actions. Unknown job types 
 
 ## User activation steps
 
-1. Open the **Conexión** tab in the office.
-2. Paste an OpenAI API key in the provider section and save it.
-3. Select an agent and activate it.
-4. Create a task in the matching department and choose **Enviar a [agent]**.
-5. Review the generated draft in Supabase deliverables before using or publishing it.
+1. Open the **Conexión** tab in the office and sign in.
+2. Keep the provider on Gemini free tier; do not enable paid billing.
+3. The Instagram Director and Community Manager are configured as `ready` with Gemini.
+4. Create a task in **Redes y comunidad** and choose **Enviar a [agent]**.
+5. Review the generated draft and its automatically created pending approval in **Entregables**. Approving it does not publish it.
 
 ## Verification and limitations
 
-- The scheduled worker and health/echo test jobs have been verified.
-- The provider workflow supports Gemini and OpenAI. The Instagram growth agent is configured to use Gemini but is paused until the owner saves a free-tier Gemini API key in the office and activates it. No paid OpenAI call is needed for this agent.
+- The scheduled worker and health/echo test jobs have been verified. Worker version 7 automatically queues internal human review for social drafts.
+- The provider workflow supports Gemini and OpenAI. The Instagram Director and Community Manager are configured as ready with Gemini. A Gemini credential is present in Vault; actual model execution still depends on the credential's validity and free-tier quota. No paid OpenAI call is needed.
 - The 18 department entries are roles, not 18 separately configured agents.
 - Docker image publication does not mean a container is running; the serverless Edge Function is the active runner.
 - Supabase leaked-password protection remains flagged as disabled in the security advisor. Enable it in Authentication > Security.
