@@ -207,6 +207,26 @@
     return data;
   }
 
+
+  async function decideApproval(approvalId, decision, note) {
+    if (!approvalId || !["approved", "rejected"].includes(decision)) {
+      throw new TypeError("Decisión de aprobación no válida.");
+    }
+    const client = await getClient();
+    await currentUser(client);
+    const { data: sessionData, error: sessionError } = await client.auth.getSession();
+    if (sessionError) throw sessionError;
+    const token = sessionData.session?.access_token;
+    if (!token) throw new Error("No hay una sesión activa para registrar la decisión.");
+    const { data, error } = await client.functions.invoke("mvo-approval-decision", {
+      body: { approval_id: approvalId, decision, note: String(note || "").slice(0, 1000) },
+      headers: { Authorization: "Bearer " + token }
+    });
+    if (error) throw error;
+    if (!data?.ok) throw new Error(data?.error || "No se pudo registrar la decisión.");
+    return data;
+  }
+
   root.MVOBackend = Object.freeze({
     configure(value) {
       const nextConfig = validateConfig(value);
@@ -268,6 +288,7 @@
     saveProviderKey,
     configureAgent,
     enqueueAgentTask,
-    requestApproval
+    requestApproval,
+    decideApproval
   });
 })(window);
