@@ -97,6 +97,12 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}.shell{max-width
 </div>
 </div>
 </div>
+<div class="panel" style="margin-top:14px">
+ <div class="sectionhead"><div><h3>4 · Conectar Instagram</h3><small class="muted">Autorización oficial de Meta para @lapandillademedianoche. No se publicará nada al conectar.</small></div><span class="pill">OAUTH SEGURO</span></div>
+ <p class="muted">Inicia la autorización desde la sesión segura de la oficina. El token se guardará en Supabase Vault y no en el navegador.</p>
+ <button class="primary" id="connectInstagram" type="button">Conectar @lapandillademedianoche</button>
+ <p class="muted" id="instagramConnectionStatus">Pendiente de autorización de Meta.</p>
+</div>
 <div id="setupMessage" class="setup-message" role="status" aria-live="polite">Preparado para configurar la conexión.</div>
 </div></section>
 <section id="governance" class="view hidden"><div class="layout"><div class="panel"><h3>Reglas de autonomía</h3><div class="agent"><div class="avatar">DG</div><div><b>Dirección general</b><small>Autonomía alta en planificación y coordinación interna.</small></div><span class="pill">ACTIVA</span></div><p class="muted">La dirección puede organizar trabajo, priorizar, investigar y preparar entregables.</p><div class="notice">Requieren aprobación humana: dinero, publicaciones y compromisos externos. Ninguna acción externa se ejecuta sin autorización.</div></div><div class="panel"><h3>Estado de infraestructura</h3><div class="agent"><div class="avatar">GH</div><div><b>GitHub</b><small>Repositorio conectado</small></div><span class="pill">CONECTADO</span></div><div class="agent"><div class="avatar">CF</div><div><b>Cloudflare</b><small>Despliegue pendiente</small></div><span class="pill">PENDIENTE</span></div><div class="agent"><div class="avatar">DB</div><div><b>Supabase</b><small>Base de datos, autenticación y cola de trabajos</small></div><span class="pill">ACTIVO</span></div><div class="notice">Supabase y el ejecutor programado están activos. Los puestos se activan al conectar un proveedor de IA; los borradores quedan pendientes de revisión humana.</div></div></div></section>
@@ -267,6 +273,15 @@ window.addEventListener("DOMContentLoaded",()=>{
  const defaultConfig={url:"https://bqmpwkqkvtdjtloqdiub.supabase.co",anonKey:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJxbXB3a3FrdnRkanRsb3FkaXViIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MzQ5MzYsImV4cCI6MjExMjQxMDkzNn0.hDZITi8ebxzqeaDDMPa9JyMmo07X0jTYK5vFbwaIKHc"};
  const ensureBackend=()=>{if(!window.MVOBackend)throw new Error("No se ha cargado el adaptador Supabase (MVO5). Recarga la oficina.");if(typeof window.MVOBackend.checkConnection!=="function")throw new Error("Se ha cargado una versión antigua del adaptador Supabase. Actualiza la página para cargar MVO5.");if(!window.MVOBackend.status().configured){window.MVOBackend.configure(defaultConfig);localStorage.setItem("mvo_supabase_public_config",JSON.stringify(defaultConfig));$("supabaseUrl").value=defaultConfig.url;$("supabaseKey").value=defaultConfig.anonKey;}return window.MVOBackend;};
  const say=(text,error=false)=>{message.textContent=text;message.classList.toggle("error",error);$("setupStatus").textContent=text};
+  const instagramResult=new URLSearchParams(location.search).get("instagram_oauth");
+  if(instagramResult){
+   const messages={connected:"Instagram autorizado y token guardado de forma segura en Supabase Vault.",cancelled:"Autorización de Instagram cancelada.",state_expired:"La autorización caducó. Inicia el proceso de nuevo.",credentials_missing:"Faltan las credenciales privadas de Instagram en Supabase.",token_exchange_failed:"Meta no aceptó el intercambio del código OAuth.",long_token_exchange_failed:"No se pudo obtener el token de larga duración.",profile_verification_failed:"No se pudo verificar el perfil de Instagram.",secure_storage_failed:"No se pudo guardar el token en el almacén seguro.",callback_failed:"Falló el retorno de autorización de Instagram.",invalid_callback:"Meta devolvió una respuesta incompleta."};
+   const msg=messages[instagramResult]||"Resultado de autorización de Instagram: "+instagramResult;
+   $("instagramConnectionStatus").textContent=msg;
+   say(msg,instagramResult!=="connected");
+   history.replaceState({},document.title,location.pathname);
+  }
+
  const paint=async()=>{
   const status=ensureBackend().status();
   if(!status?.configured){state.textContent="SIN CONFIGURAR";topStatus.textContent="● MODO LOCAL · SIN BACKEND";backendSessionActive=false;return}
@@ -299,6 +314,21 @@ window.addEventListener("DOMContentLoaded",()=>{
  $("configureAgent").onclick=async()=>{try{const id=$("agentConfigSelect").value;if(!id)throw new Error("No hay ningún agente seleccionado.");await MVOBackend.configureAgent(id,$("agentModel").value,"gemini");await refreshCloudAgents();renderTasks();say("Agente preparado. Ya puede recibir tareas de su departamento.");}catch(error){say("No se pudo activar el agente: "+(error.message||error),true);}};
  $("configureAllAgents").onclick=async()=>{const button=$("configureAllAgents"),status=$("bulkAgentStatus");try{if(!backendSessionActive)throw new Error("Primero confirma el correo e inicia sesión.");await refreshCloudAgents();if(!cloudAgents.length)throw new Error("No hay agentes cargados.");button.disabled=true;const model=$("agentModel").value;let prepared=0;const failures=[];for(const agent of cloudAgents){try{await MVOBackend.configureAgent(agent.id,model,"gemini");prepared++;status.textContent="Preparando puestos: "+prepared+"/"+cloudAgents.length;}catch(error){failures.push(agent.name+": "+(error.message||String(error)));}}await refreshCloudAgents();renderTasks();if(failures.length){status.textContent="Preparados "+prepared+"/"+cloudAgents.length+". Pendientes: "+failures.join(" | ");say("Preparación parcial: "+prepared+" agentes listos. Revisa los errores indicados.",true);}else{status.textContent=prepared+"/"+cloudAgents.length+" agentes preparados. No se ha ejecutado ninguna tarea.";say(prepared+" agentes preparados. No se ha iniciado ningún trabajo.");}}catch(error){status.textContent=error.message||String(error);say("No se pudieron preparar todos los agentes: "+(error.message||error),true);}finally{button.disabled=false;}};
  $("refreshDeliverables").onclick=refreshCloudDeliverables;
+ $("connectInstagram").onclick=async()=>{
+  const button=$("connectInstagram");
+  try{
+   if(!backendSessionActive)throw new Error("Primero inicia sesión en My Virtual Office.");
+   button.disabled=true;
+   $("instagramConnectionStatus").textContent="Preparando autorización segura…";
+   await MVOBackend.startInstagramOAuth();
+  }catch(error){
+   const messageText=error.message||String(error);
+   $("instagramConnectionStatus").textContent=messageText;
+   say("No se pudo iniciar la conexión de Instagram: "+messageText,true);
+   button.disabled=false;
+  }
+ };
+
  $("createAccount").onclick=async()=>{
   try{ensureBackend();const result=await MVOBackend.signUp($("authEmail").value.trim(),$("authPassword").value);$("authPassword").value="";await paint();if(!result.session)say("Cuenta creada. Revisa tu email para confirmar la dirección y después inicia sesión.");else say("Cuenta creada y sesión iniciada. Las tareas se sincronizarán; configura un proveedor para activar agentes.");}
   catch(error){say(error.message||"No se pudo crear la cuenta.",true)}
