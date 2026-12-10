@@ -8,7 +8,7 @@ const page = await readFile(new URL("../index.html", import.meta.url), "utf8");
 test("la página registra el service worker solo en HTTPS", () => {
   assert.match(page, /'serviceWorker' in navigator/);
   assert.match(page, /location\.protocol === 'https:'/);
-  assert.match(page, /navigator\.serviceWorker\.register\('\.\/sw\.js'/);
+  assert.match(page, /navigator\.serviceWorker\.register\('\.\/sw\.js(?:\?v=[^']+)?'/);
 });
 
 test("el service worker precachea una carcasa mínima de la aplicación", () => {
