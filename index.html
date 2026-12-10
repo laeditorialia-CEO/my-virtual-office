@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101329"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest">
-<script src="./backend-adapter.js?v=mvo12" defer></script><link rel="icon" href="./icon.svg" type="image/svg+xml"><meta name="description" content="My Virtual Office — centro de operaciones editorial">
+<script src="./backend-adapter.js?v=mvo13" defer></script><link rel="icon" href="./icon.svg" type="image/svg+xml"><meta name="description" content="My Virtual Office — centro de operaciones editorial">
 <title>My Virtual Office</title>
 <style>
 :root{--bg:#0d1022;--panel:#171b35;--panel2:#202647;--line:#343c65;--ink:#f3f5ff;--muted:#a4acd0;--cyan:#5de5e0;--violet:#a58bff;--green:#76e6a2;--amber:#ffd27a;--red:#ff8297}
@@ -41,7 +41,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}.shell{max-width
 <nav class="tabs"><button class="tab active" data-tab="overview">Vista general</button><button class="tab" data-tab="tasks">Tareas</button><button class="tab" data-tab="deliverables">Entregables</button><button class="tab" data-tab="agents">Agentes</button><button class="tab" data-tab="office3d">Oficina 3D</button><button class="tab" data-tab="setup">Conexión</button><button class="tab" data-tab="governance">Gobierno</button></nav>
 <section id="overview" class="view"><div class="layout"><div class="panel"><div class="sectionhead"><h3>Departamentos</h3><span class="muted">10 áreas operativas</span></div><div class="deptgrid" id="deptGrid"></div></div><div class="panel"><h3 id="deptTitle">Dirección general</h3><p class="muted" id="deptDesc">Selecciona un departamento para ver sus puestos asignados.</p><div class="agentlist" id="deptAgents"></div></div></div></section>
 <section id="tasks" class="view hidden"><div class="panel"><div class="sectionhead"><div><h3>Centro de tareas</h3><small class="muted">Se sincronizan con Supabase cuando hay sesión.</small></div><div class="row" style="flex:0 0 auto"><button class="secondary" id="exportTasks">Exportar copia</button><button class="secondary" id="importTasks">Importar copia</button><input id="backupFile" type="file" accept="application/json" class="hidden"></div><button class="primary" id="addTask">＋ Nueva tarea</button></div><div class="row"><input class="field" id="filterText" placeholder="Buscar tarea…" style="margin:0 0 10px"><select class="field" id="filterState" style="margin:0 0 10px"><option value="all">Todos los estados</option><option>Pendiente</option><option>En curso</option><option>En revisión</option><option>Completada</option></select></div><div id="taskList" class="tasklist"></div></div></section>
-<section id="deliverables" class="view hidden"><div class="panel"><div class="sectionhead"><div><h3>Entregables</h3><small class="muted">Borradores creados por los agentes · revisión humana antes de publicar.</small></div><button class="secondary" id="refreshDeliverables" type="button">Actualizar</button></div><div id="deliverableList" class="tasklist"><p class="muted">Inicia sesión para consultar los entregables.</p></div></div></section>
+<section id="deliverables" class="view hidden"><div class="panel"><div class="sectionhead"><div><h3>Entregables</h3><small class="muted">Borradores creados por los agentes · revisión humana antes de publicar.</small></div><button class="secondary" id="refreshDeliverables" type="button">Actualizar</button></div><div id="deliverableList" class="tasklist"><p class="muted">Inicia sesión para consultar los entregables.</p></div><div class="panel" style="margin-top:14px"><div class="sectionhead"><div><h3>Revisión y aprobación · Redes</h3><small class="muted">Solo el titular puede aprobar o rechazar. Aprobar no publica el contenido.</small></div></div><div id="socialApprovalList" class="tasklist"><p class="muted">Inicia sesión para consultar las aprobaciones pendientes.</p></div></div></div></section>
 <section id="agents" class="view hidden"><div class="panel"><h3>Organigrama · 18 puestos</h3><p class="muted">Estructura inicial de puestos. Los nombres, credenciales y conexiones de agentes reales quedan pendientes de configuración.</p><div class="agentlist" id="allAgents"></div><h3 style="margin-top:20px">Cola de ejecución</h3><p class="muted">Últimos trabajos enviados al motor autónomo.</p><div class="agentlist" id="agentQueue"><p class="muted">Inicia sesión para consultar la cola.</p></div></div></section>
 <section id="setup" class="view hidden">
 <div class="panel">
@@ -169,17 +169,79 @@ async function refreshCloudAgents(){
 }
 async function refreshCloudDeliverables(){
  const target=document.getElementById("deliverableList");
+ const approvalsTarget=document.getElementById("socialApprovalList");
  if(!target)return;
- if(!backendSessionActive){target.innerHTML='<p class="muted">Inicia sesión para consultar los entregables.</p>';return;}
+ if(!backendSessionActive){
+  target.innerHTML='<p class="muted">Inicia sesión para consultar los entregables.</p>';
+  if(approvalsTarget)approvalsTarget.innerHTML='<p class="muted">Inicia sesión para consultar las aprobaciones pendientes.</p>';
+  return;
+ }
  target.innerHTML='<p class="muted">Cargando entregables…</p>';
+ if(approvalsTarget)approvalsTarget.innerHTML='<p class="muted">Cargando aprobaciones…</p>';
  try{
-  const rows=await MVOBackend.list("deliverables",100);
+  const [rows,tasksRows,approvalRows]=await Promise.all([
+   MVOBackend.list("deliverables",100),
+   MVOBackend.list("tasks",100),
+   MVOBackend.list("approvals",100)
+  ]);
+  const taskMap=new Map(tasksRows.map(t=>[t.id,t]));
+  const approvalMap=new Map();
+  approvalRows.filter(a=>a.category==="publication").forEach(a=>{
+   const id=a.payload?.deliverable_id;
+   if(id){const current=approvalMap.get(id)||[];current.push(a);approvalMap.set(id,current);}
+  });
   target.innerHTML=rows.map(d=>{
    const content=typeof d.metadata?.content==="string"?d.metadata.content:"Contenido no disponible.";
    const status=({draft:"BORRADOR",in_review:"EN REVISIÓN",approved:"APROBADO",published:"PUBLICADO",archived:"ARCHIVADO"})[d.status]||d.status;
-   return '<article class="agent" style="display:block"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><b>'+esc(d.title)+'</b><span class="pill">'+esc(status)+'</span></div><small>'+esc(d.created_at?new Date(d.created_at).toLocaleString("es-ES"):"")+' · '+esc(d.deliverable_type||"document")+'</small><details style="margin-top:10px"><summary>Leer borrador</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;max-height:520px;overflow:auto">'+esc(content)+'</pre></details></article>';
+   const task=taskMap.get(d.task_id);
+   const isSocial=task?.department_id==="redes-comunidad";
+   const linked=approvalMap.get(d.id)||[];
+   const pending=linked.find(a=>a.status==="pending");
+   const approved=linked.some(a=>a.status==="approved");
+   let approvalControl="";
+   if(isSocial&&d.status!=="published"&&d.status!=="archived"){
+    if(pending)approvalControl='<span class="pill">APROBACIÓN PENDIENTE</span>';
+    else if(approved||d.status==="approved")approvalControl='<span class="pill">APROBADO · SIN PUBLICAR</span>';
+    else approvalControl='<button class="secondary" type="button" data-request-approval="'+esc(d.id)+'">Solicitar mi aprobación</button>';
+   }
+   return '<article class="agent" style="display:block"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><b>'+esc(d.title)+'</b><span class="pill">'+esc(status)+'</span></div><small>'+esc(d.created_at?new Date(d.created_at).toLocaleString("es-ES"):"")+' · '+esc(d.deliverable_type||"document")+(isSocial?' · Redes / @lapandillademedianoche':'')+'</small><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:9px">'+approvalControl+'</div><details style="margin-top:10px"><summary>Leer borrador</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;max-height:520px;overflow:auto">'+esc(content)+'</pre></details></article>';
   }).join("")||'<p class="muted">Todavía no hay entregables. Envía una tarea a un agente preparado para generar el primer borrador.</p>';
- }catch(error){target.innerHTML='<p class="muted">No se pudieron cargar los entregables: '+esc(error.message||String(error))+'</p>';}
+  const pendingApprovals=approvalRows.filter(a=>a.category==="publication"&&a.status==="pending"&&a.payload?.channel==="instagram"&&a.payload?.account_handle==="lapandillademedianoche");
+  if(approvalsTarget){
+   approvalsTarget.innerHTML=pendingApprovals.map(a=>{
+    const d=rows.find(item=>item.id===a.payload?.deliverable_id);
+    return '<article class="agent" style="display:block"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><b>'+esc(a.title)+'</b><span class="pill">PENDIENTE</span></div><small>'+esc(a.created_at?new Date(a.created_at).toLocaleString("es-ES"):"")+'</small><p class="muted">'+esc(a.description||"Contenido preparado para revisión.")+'</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" type="button" data-approval-decision="approved" data-approval-id="'+esc(a.id)+'">Aprobar contenido</button><button class="danger" type="button" data-approval-decision="rejected" data-approval-id="'+esc(a.id)+'">Rechazar</button></div>'+(d?'<details style="margin-top:9px"><summary>Ver borrador asociado</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;max-height:420px;overflow:auto">'+esc(typeof d.metadata?.content==="string"?d.metadata.content:"Contenido no disponible.")+'</pre></details>':'')+'</article>';
+   }).join("")||'<p class="muted">No hay publicaciones pendientes de tu aprobación.</p>';
+  }
+  target.querySelectorAll("[data-request-approval]").forEach(button=>button.onclick=async()=>{
+   const d=rows.find(item=>item.id===button.dataset.requestApproval);
+   if(!d)return;
+   try{
+    button.disabled=true;
+    await MVOBackend.requestApproval({
+     category:"publication",
+     title:"Aprobación de contenido: "+d.title,
+     description:"Revisa el borrador asociado. Aprobarlo autoriza únicamente el siguiente paso; no se publicará automáticamente.",
+     payload:{deliverable_id:d.id,channel:"instagram",account_handle:"lapandillademedianoche",publication_executed:false}
+    });
+    await refreshCloudDeliverables();
+   }catch(error){button.disabled=false;const m=document.getElementById("setupMessage");if(m){m.textContent="No se pudo solicitar la aprobación: "+(error.message||error);m.classList.add("error");}}
+  });
+  if(approvalsTarget)approvalsTarget.querySelectorAll("[data-approval-decision]").forEach(button=>button.onclick=async()=>{
+   const decision=button.dataset.approvalDecision;
+   const label=decision==="approved"?"¿Confirmas que apruebas este contenido para continuar al siguiente paso? No se publicará automáticamente.":"¿Confirmas que rechazas este contenido?";
+   if(!confirm(label))return;
+   try{
+    button.disabled=true;
+    const result=await MVOBackend.decideApproval(button.dataset.approvalId,decision,"Decisión tomada por el titular desde My Virtual Office.");
+    const m=document.getElementById("setupMessage");if(m){m.textContent=result.message||"Decisión registrada.";m.classList.remove("error");}
+    await refreshCloudDeliverables();
+   }catch(error){button.disabled=false;const m=document.getElementById("setupMessage");if(m){m.textContent="No se pudo registrar la decisión: "+(error.message||error);m.classList.add("error");}}
+  });
+ }catch(error){
+  target.innerHTML='<p class="muted">No se pudieron cargar los entregables: '+esc(error.message||String(error))+'</p>';
+  if(approvalsTarget)approvalsTarget.innerHTML='<p class="muted">No se pudieron cargar las aprobaciones: '+esc(error.message||String(error))+'</p>';
+ }
 }
 
 async function persistCloudTask(t){
