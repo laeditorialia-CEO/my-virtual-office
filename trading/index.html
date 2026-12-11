@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#09152b">
+<title>Trading Intelligence · My Virtual Office</title>
+<style>
+:root{color-scheme:dark;--bg:#081326;--panel:#10213c;--panel2:#142a4a;--line:#29496e;--ink:#eef5ff;--muted:#a9bdd8;--blue:#69bdff;--cyan:#69e0d5;--green:#62dc9a;--amber:#ffd27a;--red:#ff8297}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -10%,#214d7c 0,transparent 55%),var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+button,input,select,textarea{font:inherit}button,a{cursor:pointer}a{color:var(--blue);text-decoration:none}.shell{max-width:1180px;margin:auto;padding:16px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}.brand{display:flex;gap:11px;align-items:center}.logo{width:44px;height:44px;border-radius:13px;background:linear-gradient(145deg,#1d6794,#17375e);display:grid;place-items:center;font-size:22px;border:1px solid #5baddb;box-shadow:0 0 24px #48b6ff33}.brand h1{font-size:16px;margin:0;letter-spacing:.04em}.brand small{color:var(--muted)}.switch{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.switch a,.switch button{border:1px solid var(--line);border-radius:9px;padding:8px 11px;background:#10213c;color:var(--ink);font-size:12px}.switch .active{border-color:var(--cyan);background:#173d59}.hero{padding:21px;border:1px solid #31577e;border-radius:17px;background:linear-gradient(120deg,#173e68,#10213c 75%);margin-bottom:13px}.eyebrow{font-size:10px;letter-spacing:.15em;color:var(--cyan);font-weight:800}.hero h2{font-size:clamp(23px,5vw,34px);margin:6px 0}.hero p{margin:0;color:#c2d4e9;max-width:760px}.status{font-size:11px;color:var(--amber);border:1px solid #765f36;background:#332b1c;padding:6px 10px;border-radius:20px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:12px 0}.stat,.panel,.card{background:var(--panel);border:1px solid var(--line);border-radius:13px}.stat{padding:12px}.stat b{display:block;font-size:23px;color:var(--blue)}.stat span{font-size:10px;color:var(--muted);font-weight:800;letter-spacing:.04em}.tabs{display:flex;gap:6px;overflow:auto;padding:4px 0 12px}.tab{white-space:nowrap;border:1px solid var(--line);background:#10213c;color:var(--muted);padding:9px 12px;border-radius:9px}.tab.active{background:#1b4778;color:white;border-color:var(--blue)}.view.hidden,.hidden{display:none!important}.layout{display:grid;grid-template-columns:1.15fr .85fr;gap:12px}.panel{padding:15px;min-width:0}.panel h3{margin:0 0 10px;font-size:15px}.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:9px}.card{padding:12px}.card strong{display:block}.card small{display:block;color:var(--muted);margin-top:4px}.tag{display:inline-block;font-size:10px;padding:3px 7px;border-radius:20px;background:#213b5d;color:#c7e5ff;margin:3px 4px 0 0}.good{color:var(--green)}.warn{color:var(--amber)}.bad{color:var(--red)}.field{width:100%;padding:10px;border:1px solid #355679;background:#0a1930;color:var(--ink);border-radius:9px;margin:4px 0 9px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1;min-width:0}.btn{border:1px solid transparent;border-radius:9px;padding:9px 12px;font-weight:700;background:#247fbd;color:white}.btn.secondary{background:#203a5d;border-color:#3a5b82;color:var(--ink)}.btn.ghost{background:transparent;border-color:var(--line);color:var(--ink)}.btn:disabled{opacity:.5;cursor:not-allowed}.list{display:grid;gap:8px}.item{padding:11px;border:1px solid var(--line);background:#142946;border-radius:10px}.item-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.item p{margin:6px 0;color:#c4d5e9;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}.auth{max-width:520px;margin:28px auto}.auth .panel{padding:20px}.notice{padding:10px;border-radius:9px;background:#332d20;border:1px solid #78633a;color:#ffdf9a;font-size:12px;margin-top:10px}.success{background:#123d2a;border-color:#258653;color:#aaffc8}.danger{background:#492638;border-color:#a94758;color:#ffc1cc}.small{font-size:11px}.sectionhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}.foot{text-align:center;color:#8398b5;font-size:10px;padding:20px 8px}.empty{padding:16px;text-align:center;border:1px dashed #3a587c;border-radius:10px;color:var(--muted);font-size:12px}
+@media(max-width:720px){.shell{padding:12px}.stats{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}.hero{padding:16px}.brand h1{font-size:14px}.switch{width:100%}.switch a{flex:1;text-align:center}.tabs{margin-right:-12px;padding-right:12px}.grid{grid-template-columns:1fr 1fr}.panel{padding:12px}}
+@media(max-width:430px){.grid{grid-template-columns:1fr}.item-head{display:block}}
+</style>
+</head>
+<body>
+<main class="shell">
+<header class="top">
+ <div class="brand"><div class="logo">⌁</div><div><h1>MY VIRTUAL OFFICE</h1><small>Empresa 02 · Trading Intelligence</small></div></div>
+ <div class="switch"><a href="../" title="Volver a Editorial">← Editorial</a><a class="active" href="./">Trading Intelligence</a><span id="connection" class="status">● TRADING · SIN SESIÓN</span></div>
+</header>
+<section class="hero">
+ <div class="eyebrow">EMPRESA INDEPENDIENTE · INTELIGENCIA FINANCIERA</div>
+ <h2>Trading Intelligence</h2>
+ <p>Centro de análisis de criptomonedas, acciones, índices y materias primas. Equipo, oportunidades, riesgo, seguimiento y aprendizaje en un espacio separado de Editorial.</p>
+</section>
+<section id="authView" class="auth">
+ <div class="panel">
+  <div class="eyebrow">ACCESO EXCLUSIVO DE TRADING</div><h3>Iniciar sesión en Trading Intelligence</h3>
+  <p class="muted small">Esta oficina utiliza una autenticación y una base de datos distintas de Editorial. Puedes usar el mismo correo, pero tendrás que registrar aquí una cuenta independiente.</p>
+  <label class="small muted" for="email">Correo electrónico</label><input id="email" class="field" type="email" autocomplete="username" placeholder="Tu correo">
+  <label class="small muted" for="password">Contraseña</label><input id="password" class="field" type="password" autocomplete="current-password" placeholder="Mínimo 8 caracteres">
+  <div class="row"><button id="signIn" class="btn">Entrar</button><button id="signUp" class="btn secondary">Crear cuenta Trading</button></div>
+  <div id="authMessage" class="notice">La cuenta de Editorial no se copia ni se comparte con esta oficina.</div>
+ </div>
+</section>
+<section id="appView" class="hidden">
+ <section class="stats">
+  <div class="stat"><b id="sOpp">0</b><span>OPORTUNIDADES ABIERTAS</span></div>
+  <div class="stat"><b id="sAgents">0</b><span>ANALISTAS CONFIGURADOS</span></div>
+  <div class="stat"><b id="sTasks">0</b><span>TAREAS PENDIENTES</span></div>
+  <div class="stat"><b id="sTrades">0</b><span>OPERACIONES SIMULADAS</span></div>
+ </section>
+ <nav class="tabs">
+  <button class="tab active" data-tab="home">Inicio</button><button class="tab" data-tab="opportunities">Oportunidades</button><button class="tab" data-tab="markets">Mercados</button><button class="tab" data-tab="team">Equipo</button><button class="tab" data-tab="work">Trabajo</button><button class="tab" data-tab="reports">Informes</button><button class="tab" data-tab="settings">Seguridad</button>
+ </nav>
+ <section id="home" class="view">
+  <div class="layout">
+   <div class="panel"><div class="sectionhead"><h3>Departamentos</h3><span class="muted small">Trading Intelligence</span></div><div id="departments" class="grid"></div></div>
+   <div class="panel"><h3>Estado operativo</h3><div id="health" class="list"></div><div class="notice">Los datos de mercado en directo todavía no están conectados. No se inventan cotizaciones ni señales. Esta oficina ya guarda sus datos en el proyecto Trading independiente.</div></div>
+  </div>
+  <div class="panel" style="margin-top:12px"><div class="sectionhead"><h3>Oportunidades recientes</h3><button class="btn secondary" data-go="opportunities">Ver oportunidades</button></div><div id="recentOpp" class="list"></div></div>
+ </section>
+ <section id="opportunities" class="view hidden">
+  <div class="panel">
+   <div class="sectionhead"><div><h3>Registro de oportunidades</h3><div class="muted small">Clasificadas por temporalidad y estimación; solo datos registrados.</div></div><button id="newOppToggle" class="btn">＋ Nueva idea</button></div>
+   <form id="oppForm" class="hidden">
+    <div class="row"><input class="field" name="symbol" required placeholder="Activo / símbolo (ej. BTCUSDT)"><select class="field" name="asset_class"><option value="crypto">Criptomoneda</option><option value="equity">Acción</option><option value="commodity">Materia prima</option><option value="index">Índice</option><option value="forex">Forex</option><option value="other">Otro</option></select></div>
+    <div class="row"><select class="field" name="timeframe"><option value="1m">1 minuto</option><option value="15m">15 minutos</option><option value="1h">1 hora</option><option value="4h">4 horas</option><option value="1d">Diario</option><option value="1w">Semanal</option></select><select class="field" name="side"><option value="long">LONG</option><option value="short">SHORT</option></select></div>
+    <div class="row"><input class="field" name="entry_min" type="number" step="any" placeholder="Entrada mínima"><input class="field" name="entry_max" type="number" step="any" placeholder="Entrada máxima"></div>
+    <div class="row"><input class="field" name="stop_loss" type="number" step="any" required placeholder="Stop Loss"><input class="field" name="take_profit_1" type="number" step="any" required placeholder="Take Profit 1"></div>
+    <div class="row"><input class="field" name="take_profit_2" type="number" step="any" placeholder="Take Profit 2"><input class="field" name="take_profit_3" type="number" step="any" placeholder="Take Profit 3"></div>
+    <div class="row"><input class="field" name="risk_reward" type="number" step="0.1" placeholder="Ratio (ej. 3 para 1:3)"><input class="field" name="estimated_win_rate" type="number" min="0" max="100" step="1" placeholder="Probabilidad estimada %"></div>
+    <textarea class="field" name="rationale" rows="3" placeholder="Contexto, liquidez, OB, OTE, medias, invalidación y justificación"></textarea>
+    <div class="row"><button class="btn" type="submit">Guardar oportunidad</button><button class="btn ghost" type="button" id="cancelOpp">Cancelar</button></div>
+   </form>
+   <div id="opportunityList" class="list"></div>
+  </div>
+ </section>
+ <section id="markets" class="view hidden">
+  <div class="layout">
+   <div class="panel"><h3>Universo de mercados</h3><div class="grid">
+    <div class="card"><strong>Criptomonedas · cobertura total</strong><small>Todo el universo cripto, sin filtros por popularidad o capitalización. La liquidez se evalúa como riesgo.</small></div>
+    <div class="card"><strong>Acciones globales</strong><small>Estados Unidos, Europa, Asia, empresas e índices.</small></div>
+    <div class="card"><strong>Materias primas y commodities</strong><small>Energía, metales preciosos e industriales, agricultura y ganadería.</small></div>
+    <div class="card"><strong>Índices y mercados relacionados</strong><small>Índices internacionales y referencias macroeconómicas.</small></div>
+   </div></div>
+   <div class="panel"><h3>Lista de seguimiento</h3><form id="watchForm"><input class="field" name="symbol" required placeholder="Símbolo o contrato"><div class="row"><select class="field" name="asset_class"><option value="crypto">Cripto</option><option value="equity">Acción</option><option value="commodity">Commodity</option><option value="index">Índice</option><option value="forex">Forex</option><option value="other">Otro</option></select><input class="field" name="venue" placeholder="Mercado / plataforma"></div><button class="btn" type="submit">Añadir a seguimiento</button></form><div id="watchList" class="list"></div></div>
+  </div>
+ </section>
+ <section id="team" class="view hidden"><div class="panel"><div class="sectionhead"><div><h3>Equipo de analistas</h3><p class="muted small">Puestos independientes de Editorial. Configurado no significa que el motor IA esté conectado.</p></div><button id="createTeam" class="btn">Crear equipo inicial</button></div><div id="teamList" class="grid"></div></div></section>
+ <section id="work" class="view hidden"><div class="panel"><div class="sectionhead"><h3>Trabajo de Trading</h3><button id="newTask" class="btn">＋ Nueva tarea</button></div><div id="taskList" class="list"></div></div></section>
+ <section id="reports" class="view hidden"><div class="panel"><h3>Informes de Trading</h3><div id="reportList" class="list"></div></div><div class="panel" style="margin-top:12px"><h3>Historial de operaciones simuladas</h3><div id="tradeList" class="list"></div></div></section>
+ <section id="settings" class="view hidden"><div class="panel"><h3>Barreras de seguridad</h3><div class="list">
+  <div class="item"><strong class="good">Base de datos separada</strong><p>Trading Intelligence utiliza su propio proyecto Supabase. No consulta las tablas de Editorial.</p></div>
+  <div class="item"><strong class="good">Sesión independiente</strong><p>La autenticación utiliza una clave de almacenamiento exclusiva: mvo-trading-auth-v1.</p></div>
+  <div class="item"><strong class="good">Acceso por propietario</strong><p>Las tablas operativas aplican políticas RLS vinculadas al usuario autenticado.</p></div>
+  <div class="item"><strong class="good">Sin ejecución financiera</strong><p>Esta oficina no tiene permisos para operar con dinero real, transferir fondos ni cambiar cuentas.</p></div>
+  <div class="item"><strong class="warn">Datos de mercado pendientes</strong><p>La conexión de fuentes de cotizaciones y el motor de análisis automático son fases posteriores.</p></div>
+ </div><div class="row" style="margin-top:14px"><button id="signOut" class="btn secondary">Cerrar sesión de Trading</button><a class="btn ghost" href="../">Volver a Editorial</a></div></div></section>
+</section>
+<footer class="foot">MY VIRTUAL OFFICE · DOS EMPRESAS · DOS BASES DE DATOS · UNA INTERFAZ</footer>
+</main>
+<script type="module">
+const PROJECT_URL="https://xolzrnviiborhbqzlgwe.supabase.co";
+const PUBLIC_KEY="sb_publishable_Qjiy32-RzMZYOK45xntGWg_JfTKL9_K";
+const $=id=>document.getElementById(id);
+let client=null,user=null,cache={departments:[],templates:[],agents:[],tasks:[],reports:[],watch:[],opps:[],trades:[]};
+const order={ "1m":0,"15m":1,"1h":2,"4h":3,"1d":4,"1w":5 };
+const tfLabel={"1m":"1 minuto","15m":"15 minutos","1h":"1 hora","4h":"4 horas","1d":"Diario","1w":"Semanal"};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const msg=(s,kind="")=>{$("authMessage").textContent=s;$("authMessage").className="notice "+kind};
+function tab(name){document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));document.querySelectorAll(".view").forEach(v=>v.classList.toggle("hidden",v.id!==name));}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>tab(b.dataset.go));
+function setStatus(s,ok=false){$("connection").textContent=s;$("connection").style.color=ok?"var(--green)":"var(--amber)";}
+async function startClient(){const {createClient}=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");client=createClient(PROJECT_URL,PUBLIC_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:"mvo-trading-auth-v1"}});return client;}
+async function loadData(){
+ const tables=["trading_department_catalog","trading_agent_templates","trading_agents","trading_tasks","trading_reports","trading_watchlists","trading_opportunities","trading_paper_trades"];
+ const results=await Promise.all(tables.map(t=>client.from(t).select("*").order("created_at",{ascending:false}).limit(150)));
+ for(let i=0;i<tables.length;i++){if(results[i].error)throw results[i].error;}
+ cache.departments=results[0].data||[];cache.templates=results[1].data||[];cache.agents=results[2].data||[];cache.tasks=results[3].data||[];cache.reports=results[4].data||[];cache.watch=results[5].data||[];cache.opps=results[6].data||[];cache.trades=results[7].data||[];
+ render();
+}
+function render(){
+ $("sOpp").textContent=cache.opps.filter(o=>["watching","triggered"].includes(o.status)).length;
+ $("sAgents").textContent=cache.agents.length;
+ $("sTasks").textContent=cache.tasks.filter(t=>!["completed","cancelled","failed"].includes(t.status)).length;
+ $("sTrades").textContent=cache.trades.length;
+ $("departments").innerHTML=cache.departments.sort((a,b)=>a.sort_order-b.sort_order).map(d=>'<div class="card"><strong>'+esc(d.name)+'</strong><small>'+esc(d.mission)+'</small></div>').join("")||'<div class="empty">No se han cargado departamentos.</div>';
+ $("health").innerHTML='<div class="item"><strong class="good">Base Trading conectada</strong><p>Sesión independiente verificada.</p></div><div class="item"><strong>'+cache.agents.length+' analistas configurados</strong><p>Los puestos aún necesitan proveedor de IA y tareas asignadas para trabajar.</p></div><div class="item"><strong>'+cache.opps.length+' oportunidades registradas</strong><p>El registro no implica que existan señales en directo.</p></div><div class="item"><strong>Datos de mercado</strong><p>Sin feed en tiempo real conectado.</p></div>';
+ const recent=[...cache.opps].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,5);$("recentOpp").innerHTML=recent.length?recent.map(oppCard).join(""):'<div class="empty">Todavía no hay oportunidades. No se muestran señales inventadas.</div>';
+ const sorted=[...cache.opps].sort((a,b)=>(order[a.timeframe]??9)-(order[b.timeframe]??9)||(Number(b.estimated_win_rate)||0)-(Number(a.estimated_win_rate)||0)||(Number(b.risk_reward)||0)-(Number(a.risk_reward)||0));
+ $("opportunityList").innerHTML=sorted.length?sorted.map(oppCard).join(""):'<div class="empty">No hay oportunidades registradas.</div>';
+ $("watchList").innerHTML=cache.watch.length?cache.watch.map(w=>'<div class="item"><div class="item-head"><strong>'+esc(w.symbol)+'</strong><span class="tag">'+esc(w.asset_class)+'</span></div><p>'+esc(w.venue||"Mercado no indicado")+'</p></div>').join(""):'<div class="empty">Tu lista de seguimiento está vacía.</div>';
+ $("teamList").innerHTML=cache.agents.length?cache.agents.map(a=>{const t=cache.templates.find(x=>x.code===a.template_code);return '<div class="card"><strong>'+esc(a.display_name)+'</strong><small>'+esc(t?.name||a.template_code)+'</small><span class="tag">'+esc(a.status)+'</span><span class="tag">Sin ejecución real</span></div>'}).join(""):'<div class="empty">Todavía no has creado los puestos de analistas.</div>';
+ $("taskList").innerHTML=cache.tasks.length?cache.tasks.map(t=>'<div class="item"><div class="item-head"><strong>'+esc(t.title)+'</strong><span class="tag">'+esc(t.status)+'</span></div><p>'+esc(t.description)+'</p></div>').join(""):'<div class="empty">No hay tareas de Trading.</div>';
+ $("reportList").innerHTML=cache.reports.length?cache.reports.map(r=>'<div class="item"><strong>'+esc(r.title)+'</strong><p>'+esc(JSON.stringify(r.content||{}))+'</p><span class="tag">'+esc(r.report_type)+'</span></div>').join(""):'<div class="empty">Todavía no hay informes.</div>';
+ $("tradeList").innerHTML=cache.trades.length?cache.trades.map(t=>'<div class="item"><strong>'+esc(t.symbol)+' · '+esc(t.side)+'</strong><p>Estado: '+esc(t.status)+' · Resultado: '+esc(t.pnl??"Pendiente")+'</p></div>').join(""):'<div class="empty">Todavía no hay operaciones simuladas.</div>';
+}
+function oppCard(o){return '<article class="item"><div class="item-head"><div><strong>'+esc(o.symbol)+' · '+esc(o.side.toUpperCase())+'</strong><div><span class="tag">'+esc(tfLabel[o.timeframe]||o.timeframe)+'</span><span class="tag">'+esc(o.asset_class)+'</span><span class="tag">'+esc(o.status)+'</span></div></div><strong class="good">'+(o.risk_reward?'1:'+esc(o.risk_reward):"R:R n/d")+'</strong></div><p>Entrada: '+esc(o.entry_min??"—")+' – '+esc(o.entry_max??"—")+' · SL: '+esc(o.stop_loss)+' · TP1: '+esc(o.take_profit_1)+' · Probabilidad estimada: '+esc(o.estimated_win_rate??"n/d")+'%</p><p>'+esc(o.rationale||"Sin justificación añadida.")+'</p>'+((o.status==="watching"||o.status==="triggered")?'<button class="btn secondary" data-close="'+o.id+'">Registrar resultado</button>':"")+'</article>';}
+$("opportunityList").addEventListener("click",async e=>{const b=e.target.closest("[data-close]");if(!b)return;const id=b.dataset.close;const choice=prompt("Resultado: escribe won, lost, invalidated o expired");if(!["won","lost","invalidated","expired"].includes(choice))return;const r=prompt("Resultado en R (ej. 3 para +3R o -1 para -1R). Déjalo vacío si no se conoce.");const value=r===""||r===null?null:Number(r);const update={status:choice,resolved_at:new Date().toISOString(),outcome_r:Number.isFinite(value)?value:null,updated_at:new Date().toISOString()};const {error}=await client.from("trading_opportunities").update(update).eq("id",id);if(error){alert(error.message);return;}const {error:eventError}=await client.from("trading_opportunity_events").insert({owner_id:user.id,opportunity_id:id,event_type:choice==="won"?"take_profit_1":choice==="lost"?"stop_loss":choice, outcome_r:update.outcome_r,details:{recorded_manually:true}});if(eventError)alert("Resultado guardado; no se pudo añadir el evento: "+eventError.message);await loadData();});
+$("newOppToggle").onclick=()=>$("oppForm").classList.toggle("hidden");$("cancelOpp").onclick=()=>$("oppForm").classList.add("hidden");
+$("oppForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),v=Object.fromEntries(f.entries());const row={owner_id:user.id,symbol:v.symbol.trim().toUpperCase(),asset_class:v.asset_class,timeframe:v.timeframe,side:v.side,entry_min:v.entry_min?Number(v.entry_min):null,entry_max:v.entry_max?Number(v.entry_max):null,stop_loss:Number(v.stop_loss),take_profit_1:Number(v.take_profit_1),take_profit_2:v.take_profit_2?Number(v.take_profit_2):null,take_profit_3:v.take_profit_3?Number(v.take_profit_3):null,risk_reward:v.risk_reward?Number(v.risk_reward):null,estimated_win_rate:v.estimated_win_rate?Number(v.estimated_win_rate):null,rationale:v.rationale};const {error}=await client.from("trading_opportunities").insert(row);if(error){alert(error.message);return;}e.target.reset();$("oppForm").classList.add("hidden");await loadData();};
+$("watchForm").onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target).entries());const {error}=await client.from("trading_watchlists").insert({owner_id:user.id,symbol:v.symbol.trim().toUpperCase(),asset_class:v.asset_class,venue:v.venue});if(error){alert(error.message);return;}e.target.reset();await loadData();};
+$("createTeam").onclick=async()=>{if(!cache.templates.length){alert("No hay plantillas de analistas en el catálogo.");return;}const existing=new Set(cache.agents.map(a=>a.template_code));const rows=cache.templates.filter(t=>!existing.has(t.code)).map(t=>({owner_id:user.id,template_code:t.code,display_name:t.name,status:"configured",autonomy:"internal_only"}));if(!rows.length){alert("El equipo inicial ya está creado.");return;}const {error}=await client.from("trading_agents").insert(rows);if(error){alert(error.message);return;}await loadData();alert("Puestos de analistas creados. Aún no están conectados a un motor de IA ni ejecutan análisis en segundo plano.");};
+$("newTask").onclick=async()=>{const title=prompt("Título de la tarea de Trading");if(!title?.trim())return;const description=prompt("Descripción o instrucciones","")||"";const {error}=await client.from("trading_tasks").insert({owner_id:user.id,title:title.trim(),description,status:"queued",priority:"normal"});if(error){alert(error.message);return;}await loadData();};
+async function enter(){const {data,error}=await client.auth.getSession();if(error)throw error;if(!data.session){$("authView").classList.remove("hidden");$("appView").classList.add("hidden");setStatus("● TRADING · SIN SESIÓN");return;}user=data.session.user; $("authView").classList.add("hidden");$("appView").classList.remove("hidden");setStatus("● TRADING · SESIÓN PROPIA ACTIVA",true);await loadData();}
+$("signIn").onclick=async()=>{try{await startClient();const {data,error}=await client.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)throw error;user=data.user;await enter();}catch(e){msg(e.message,"danger");}};
+$("signUp").onclick=async()=>{try{await startClient();const email=$("email").value.trim(),password=$("password").value;if(!email||password.length<8)throw new Error("Introduce tu correo y una contraseña de al menos 8 caracteres.");const {data,error}=await client.auth.signUp({email,password,options:{emailRedirectTo:location.href.split("?")[0]}});if(error)throw error;if(!data.session){msg("Cuenta creada. Confirma el correo y después vuelve aquí para iniciar sesión.","success");return;}user=data.user;await enter();}catch(e){msg(e.message,"danger");}};
+$("signOut").onclick=async()=>{await client.auth.signOut();user=null;await enter();};
+try{await startClient();await enter();}catch(e){setStatus("● ERROR DE CONEXIÓN");msg("No se pudo iniciar Trading: "+e.message,"danger");}
+</script>
+</body></html>
