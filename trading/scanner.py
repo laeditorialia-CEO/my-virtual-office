@@ -15,6 +15,8 @@ MAX_SYMBOLS=40
 EXCLUDED_BASES={"USDC","USDT","FDUSD","TUSD","USDP","DAI","USDE","PYUSD","BUSD","EUR","AEUR","USTC","USDD","FRAX","USD1"}
 EXCLUDED_SUFFIXES=("UP","DOWN","BULL","BEAR")
 TF_MS={"1m":60_000,"5m":300_000,"15m":900_000,"1h":3_600_000,"4h":14_400_000}
+REPLAY_WINDOW_MS=20*60_000
+MAX_SIGNAL_AGE_MS=30*60_000
 UA={"User-Agent":"MyVirtualOffice-TradingScanner/1.0"}
 
 def get(path, params=None):
@@ -86,9 +88,9 @@ def overlap(a,b):
 def detect(symbol, tf, data):
     if len(data)<70: return []
     last=data[-1]; prev=data[-2]; prior=data[-61:-2]
-    # Do not publish a setup from a candle that is no longer the latest closed candle.
+    # Reprocess recent closed candles across scheduled runs; reject signals older than the replay window.
     now=int(time.time()*1000)
-    if now-last["close_time"] > 420_000: return []
+    if now-last["close_time"] > MAX_SIGNAL_AGE_MS: return []
     hi=max(x["h"] for x in prior); lo=min(x["l"] for x in prior)
     found=[]
     # Bullish and bearish OBs: last opposite candle before a close-through displacement.
@@ -184,8 +186,8 @@ def main():
         for tf in FRAMES:
             try:
                 candles=bars(symbol,tf)
-                # Re-evaluate recent closed candles to reduce missed 1m activations.
-                lookback=max(1,min(6,(300_000//TF_MS[tf])+1))
+                # Replay up to 20 minutes of closed candles so 1m/5m/15m activations between runs are not lost.
+                lookback=max(2,min(30,(REPLAY_WINDOW_MS//TF_MS[tf])+1))
                 for end in range(max(70,len(candles)-lookback+1),len(candles)+1):
                     results.extend(x for x in detect(symbol,tf,candles[:end]) if x.get("id"))
             except Exception as exc:
@@ -201,7 +203,7 @@ def main():
         for tf in FRAMES:
             try:
                 candles=phemex_bars(symbol,tf)
-                lookback=max(1,min(6,(300_000//TF_MS[tf])+1))
+                lookback=max(2,min(30,(REPLAY_WINDOW_MS//TF_MS[tf])+1))
                 for end in range(max(70,len(candles)-lookback+1),len(candles)+1):
                     found=[x for x in detect(symbol,tf,candles[:end]) if x.get("id")]
                     for item in found:
@@ -211,6 +213,8 @@ def main():
             except Exception as exc:
                 errors.append({"source":"Phemex Perpetual Futures","symbol":symbol,"timeframe":tf,"error":str(exc)[:180]})
             time.sleep(.035)
+    # Replayed candles can rediscover the same setup; keep one record per stable signal ID.
+    results=list({x["id"]:x for x in results if x.get("id")}.values())
     results.sort(key=lambda x:x["activated_at"],reverse=True)
     total_symbols=binance_count+len(phemex_symbols)
     payload={"updated_at":datetime.now(timezone.utc).isoformat(),"source":"Binance Spot + Phemex Perpetual Futures public APIs",
