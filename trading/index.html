@@ -39,7 +39,7 @@ button,input,select,textarea{font:inherit}button,a{cursor:pointer}a{color:var(--
 <section class="hero">
  <div class="eyebrow">EMPRESA INDEPENDIENTE · INTELIGENCIA FINANCIERA</div>
  <h2>Trading Intelligence</h2>
- <p>Centro de análisis técnico independiente. Escáner automático de cripto en Binance Spot y Phemex Perpetual; acciones, índices y materias primas aún no están integrados en el motor de señales.</p>
+ <p>Centro de análisis técnico independiente. Escáner automático de cripto en Binance Spot y Phemex Perpetual, además de acciones, ETF, divisas, índices y materias primas mediante datos públicos de Yahoo Finance.</p>
 </section>
 <section id="authView" class="auth" style="position:relative;z-index:20;pointer-events:auto;isolation:isolate">
  <div class="panel" style="position:relative;z-index:21;pointer-events:auto">
@@ -71,7 +71,7 @@ button,input,select,textarea{font:inherit}button,a{cursor:pointer}a{color:var(--
   </div>
   <div class="layout">
    <div class="panel"><div class="sectionhead"><h3>Departamentos</h3><span class="muted small">Trading Intelligence</span></div><div id="departments" class="grid"></div></div>
-   <div class="panel"><h3>Estado operativo</h3><div id="health" class="list"></div><div class="notice">El escáner automático analiza Binance Spot y Phemex Perpetual en 1m–4h, y Binance también en diario y semanal. Acciones, índices, forex y materias primas aún no tienen escáner conectado. No se inventan señales. Base de datos independiente.</div></div>
+   <div class="panel"><h3>Estado operativo</h3><div id="health" class="list"></div><div class="notice">El escáner analiza Binance Spot en 1m–1w, Phemex Perpetual en 1m–4h y acciones, ETF, divisas, índices y materias primas en 1h–1w mediante Yahoo Finance. Los feeds públicos pueden retrasarse o limitarse. No se inventan señales. Base de datos independiente.</div></div>
   </div>
   <div class="panel" style="margin-top:12px"><div class="sectionhead"><h3>Oportunidades recientes</h3><button class="btn secondary" data-go="opportunities">Ver oportunidades</button></div><div id="recentOpp" class="list"></div></div>
  </section>
@@ -116,8 +116,8 @@ button,input,select,textarea{font:inherit}button,a{cursor:pointer}a{color:var(--
    <p class="small muted">Las EMA y la lectura de tendencia son cálculos técnicos descriptivos, no señales de compra/venta ni probabilidades de éxito. Comprueba liquidez, spread, noticias y contexto antes de tomar decisiones.</p>
   </div>
   <div class="panel" style="margin-top:12px" id="globalMarketPanel">
-   <div class="sectionhead"><div><h3>Acciones, divisas, índices y materias primas</h3><p class="muted small">Integración de acciones, divisas, índices y materias primas todavía pendiente.</p></div><span class="pill warn">Datos indicativos · CFDs</span></div>
-   <div class="notice warn">Conector aún no habilitado. No se consultan cotizaciones ni velas de acciones, forex, índices o materias primas desde este panel. Se activará cuando la fuente de datos y su cobertura estén verificadas.</div>
+   <div class="sectionhead"><div><h3>Acciones, divisas, índices y materias primas</h3><p class="muted small">El escáner de señales ya incorpora estos mercados con Yahoo Finance. Este panel de consulta manual de velas sigue pendiente de conexión.</p></div><span class="pill warn">Datos indicativos · CFDs</span></div>
+   <div class="notice warn">El escáner automático ya evalúa estos mercados con datos públicos de Yahoo Finance. La consulta manual de velas en este panel aún no está habilitada; los datos pueden ser indicativos o retrasados.</div>
    <div id="globalMarketStatus" class="small muted">Cargando catálogo de instrumentos disponibles…</div>
    <div id="globalMarketSummary" class="market-metric"></div>
    <div class="market-scroll"><div id="globalMarketTable" class="empty">Selecciona un instrumento para consultar sus velas.</div></div>
@@ -125,7 +125,7 @@ button,input,select,textarea{font:inherit}button,a{cursor:pointer}a{color:var(--
   </div>
   <div class="layout" style="margin-top:12px">
    <div class="panel"><h3>Otros mercados</h3><div class="grid">
-    <div class="card"><strong>Acciones globales</strong><small>Pendiente de integrar y validar una fuente de cotizaciones y velas.</small></div>
+    <div class="card"><strong>Acciones globales</strong><small>Escáner de señales activo mediante Yahoo Finance; cobertura y disponibilidad variables.</small></div>
     <div class="card"><strong>Materias primas y commodities</strong><small>Pendiente de integrar y validar una fuente de cotizaciones y velas.</small></div>
     <div class="card"><strong>Índices y divisas</strong><small>Pendiente de integrar y validar una fuente de cotizaciones y velas.</small></div>
    </div></div>
@@ -153,7 +153,7 @@ button,input,select,textarea{font:inherit}button,a{cursor:pointer}a{color:var(--
   <div class="item"><strong class="good">Sesión independiente</strong><p>La autenticación utiliza una clave de almacenamiento exclusiva: mvo-trading-auth-v1.</p></div>
   <div class="item"><strong class="good">Acceso por propietario</strong><p>Las tablas operativas aplican políticas RLS vinculadas al usuario autenticado.</p></div>
   <div class="item"><strong class="good">Sin ejecución financiera</strong><p>Esta oficina no tiene permisos para operar con dinero real, transferir fondos ni cambiar cuentas.</p></div>
-  <div class="item"><strong class="warn">Cobertura de mercado parcial</strong><p>El escáner automático cubre Binance Spot y Phemex Perpetual; las acciones, forex, índices y materias primas siguen pendientes.</p></div>
+  <div class="item"><strong class="warn">Cobertura de mercado parcial</strong><p>El escáner cubre Binance Spot (1m–1w), Phemex Perpetual (1m–4h) y mercados globales vía Yahoo Finance (1h–1w). La consulta manual de velas sigue pendiente.</p></div>
  </div><div class="row" style="margin-top:14px"><button id="signOut" class="btn secondary">Cerrar sesión de Trading</button><a class="btn ghost" href="https://laeditorialia-ceo.github.io/my-virtual-office/?office=editorial">Volver a Editorial</a></div></div></section>
 </section>
 <footer class="foot">MY VIRTUAL OFFICE · DOS EMPRESAS · DOS BASES DE DATOS · UNA INTERFAZ</footer>
@@ -163,7 +163,7 @@ const PROJECT_URL="https://xolzrnviiborhbqzlgwe.supabase.co";
 const PUBLIC_KEY="sb_publishable_Qjiy32-RzMZYOK45xntGWg_JfTKL9_K";
 const $=id=>document.getElementById(id);
 let client=null,user=null,cache={departments:[],templates:[],agents:[],tasks:[],reports:[],watch:[],opps:[],trades:[]};
-const order={ "1m":0,"15m":1,"1h":2,"4h":3,"1d":4,"1w":5 };
+const order={ "1m":0,"5m":1,"15m":2,"1h":3,"4h":4,"1d":5,"1w":6 };
 const tfLabel={"1m":"1 minuto","15m":"15 minutos","1h":"1 hora","4h":"4 horas","1d":"Diario","1w":"Semanal"};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const msg=(s,kind="")=>{$("authMessage").textContent=s;$("authMessage").className="notice "+kind};
@@ -219,7 +219,7 @@ function render(){
  $("sTrades").textContent=cache.trades.length;
  renderTradingFloor();
  $("departments").innerHTML=cache.departments.sort((a,b)=>a.sort_order-b.sort_order).map(d=>'<div class="card"><strong>'+esc(d.name)+'</strong><small>'+esc(d.mission)+'</small></div>').join("")||'<div class="empty">No se han cargado departamentos.</div>';
- $("health").innerHTML='<div class="item"><strong class="good">Base Trading conectada</strong><p>Sesión independiente verificada.</p></div><div class="item"><strong>'+cache.agents.length+' analistas configurados</strong><p>Los puestos aún necesitan proveedor de IA y tareas asignadas para trabajar.</p></div><div class="item"><strong>'+cache.opps.length+' oportunidades registradas</strong><p>El registro no implica que existan señales en directo.</p></div><div class="item"><strong>Datos de mercado</strong><p>El motor de señales analiza velas cerradas de Binance Spot y Phemex Perpetual. No hay todavía un motor conectado para acciones, forex, índices o materias primas.</p></div>';
+ $("health").innerHTML='<div class="item"><strong class="good">Base Trading conectada</strong><p>Sesión independiente verificada.</p></div><div class="item"><strong>'+cache.agents.length+' analistas configurados</strong><p>Los puestos aún necesitan proveedor de IA y tareas asignadas para trabajar.</p></div><div class="item"><strong>'+cache.opps.length+' oportunidades registradas</strong><p>El registro no implica que existan señales en directo.</p></div><div class="item"><strong>Datos de mercado</strong><p>El motor analiza velas cerradas de Binance Spot, Phemex Perpetual y Yahoo Finance para acciones, ETF, forex, índices y materias primas. Yahoo Finance usa un endpoint público no oficial.</p></div>';
  const recent=[...cache.opps].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,5);$("recentOpp").innerHTML=recent.length?recent.map(oppCard).join(""):'<div class="empty">Todavía no hay oportunidades. No se muestran señales inventadas.</div>';
  const sorted=[...cache.opps].sort((a,b)=>(order[a.timeframe]??9)-(order[b.timeframe]??9)||(Number(b.estimated_win_rate)||0)-(Number(a.estimated_win_rate)||0)||(Number(b.risk_reward)||0)-(Number(a.risk_reward)||0));
  $("opportunityList").innerHTML=sorted.length?sorted.map(oppCard).join(""):'<div class="empty">No hay oportunidades registradas.</div>';
