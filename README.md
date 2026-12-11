@@ -56,7 +56,7 @@ Comprobación tras cambiar la configuración de Pages:
 
 ## Segunda empresa: Trading Intelligence
 
-La misma interfaz incorpora una segunda oficina en `/trading/`, accesible desde el selector de empresas de la portada. Trading Intelligence utiliza un proyecto Supabase independiente (`mvo-trading-intelligence`), autenticación propia, almacenamiento de sesión separado y tablas con RLS por propietario. No reutiliza las tablas ni la sesión de Editorial.
+La misma interfaz incorpora una segunda oficina en `/trading/`, accesible desde el selector de empresas de la portada. Trading Intelligence utiliza un proyecto Supabase independiente (`mvo-trading-intelligence`), autenticación propia, almacenamiento de sesión separado y tablas con RLS por propietario. No reutiliza las tablas ni la sesión de Editorial. El service worker conserva la ruta de Trading por separado y nunca sustituye su vista offline por la página de Editorial.
 
 - Editorial: `https://laeditorialia-ceo.github.io/my-virtual-office/`
 - Trading Intelligence: `https://laeditorialia-ceo.github.io/my-virtual-office/trading/`
