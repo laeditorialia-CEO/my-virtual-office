@@ -317,3 +317,18 @@
     startInstagramOAuth
   });
 })(window);
+
+// Carga el panel privado de Dirección General sin alterar la sesión ni las credenciales.
+(function(){
+  const loadOwnerPanel = () => {
+    if (document.querySelector('script[data-mvo-owner-panel]')) return;
+    const script = document.createElement('script');
+    script.src = './owner-panel.js?v=1';
+    script.defer = true;
+    script.dataset.mvoOwnerPanel = 'true';
+    document.head.appendChild(script);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadOwnerPanel, { once: true });
+  else loadOwnerPanel();
+})();
+
