@@ -276,5 +276,5 @@ $("signOut").onclick=async()=>{await client.auth.signOut();user=null;await enter
 try{await startClient();await enter();}catch(e){setStatus("● ERROR DE CONEXIÓN");msg("No se pudo iniciar Trading: "+e.message,"danger");}
 </script>
 <script type="module" src="./markets.js"></script>
-<script src="./strategy-brain.js" defer></script>
+<script type="module" src="./strategy-brain.js"></script>
 </body></html>
