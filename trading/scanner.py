@@ -7,7 +7,9 @@ BASE="https://data-api.binance.vision"
 FRAMES=("4h","1h","15m","5m","1m")
 LIMIT=180
 MAX_SYMBOLS=40
-EXCLUDED=("UPUSDT","DOWNUSDT","BULLUSDT","BEARUSDT")
+EXCLUDED_BASES={"USDC","USDT","FDUSD","TUSD","USDP","DAI","USDE","PYUSD","BUSD","EUR","AEUR","USTC","USDD","FRAX","USD1"}
+EXCLUDED_SUFFIXES=("UP","DOWN","BULL","BEAR")
+TF_MS={"1m":60_000,"5m":300_000,"15m":900_000,"1h":3_600_000,"4h":14_400_000}
 UA={"User-Agent":"MyVirtualOffice-TradingScanner/1.0"}
 
 def get(path, params=None):
@@ -28,6 +30,9 @@ def overlap(a,b):
 def detect(symbol, tf, data):
     if len(data)<70: return []
     last=data[-1]; prev=data[-2]; prior=data[-61:-2]
+    # Do not publish a setup from a candle that is no longer the latest closed candle.
+    now=int(time.time()*1000)
+    if now-last["close_time"] > TF_MS[tf] + 120_000: return []
     hi=max(x["h"] for x in prior); lo=min(x["l"] for x in prior)
     found=[]
     # Bullish and bearish OBs: last opposite candle before a close-through displacement.
@@ -96,16 +101,21 @@ def detect(symbol, tf, data):
     return found
 
 def make(symbol,tf,side,pattern,last,zone,stop,target,kind):
-    return {"id":symbol+"-"+tf+"-"+side+"-"+str(last["t"])+"-"+pattern[:2],
+    closed=last["close_time"]
+    return {"id":symbol+"-"+tf+"-"+side+"-"+str(closed)+"-"+pattern[:2],
             "symbol":symbol,"timeframe":tf,"side":side,"pattern":pattern,"status":"ACTIVATED",
-            "activated_at":datetime.fromtimestamp(last["t"]/1000,timezone.utc).isoformat(),
+            "activated_at":datetime.fromtimestamp(closed/1000,timezone.utc).isoformat(),
             "price":last["c"],"entry_zone":[round(zone[0],10),round(zone[1],10)],
             "invalidation":round(stop,10),"target_2r":round(target,10),
-            "rr":2.0,"source":"Binance Spot","candle_close":last["t"]}
+            "rr":2.0,"source":"Binance Spot","candle_close":closed}
 
 def main():
     tickers=get("/api/v3/ticker/24hr")
-    symbols=sorted([x for x in tickers if x["symbol"].endswith("USDT") and not any(x["symbol"].endswith(y) for y in EXCLUDED) and float(x.get("quoteVolume",0))>2_000_000],
+    symbols=sorted([x for x in tickers
+                    if x["symbol"].endswith("USDT")
+                    and x["symbol"][:-4] not in EXCLUDED_BASES
+                    and not any(x["symbol"][:-4].endswith(y) for y in EXCLUDED_SUFFIXES)
+                    and float(x.get("quoteVolume",0))>2_000_000],
                    key=lambda x:float(x.get("quoteVolume",0)),reverse=True)[:MAX_SYMBOLS]
     results=[]; errors=[]
     for item in symbols:
@@ -118,12 +128,12 @@ def main():
             time.sleep(.035)
     results.sort(key=lambda x:x["activated_at"],reverse=True)
     payload={"updated_at":datetime.now(timezone.utc).isoformat(),"source":"Binance Spot public API",
-             "universe":"Top 40 USDT spot pairs by 24h quote volume (minimum 2M USDT)",
+             "universe":"Top 40 non-stablecoin USDT spot pairs by 24h quote volume (minimum 2M USDT)",
              "timeframes":list(FRAMES),"symbols_scanned":len(symbols),"frames_scanned":len(symbols)*len(FRAMES),
              "opportunities":results,"errors":errors[:30],
              "limitations":["Each timeframe is analyzed independently; no higher-timeframe confirmation gate.",
              "Both long and short setups are evaluated with equal priority; sorted by activation time.",
-             "Heuristic OB/OTE detection; requires human verification. No orders are sent.",
+             "Heuristic OB/OTE detection; requires human verification. Signals use the latest closed candle only. No orders are sent.",
              "GitHub Actions schedule is nominally every 5 minutes and is not guaranteed real-time."]}
     os.makedirs("trading/data",exist_ok=True)
     with open("trading/data/opportunities.json","w",encoding="utf-8") as f: json.dump(payload,f,ensure_ascii=False,separators=(",",":"))
