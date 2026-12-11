@@ -76,6 +76,72 @@
   riskInputs.forEach(el=>el?.addEventListener("input",calculateRisk));
   calculateRisk();
 
+  const backtestPanel = document.createElement("section");
+  backtestPanel.className = "panel";
+  backtestPanel.style.marginTop = "12px";
+  backtestPanel.innerHTML = '<div class="sectionhead"><div><h3>Backtesting histórico · Sweep + MSS + OTE</h3><p class="muted small">Prueba mecánica de una versión simplificada de tu método sobre velas cerradas.</p></div><span class="tag">SIMULACIÓN</span></div><div class="form-grid"><label>Par<input id="btSymbol" value="BTCUSDT" maxlength="24"></label><label>Temporalidad<select id="btInterval"><option value="15m">15 minutos</option><option value="5m">5 minutos</option><option value="1h">1 hora</option><option value="4h">4 horas</option></select></label><label>Capital inicial<input id="btCapital" type="number" min="1" step="any" value="1000"></label><label>Riesgo por operación (%)<input id="btRisk" type="number" min="0.01" max="10" step="0.01" value="1"></label><label>Comisión por lado (%)<input id="btFee" type="number" min="0" max="2" step="0.001" value="0.05"></label></div><button id="runBacktest" class="btn" style="margin-top:8px">Ejecutar backtest</button><div id="btStatus" class="small muted" style="margin-top:8px">Hasta 1.000 velas históricas de Binance Spot. No se envían órdenes.</div><div id="btSummary" class="grid" style="margin-top:10px"></div><div id="btTrades" class="market-scroll" style="margin-top:10px"></div><p class="small muted">Reglas fijas: barrido del máximo/mínimo de las 20 velas anteriores, MSS contra el swing de las 5 previas, retroceso a OTE 0,60–0,70, stop en el extremo del barrido y objetivo 2R. Una operación cada vez. Si stop y objetivo se tocan en la misma vela, se cuenta primero el stop. No incluye deslizamiento, funding ni diferencias de ejecución; el resultado no predice rentabilidad futura.</p>';
+  riskPanel.insertAdjacentElement("afterend", backtestPanel);
+  const runBacktest = async () => {
+    const button=$("runBacktest"),status=$("btStatus"),summary=$("btSummary"),table=$("btTrades");
+    const symbol=String($("btSymbol").value||"").trim().toUpperCase().replace(/[^A-Z0-9]/g,"");
+    const interval=$("btInterval").value,capital=Number($("btCapital").value),riskPct=Number($("btRisk").value),feePct=Number($("btFee").value);
+    if(!/^[A-Z0-9]{5,24}$/.test(symbol)||!(capital>0&&riskPct>0&&riskPct<=10&&feePct>=0&&feePct<=2)){status.textContent="Revisa el par, capital, riesgo (0,01–10 %) y comisión (0–2 %).";return;}
+    button.disabled=true;button.textContent="Probando histórico…";summary.innerHTML="";table.innerHTML="";
+    status.textContent="Descargando hasta 1.000 velas cerradas de "+symbol+" ("+interval+")…";
+    try{
+      const url="https://data-api.binance.vision/api/v3/klines?symbol="+encodeURIComponent(symbol)+"&interval="+encodeURIComponent(interval)+"&limit=1000";
+      const response=await fetch(url),payload=await response.json();
+      if(!response.ok||!Array.isArray(payload))throw new Error(payload.msg||"Histórico no disponible");
+      const bars=payload.map(k=>({time:k[0],closeTime:k[6],open:+k[1],high:+k[2],low:+k[3],close:+k[4]})).filter(x=>x.closeTime<Date.now());
+      if(bars.length<80)throw new Error("Se necesitan al menos 80 velas cerradas.");
+      const trades=[];let i=20,equity=capital,peak=capital,maxDD=0;
+      while(i<bars.length-20){
+        const b=bars[i],prior=bars.slice(i-20,i),priorHigh=Math.max(...prior.map(x=>x.high)),priorLow=Math.min(...prior.map(x=>x.low));
+        let side=null,stop=null,confirm=-1,impulseHigh=0,impulseLow=0;
+        if(b.low<priorLow&&b.close>priorLow){
+          const swingHigh=Math.max(...bars.slice(Math.max(0,i-5),i).map(x=>x.high));
+          for(let j=i+1;j<Math.min(bars.length-12,i+9);j++)if(bars[j].close>swingHigh){side="long";confirm=j;break;}
+          if(side){stop=b.low;impulseLow=b.low;impulseHigh=Math.max(...bars.slice(i,confirm+1).map(x=>x.high));}
+        }
+        if(!side&&b.high>priorHigh&&b.close<priorHigh){
+          const swingLow=Math.min(...bars.slice(Math.max(0,i-5),i).map(x=>x.low));
+          for(let j=i+1;j<Math.min(bars.length-12,i+9);j++)if(bars[j].close<swingLow){side="short";confirm=j;break;}
+          if(side){stop=b.high;impulseHigh=b.high;impulseLow=Math.min(...bars.slice(i,confirm+1).map(x=>x.low));}
+        }
+        if(!side||!(impulseHigh>impulseLow)){i++;continue;}
+        const range=impulseHigh-impulseLow;
+        const zLow=side==="long"?impulseHigh-range*.70:impulseLow+range*.60;
+        const zHigh=side==="long"?impulseHigh-range*.60:impulseLow+range*.70;
+        const entry=(zLow+zHigh)/2,dist=side==="long"?entry-stop:stop-entry;
+        if(!(dist>0)){i=confirm+1;continue;}
+        let fill=-1;
+        for(let k=confirm+1;k<Math.min(bars.length,confirm+11);k++)if(bars[k].low<=zHigh&&bars[k].high>=zLow){fill=k;break;}
+        if(fill<0){i=confirm+1;continue;}
+        const target=side==="long"?entry+2*dist:entry-2*dist;
+        let exit=bars.length-1,rawR=0,outcome="Sin resolver";
+        for(let k=fill;k<bars.length;k++){
+          const hitStop=side==="long"?bars[k].low<=stop:bars[k].high>=stop;
+          const hitTarget=side==="long"?bars[k].high>=target:bars[k].low<=target;
+          if(hitStop){exit=k;rawR=-1;outcome="Stop";break;}
+          if(hitTarget){exit=k;rawR=2;outcome="Objetivo 2R";break;}
+        }
+        const feeR=(feePct/100)*(entry+(rawR===2?target:rawR===-1?stop:bars[exit].close))/dist;
+        const netR=rawR-feeR,riskCash=equity*riskPct/100,pnl=riskCash*netR;
+        equity+=pnl;peak=Math.max(peak,equity);maxDD=Math.max(maxDD,peak>0?(peak-equity)/peak*100:0);
+        trades.push({side,entry,stop,target,fillTime:bars[fill].time,exitTime:bars[exit].time,outcome,rawR,netR,pnl,equity});
+        i=exit+1;
+      }
+      const wins=trades.filter(t=>t.netR>0),losses=trades.filter(t=>t.netR<=0),grossWin=wins.reduce((a,t)=>a+t.netR,0),grossLoss=Math.abs(losses.reduce((a,t)=>a+t.netR,0));
+      const expectancy=trades.length?trades.reduce((a,t)=>a+t.netR,0)/trades.length:0,winRate=trades.length?wins.length/trades.length*100:0,pf=grossLoss?grossWin/grossLoss:(grossWin?Infinity:0);
+      const fmt=n=>Number(n).toLocaleString("es-ES",{maximumFractionDigits:2});
+      summary.innerHTML=[["Operaciones",trades.length],["Acierto",fmt(winRate)+"%"],["Expectativa neta",fmt(expectancy)+" R"],["Profit factor",Number.isFinite(pf)?fmt(pf):"∞"],["Capital final",fmt(equity)],["Rentabilidad",fmt((equity/capital-1)*100)+"%"],["Drawdown máx.",fmt(maxDD)+"%"]].map(([a,b])=>'<div class="card"><strong>'+safe(b)+'</strong><small>'+safe(a)+'</small></div>').join("");
+      table.innerHTML=trades.length?'<table class="market-table"><thead><tr><th>Entrada</th><th>Lado</th><th>Precio</th><th>Salida</th><th>Resultado</th><th>Neto R</th></tr></thead><tbody>'+trades.slice().reverse().map(t=>'<tr><td>'+safe(new Date(t.fillTime).toLocaleString())+'</td><td>'+t.side.toUpperCase()+'</td><td>'+safe(t.entry)+'</td><td>'+safe(new Date(t.exitTime).toLocaleString())+'</td><td>'+t.outcome+'</td><td>'+fmt(t.netR)+'</td></tr>').join("")+'</tbody></table>':'<div class="empty">No se encontraron operaciones con estas reglas en el histórico descargado.</div>';
+      status.textContent="Prueba terminada · "+bars.length+" velas cerradas · "+symbol+" "+interval+" · desde "+new Date(bars[0].time).toLocaleString()+" hasta "+new Date(bars.at(-1).time).toLocaleString()+".";
+    }catch(error){status.textContent="Backtest incompleto: "+error.message;summary.innerHTML="";table.innerHTML='<div class="empty">No hay resultados verificables para esta consulta.</div>';}
+    finally{button.disabled=false;button.textContent="Ejecutar backtest";}
+  };
+  $("runBacktest").addEventListener("click",runBacktest);
+
   const pivotAt = (bars, index, field, span=2) => {
     const value = Number(bars[index]?.[field]);
     if (!Number.isFinite(value)) return false;
