@@ -102,10 +102,15 @@ def detect(symbol, tf, data):
 
 def make(symbol,tf,side,pattern,last,zone,stop,target,kind):
     closed=last["close_time"]
+    entry=(zone[0]+zone[1])/2
+    risk=(entry-stop) if side=="LONG" else (stop-entry)
+    if risk<=0: return {"id":None}
+    target=entry+(risk*2 if side=="LONG" else -risk*2)
     return {"id":symbol+"-"+tf+"-"+side+"-"+str(closed)+"-"+pattern[:2],
             "symbol":symbol,"timeframe":tf,"side":side,"pattern":pattern,"status":"ACTIVATED",
             "activated_at":datetime.fromtimestamp(closed/1000,timezone.utc).isoformat(),
-            "price":last["c"],"entry_zone":[round(zone[0],10),round(zone[1],10)],
+            "price":last["c"],"entry_reference":round(entry,10),
+            "entry_zone":[round(zone[0],10),round(zone[1],10)],
             "invalidation":round(stop,10),"target_2r":round(target,10),
             "rr":2.0,"source":"Binance Spot","candle_close":closed}
 
@@ -127,7 +132,7 @@ def main():
                 # Re-evaluate the recent closed candles so short-lived activations are not skipped.
                 lookback=max(1,min(6,(300_000//TF_MS[tf])+1))
                 for end in range(max(70,len(candles)-lookback+1),len(candles)+1):
-                    results.extend(detect(symbol,tf,candles[:end]))
+                    results.extend(x for x in detect(symbol,tf,candles[:end]) if x.get("id"))
             except Exception as exc:
                 errors.append({"symbol":symbol,"timeframe":tf,"error":str(exc)[:180]})
             time.sleep(.035)
