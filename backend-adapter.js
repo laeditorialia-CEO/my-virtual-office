@@ -347,7 +347,7 @@
     script.dataset.mvoOwnerPanel = 'true';
     script.onload = () => {
       const metricool = document.createElement("script");
-      metricool.src = "./metricool-panel.js?v=1";
+      metricool.src = "./metricool-panel.js?v=2";
       metricool.defer = true;
       metricool.dataset.mvoMetricoolPanel = "true";
       document.head.appendChild(metricool);
