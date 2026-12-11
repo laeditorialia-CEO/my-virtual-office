@@ -230,5 +230,5 @@ def main():
              "GitHub Actions schedule is nominally every 5 minutes and is not guaranteed real-time."]}
     os.makedirs("trading/data",exist_ok=True)
     with open("trading/data/opportunities.json","w",encoding="utf-8") as f: json.dump(payload,f,ensure_ascii=False,separators=(",",":"))
-    print("Scanned",binance_count,"Binance spot +",len(phemex_symbols),"Phemex perpetual symbols /",total_symbols*len(FRAMES),"timeframes; activated:",len(results),"errors:",len(errors))
+    print("Scanned",binance_count,"Binance spot +",len(phemex_symbols),"Phemex perpetual symbols /",binance_count*len(BINANCE_FRAMES)+len(phemex_symbols)*len(FRAMES),"symbol-timeframe combinations; activated:",len(results),"errors:",len(errors))
 if __name__=="__main__": main()
