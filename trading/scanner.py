@@ -208,13 +208,14 @@ def make(symbol,tf,side,pattern,last,zone,stop,target,kind):
     entry=(zone[0]+zone[1])/2
     risk=(entry-stop) if side=="LONG" else (stop-entry)
     if risk<=0: return {"id":None}
-    target=entry+(risk*2 if side=="LONG" else -risk*2)
+    targets={str(r)+"R":round(entry+(risk*r if side=="LONG" else -risk*r),10) for r in (2,3,4,5,10)}
+    target=targets["2R"]
     return {"id":symbol+"-"+tf+"-"+side+"-"+str(closed)+"-"+pattern[:2],
             "symbol":symbol,"timeframe":tf,"side":side,"pattern":pattern,"status":"ACTIVATED",
             "activated_at":datetime.fromtimestamp(closed/1000,timezone.utc).isoformat(),
             "price":last["c"],"entry_reference":round(entry,10),
             "entry_zone":[round(zone[0],10),round(zone[1],10)],
-            "invalidation":round(stop,10),"target_2r":round(target,10),
+            "invalidation":round(stop,10),"target_2r":round(target,10),"targets_r":targets,
             "rr":2.0,"source":"Binance Spot","candle_close":closed}
 
 def main():
