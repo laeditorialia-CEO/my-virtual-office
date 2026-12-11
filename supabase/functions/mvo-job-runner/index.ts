@@ -24,7 +24,7 @@ async function executeAgentJob(job: Record<string, any>) {
     .select("id,owner_id,department_id,name,role,provider_key,status,configuration")
     .eq("id", job.agent_id).eq("owner_id", job.owner_id).single();
   if (agentError || !agent) throw new Error("Agent not found or not owned by this account");
-  if (!["ready", "working"].includes(String(agent.status))) throw new Error("Agent is paused or not ready to execute assigned work");
+  if (!["ready", "queued", "working"].includes(String(agent.status))) throw new Error("Agent is paused or not ready to execute assigned work");
   const provider = String(agent.provider_key || "");
   if (agent.department_id !== task.department_id || !["openai", "gemini"].includes(provider)) {
     throw new Error("Agent provider or department configuration is invalid");
@@ -285,6 +285,10 @@ Deno.serve(async (req: Request) => {
   const job = Array.isArray(claimed) ? claimed[0] : claimed;
   if (!job) return Response.json({ ok: true, status: "idle" });
 
+  if (job.job_type === "agent.execute") {
+    await admin.from("agents").update({ status: "working" }).eq("id", job.agent_id).eq("owner_id", job.owner_id);
+  }
+
   let succeeded = false;
   let terminalAgentFailure = false;
   let result: Record<string, unknown> = {};
@@ -315,6 +319,10 @@ Deno.serve(async (req: Request) => {
   });
   if (finishError || finished !== true) {
     return Response.json({ ok: false, status: "finish_failed", jobId: job.id }, { status: 500 });
+  }
+  if (job.job_type === "agent.execute" && !succeeded && !terminalAgentFailure) {
+    // Waiting for an automatic retry is queued, not working or stopped.
+    await admin.from("agents").update({ status: "queued" }).eq("id", job.agent_id).eq("owner_id", job.owner_id);
   }
   if (terminalAgentFailure && job.job_type === "agent.execute") {
     // A failed task is blocked and alerted, but the employee remains enabled.
