@@ -56,15 +56,17 @@
         MVOBackend.list("tasks", 100),
         MVOBackend.list("activity_logs", 100)
       ]);
-      const reports = deliverables.filter(x => ["draft","in_review"].includes(x.status));
+      const reports = deliverables.filter(x => ["draft","in_review"].includes(x.status)).map(x => ({title:x.title, detail:x.metadata?.content || x.metadata?.summary || "Entregable pendiente de revisión.", meta:"Entregable · "+x.status+" · "+when(x.created_at)}));
+      const reviewTasks = tasks.filter(x => x.status === "review").map(x => ({title:x.title, detail:x.description || "El empleado ha enviado esta tarea a revisión.", meta:"Tarea · En revisión · "+when(x.updated_at || x.created_at)}));
+      const reviewItems = [...reports, ...reviewTasks];
       const pending = approvals.filter(x => x.status === "pending");
       const failedJobs = jobs.filter(x => x.status === "failed");
       const blockedTasks = tasks.filter(x => x.status === "blocked");
       const failures = [...failedJobs.map(x => ({title:"Trabajo automático fallido",detail:x.last_error || "El ejecutor registró un fallo sin mensaje.",meta:"Intentos: "+x.attempts+"/"+x.max_attempts+" · "+when(x.updated_at)})), ...blockedTasks.map(x => ({title:"Tarea bloqueada: "+x.title,detail:x.description || "Necesita diagnóstico.",meta:"Departamento: "+x.department_id+" · "+when(x.updated_at)}))];
-      document.getElementById("ownerPendingCount").textContent = reports.length;
+      document.getElementById("ownerPendingCount").textContent = reviewItems.length;
       document.getElementById("ownerApprovalCount").textContent = pending.length;
       document.getElementById("ownerErrorCount").textContent = failures.length;
-      document.getElementById("ownerReports").innerHTML = reports.length ? reports.map(x => item(x.title, x.metadata?.content || x.metadata?.summary || "Entregable pendiente de revisión.", "Estado: "+x.status+" · "+when(x.created_at))).join("") : '<p class="muted">No hay informes ni entregables pendientes de revisión.</p>';
+      document.getElementById("ownerReports").innerHTML = reviewItems.length ? reviewItems.map(x => item(x.title, x.detail, x.meta)).join("") : '<p class="muted">No hay informes, entregables ni tareas pendientes de revisión.</p>';
       document.getElementById("ownerApprovals").innerHTML = pending.length ? pending.map(x => item(x.title, x.description, "Tipo: "+x.category+" · "+when(x.created_at))).join("") : '<p class="muted">No hay decisiones pendientes.</p>';
       document.getElementById("ownerFailures").innerHTML = failures.length ? failures.map(x => item(x.title,x.detail,x.meta)).join("") : '<p class="muted">No hay fallos ni tareas bloqueadas registrados.</p>';
       document.getElementById("ownerActivity").innerHTML = activity.length ? activity.slice(0,15).map(x => item(x.action, x.details ? JSON.stringify(x.details) : x.entity_type || "Actividad registrada", when(x.created_at))).join("") : '<p class="muted">Todavía no hay actividad registrada.</p>';
