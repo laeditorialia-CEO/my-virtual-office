@@ -54,6 +54,76 @@
     event.preventDefault();
     loadCandles($("candleSymbol").value, $("candleInterval").value);
   });
+  async function loadGlobalCatalogue() {
+    const status = $("globalMarketStatus"), list = $("globalSymbols");
+    try {
+      const response = await fetch("https://biquote.io/api/active");
+      const data = await response.json();
+      if (!response.ok || !Array.isArray(data)) throw new Error("Catálogo no disponible");
+      list.innerHTML = data.map(x => '<option value="' + safe(x.name) + '">' + safe(x.description || x.type || "") + '</option>').join("");
+      status.textContent = data.length + " instrumentos con actividad reciente · catálogo del proveedor actualizado " + new Date().toLocaleTimeString() + ".";
+    } catch (error) {
+      status.textContent = "No se pudo cargar el catálogo automático. Puedes introducir un símbolo documentado manualmente.";
+    }
+  }
+  async function loadGlobalCandles(symbol, interval) {
+    const status = $("globalMarketStatus"), summary = $("globalMarketSummary"), table = $("globalMarketTable");
+    const code = String(symbol || "").trim().toUpperCase();
+    if (!/^[A-Z0-9._-]{2,40}$/.test(code)) {
+      status.textContent = "Símbolo no válido.";
+      return;
+    }
+    status.textContent = "Consultando cotización y velas en BiQuote…";
+    summary.innerHTML = "";
+    table.innerHTML = '<div class="empty">Cargando datos…</div>';
+    try {
+      const base = "https://biquote.io/api/" + encodeURIComponent(code);
+      const [quoteResponse, candleResponse] = await Promise.all([
+        fetch(base + "?allowStale=false"),
+        fetch(base + "/ohlc?interval=" + encodeURIComponent(interval) + "&limit=300")
+      ]);
+      const quote = await quoteResponse.json();
+      const candleData = await candleResponse.json();
+      if (!quoteResponse.ok) throw new Error(quote.detail || quote.title || ("Cotización HTTP " + quoteResponse.status));
+      if (!candleResponse.ok) throw new Error(candleData.detail || candleData.title || ("Velas HTTP " + candleResponse.status));
+      const bars = Array.isArray(candleData.bars) ? candleData.bars.filter(x => !x.isOpen) : [];
+      if (bars.length < 20) throw new Error("Histórico insuficiente o sin velas cerradas para este instrumento.");
+      const ema = period => {
+        const alpha = 2 / (period + 1);
+        let value = Number(bars[0].close);
+        for (let i=1;i<bars.length;i++) value = Number(bars[i].close) * alpha + value * (1-alpha);
+        return value;
+      };
+      const last = bars[bars.length-1], e20=ema(20), e50=ema(50), e200=bars.length>=200?ema(200):null;
+      const price = Number(quote.mid ?? quote.last ?? quote.bid ?? last.close);
+      const stale = quote.stale === true || quote.marketState === "closed";
+      const bias = Number(last.close)>e20 && Number(last.close)>e50 && (e200===null || Number(last.close)>e200) ? "Sesgo alcista respecto a EMA" :
+        Number(last.close)<e20 && Number(last.close)<e50 && (e200===null || Number(last.close)<e200) ? "Sesgo bajista respecto a EMA" : "Estructura mixta / rango";
+      const fmt = n => Number(n).toLocaleString("en-US",{maximumFractionDigits:8});
+      const cards = [
+        ["Precio medio",fmt(price)],["Bid / Ask",fmt(quote.bid)+" / "+fmt(quote.ask)],
+        ["Cambio diario",Number.isFinite(Number(quote.dayDiffPercent))?fmt(quote.dayDiffPercent)+"%":"—"],
+        ["Estado",stale?"Mercado cerrado / dato antiguo":(quote.marketState || "Cotizando")],
+        ["EMA 20 / 50",fmt(e20)+" / "+fmt(e50)],["EMA 200",e200===null?"Histórico insuficiente":fmt(e200)],
+        ["Lectura",bias]
+      ];
+      summary.innerHTML = cards.map(([a,b])=>'<div class="card"><strong>'+safe(b)+'</strong><small>'+safe(a)+'</small></div>').join("");
+      const recent = bars.slice(-20).reverse();
+      table.innerHTML = '<table class="market-table"><thead><tr><th>Fecha UTC</th><th>Apertura</th><th>Máximo</th><th>Mínimo</th><th>Cierre</th><th>Volumen</th></tr></thead><tbody>'+
+        recent.map(c=>'<tr><td>'+safe(new Date(c.openTime).toLocaleString())+'</td><td>'+fmt(c.open)+'</td><td>'+fmt(c.high)+'</td><td>'+fmt(c.low)+'</td><td>'+fmt(c.close)+'</td><td>'+fmt(c.volume ?? c.tickVolume ?? 0)+'</td></tr>').join("")+'</tbody></table>';
+      const age = quote.quoteAgeSeconds == null ? "" : " · antigüedad " + quote.quoteAgeSeconds + " s";
+      status.textContent = code+" · "+interval+" · "+bars.length+" velas cerradas · fuente BiQuote / "+(quote.source || candleData.source || "MT5") + age + " · "+new Date().toLocaleString()+".";
+    } catch (error) {
+      status.textContent = "No se pudieron cargar datos: " + error.message;
+      summary.innerHTML = "";
+      table.innerHTML = '<div class="empty">No hay datos verificables para ese símbolo y temporalidad. Comprueba el catálogo y vuelve a intentarlo.</div>';
+    }
+  }
+  $("globalMarketForm")?.addEventListener("submit", event => {
+    event.preventDefault();
+    loadGlobalCandles($("globalSymbol").value, $("globalInterval").value);
+  });
+  loadGlobalCatalogue();
   function render() {
     const q = ($("cryptoSearch")?.value || "").trim().toLowerCase();
     const matches = tickers.filter(x => !q || (x.name + " " + x.symbol).toLowerCase().includes(q));
