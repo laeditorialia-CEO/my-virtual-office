@@ -113,11 +113,19 @@ button,input,select,textarea{font:inherit}button,a{cursor:pointer}a{color:var(--
    <div class="market-scroll"><div id="candleTable" class="empty">Todavía no se han cargado velas.</div></div>
    <p class="small muted">Las EMA y la lectura de tendencia son cálculos técnicos descriptivos, no señales de compra/venta ni probabilidades de éxito. Comprueba liquidez, spread, noticias y contexto antes de tomar decisiones.</p>
   </div>
+  <div class="panel" style="margin-top:12px" id="globalMarketPanel">
+   <div class="sectionhead"><div><h3>Acciones, divisas, índices y materias primas</h3><p class="muted small">Feed público BiQuote · catálogo dinámico de instrumentos activos y velas OHLC.</p></div><span class="pill warn">Datos indicativos · CFDs</span></div>
+   <form id="globalMarketForm" class="market-toolbar"><input id="globalSymbol" class="field" list="globalSymbols" value="EURUSD" maxlength="40" placeholder="Símbolo, por ejemplo EURUSD o XAUUSD" required><datalist id="globalSymbols"></datalist><select id="globalInterval" class="field"><option value="1m">1 minuto</option><option value="5m">5 minutos</option><option value="15m">15 minutos</option><option value="30m">30 minutos</option><option value="1h" selected>1 hora</option><option value="4h">4 horas</option><option value="1d">1 día</option></select><button class="btn" type="submit">Consultar mercado</button></form>
+   <div id="globalMarketStatus" class="small muted">Cargando catálogo de instrumentos disponibles…</div>
+   <div id="globalMarketSummary" class="market-metric"></div>
+   <div class="market-scroll"><div id="globalMarketTable" class="empty">Selecciona un instrumento para consultar sus velas.</div></div>
+   <p class="small muted">La fuente indica que son cotizaciones orientativas procedentes de feeds MT5, no precios oficiales de una bolsa. En acciones e índices pueden ser CFDs; comprueba símbolo, proveedor, estado del mercado y antigüedad de la cotización. Este feed no sustituye a Binance Spot ni amplía sus pares.</p>
+  </div>
   <div class="layout" style="margin-top:12px">
    <div class="panel"><h3>Otros mercados</h3><div class="grid">
-    <div class="card"><strong>Acciones globales</strong><small>Estados Unidos, Europa, Asia, empresas e índices. Conexión de cotizaciones pendiente.</small></div>
-    <div class="card"><strong>Materias primas y commodities</strong><small>Energía, metales preciosos e industriales, agricultura y ganadería. Conexión de cotizaciones pendiente.</small></div>
-    <div class="card"><strong>Índices y divisas</strong><small>Mercados internacionales, tipos y referencias macroeconómicas.</small></div>
+    <div class="card"><strong>Acciones globales</strong><small>Cotizaciones indicativas y velas disponibles para los instrumentos que publique BiQuote.</small></div>
+    <div class="card"><strong>Materias primas y commodities</strong><small>Metales y energía según el catálogo activo; cobertura variable.</small></div>
+    <div class="card"><strong>Índices y divisas</strong><small>Forex e índices CFD cuando estén activos en el proveedor.</small></div>
    </div></div>
    <div class="panel"><h3>Lista de seguimiento</h3><form id="watchForm"><input class="field" name="symbol" required placeholder="Símbolo o contrato"><div class="row"><select class="field" name="asset_class"><option value="crypto">Cripto</option><option value="equity">Acción</option><option value="commodity">Commodity</option><option value="index">Índice</option><option value="forex">Forex</option><option value="other">Otro</option></select><input class="field" name="venue" placeholder="Mercado / plataforma"></div><button class="btn" type="submit">Añadir a seguimiento</button></form><div id="watchList" class="list"></div></div>
   </div>
