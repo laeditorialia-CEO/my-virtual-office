@@ -78,7 +78,6 @@
       message.textContent = (e.message || String(e)) + " No se ha publicado ni programado nada.";
     } finally {
       verify.disabled = false;
-      await refresh();
     }
   });
 
