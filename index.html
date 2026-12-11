@@ -342,7 +342,7 @@ async function refreshRedesApprovals(){
   }).join("")||'<p class="muted">No hay revisiones pendientes. Cuando un agente envíe una publicación para tu autorización, aparecerá aquí automáticamente al actualizar.</p>';
   target.querySelectorAll("[data-redes-decision]").forEach(button=>button.onclick=async()=>{
    const decision=button.dataset.redesDecision;
-   if(!confirm(decision==="approved"?"¿Aceptas esta publicación concreta? La aprobación no autoriza otros contenidos.":"¿Rechazas esta publicación?"))return;
+   // El clic explícito en Aceptar/Rechazar es la confirmación del titular; evitar confirm() nativo, que puede quedar bloqueado en Android/PWA.
    const card=button.closest(".redes-approval-card");button.disabled=true;
    try{
     await MVOBackend.decideApproval(button.dataset.approvalId,decision,"Decisión tomada por el titular desde Redes en My Virtual Office.");
@@ -520,7 +520,7 @@ renderDepts();allAgents();renderTasks();stats();renderOffice3D();
 // Register the app-shell service worker on HTTPS hosting (including GitHub Pages).
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=mvo48', { scope: './' })
+    navigator.serviceWorker.register('./sw.js?v=mvo49', { scope: './' })
       .catch(error => console.warn('My Virtual Office: service worker unavailable', error));
   }, { once: true });
 }
