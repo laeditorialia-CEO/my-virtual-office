@@ -38,6 +38,6 @@ test("agent workflow has owner-scoped Vault access and review-only output", () =
   assert.match(worker, /status: "draft"/);
   assert.match(worker, /status: "review"/);
   assert.match(html, /Guardar clave de forma segura/);
-  assert.match(html, /Enviar a /);
+  assert.doesNotMatch(html, /Enviar a /);\n  assert.match(html, /enqueueAgentTask\(task\.remote_id,agent\.id\)/);
   assert.match(html, /id="deliverables"/);
 });
