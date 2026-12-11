@@ -48,7 +48,8 @@ button,input,select,textarea{font:inherit}button,a{cursor:pointer}a{color:var(--
   <label class="small muted" for="email">Correo electrónico</label><input id="email" class="field" type="email" autocomplete="username" placeholder="Tu correo">
   <label class="small muted" for="password">Contraseña</label><input id="password" class="field" type="password" autocomplete="current-password" placeholder="Mínimo 8 caracteres">
   <div class="row"><button id="signIn" class="btn">Entrar</button><button id="signUp" class="btn secondary">Crear cuenta Trading</button></div>
-  <div id="authMessage" class="notice">La cuenta de Editorial no se copia ni se comparte con esta oficina.</div>
+  <button id="resendConfirmation" class="btn secondary" type="button" style="margin-top:8px;width:100%">Reenviar correo de confirmación</button>
+  <div id="authMessage" class="notice">Si caducó el enlace del correo, introduce tu email y pulsa «Reenviar correo de confirmación». No necesitas crear otra cuenta.</div>
  </div>
 </section>
 <section id="appView" class="hidden">
@@ -221,6 +222,7 @@ async function ensureInitialTeam(){
  if(missing.length){const {error}=await client.from("trading_agents").insert(missing);if(error)throw error;}
 }
 async function enter(){const {data,error}=await client.auth.getSession();if(error)throw error;if(!data.session){$("authView").classList.remove("hidden");$("appView").classList.add("hidden");setStatus("● TRADING · SIN SESIÓN");return;}user=data.session.user; $("authView").classList.add("hidden");$("appView").classList.remove("hidden");setStatus("● TRADING · SESIÓN PROPIA ACTIVA",true);await ensureInitialTeam();await loadData();}
+$("resendConfirmation").onclick=async()=>{try{await startClient();const email=$("email").value.trim();if(!email)throw new Error("Escribe primero el correo con el que registraste Trading.");const {error}=await client.auth.resend({type:"signup",email,options:{emailRedirectTo:location.href.split("?")[0]}});if(error)throw error;msg("Solicitud enviada. Revisa tu bandeja de entrada y spam; utiliza el enlace más reciente para confirmar la cuenta.", "success");}catch(e){msg("No se pudo reenviar la confirmación: "+e.message,"danger");}};
 $("signIn").onclick=async()=>{try{await startClient();const {data,error}=await client.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)throw error;user=data.user;await enter();}catch(e){msg(e.message,"danger");}};
 $("signUp").onclick=async()=>{try{await startClient();const email=$("email").value.trim(),password=$("password").value;if(!email||password.length<8)throw new Error("Introduce tu correo y una contraseña de al menos 8 caracteres.");const {data,error}=await client.auth.signUp({email,password,options:{emailRedirectTo:location.href.split("?")[0]}});if(error)throw error;if(!data.session){msg("Cuenta creada. Confirma el correo y después vuelve aquí para iniciar sesión.","success");return;}user=data.user;await enter();}catch(e){msg(e.message,"danger");}};
 $("signOut").onclick=async()=>{await client.auth.signOut();user=null;await enter();};
