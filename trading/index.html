@@ -117,7 +117,7 @@ button,input,select,textarea{font:inherit}button,a{cursor:pointer}a{color:var(--
   </div>
   <div class="panel" style="margin-top:12px" id="globalMarketPanel">
    <div class="sectionhead"><div><h3>Acciones, divisas, índices y materias primas</h3><p class="muted small">Integración de acciones, divisas, índices y materias primas todavía pendiente.</p></div><span class="pill warn">Datos indicativos · CFDs</span></div>
-   <form id="globalMarketForm" class="market-toolbar"><input id="globalSymbol" class="field" list="globalSymbols" value="EURUSD" maxlength="40" placeholder="Símbolo, por ejemplo EURUSD o XAUUSD" required><datalist id="globalSymbols"></datalist><select id="globalInterval" class="field"><option value="1m">1 minuto</option><option value="5m">5 minutos</option><option value="15m">15 minutos</option><option value="30m">30 minutos</option><option value="1h" selected>1 hora</option><option value="4h">4 horas</option><option value="1d">1 día</option></select><button class="btn" type="submit">Consultar mercado</button></form>
+   <div class="notice warn">Conector aún no habilitado. No se consultan cotizaciones ni velas de acciones, forex, índices o materias primas desde este panel. Se activará cuando la fuente de datos y su cobertura estén verificadas.</div>
    <div id="globalMarketStatus" class="small muted">Cargando catálogo de instrumentos disponibles…</div>
    <div id="globalMarketSummary" class="market-metric"></div>
    <div class="market-scroll"><div id="globalMarketTable" class="empty">Selecciona un instrumento para consultar sus velas.</div></div>
