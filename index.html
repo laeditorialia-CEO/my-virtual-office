@@ -82,12 +82,31 @@ body{background:radial-gradient(ellipse at 50% -12%,#234b83 0,transparent 58%),#
 .office3d-wrap{background:radial-gradient(ellipse at 50% 15%,#234b83 0,#111f3d 62%);border-color:#315987}
 .office3d-details{background:#0d1932;border-color:#29436d}
 
+
+/* Redes: tarjetas mínimas y ficha individual */
+body.redes-active .hero{display:none}
+.redes-team-panel{margin-top:14px}
+.redes-team{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.redes-card{position:relative;text-align:left;display:flex;flex-direction:column;gap:5px;padding:14px;border:1px solid #345078;border-radius:12px;background:#142746;color:#eef4ff;min-height:112px}
+.redes-card strong{font-size:14px;padding-right:15px}
+.redes-card small{color:#a9bad8;font-size:11px}
+.redes-dot{position:absolute;right:13px;top:15px;width:10px;height:10px;border-radius:50%}
+.redes-dot.green{background:#55df91;box-shadow:0 0 10px #55df91}
+.redes-dot.yellow{background:#ffd477;box-shadow:0 0 10px #ffd477}
+.redes-dot.red{background:#ff8297;box-shadow:0 0 10px #ff8297}
+.redes-state{font-size:10px;font-weight:800}
+.redes-state.green{color:#78e8a7}.redes-state.yellow{color:#ffdc91}.redes-state.red{color:#ff9baa}
+.redes-profile{margin-top:12px;padding:16px;border:1px solid #345078;border-radius:12px;background:#0d1932}
+.redes-profile h3{margin:12px 0}
+.redes-profile p{margin:8px 0;color:#c5d3e9;font-size:13px}
+.redes-back{margin-bottom:5px}
+@media(max-width:600px){.redes-team{grid-template-columns:1fr 1fr}.redes-card{min-height:120px;padding:11px}}
 </style></head>
 <body><main class="shell">
 <header class="top"><div class="brand"><div class="logo">▦</div><div><h1>MY VIRTUAL OFFICE</h1><small>Centro de operaciones · Editorial</small></div></div><div class="status">● MODO LOCAL · SIN BACKEND</div></header>
 <section class="hero"><div class="eyebrow">Panel principal</div><h2>Todo tu trabajo, en un solo lugar.</h2><p>Consulta la actividad, revisa lo que necesita tu aprobación y deja que los agentes se ocupen del trabajo automático.</p></section>
 <section class="stats"><div class="stat"><b id="sTasks">0</b><span>EN CURSO</span></div><div class="stat"><b id="sDone">0</b><span>TERMINADAS</span></div><div class="stat"><b>10</b><span>DEPARTAMENTOS</span></div><div class="stat"><b>18</b><span>PUESTOS DE AGENTE</span></div></section>
-<nav class="tabs"><button class="tab active" data-tab="overview">Inicio</button><button class="tab" data-tab="tasks">Trabajo</button><button class="tab" data-tab="deliverables">Contenido</button><button class="tab" data-tab="agents">Equipo</button><button class="tab" data-tab="office3d">Oficina 3D</button><button class="tab" data-tab="setup">Ajustes</button><button class="tab" data-tab="governance">Reglas</button></nav>
+<nav class="tabs"><button class="tab active" data-tab="overview">Inicio</button><button class="tab" data-tab="tasks">Trabajo</button><button class="tab" data-tab="deliverables">Contenido</button><button class="tab" data-tab="agents">Equipo</button><button class="tab" data-tab="redes">Redes</button><button class="tab" data-tab="setup">Ajustes</button><button class="tab" data-tab="governance">Reglas</button></nav>
 <section id="overview" class="view"><div class="layout"><div class="panel"><div class="sectionhead"><h3>Departamentos</h3><span class="muted">10 áreas operativas</span></div><div class="deptgrid" id="deptGrid"></div></div><div class="panel"><h3 id="deptTitle">Dirección general</h3><p class="muted" id="deptDesc">Selecciona un departamento para ver sus puestos asignados.</p><div class="agentlist" id="deptAgents"></div></div></div></section>
 <section id="tasks" class="view hidden"><div class="panel"><div class="sectionhead"><div><h3>Trabajo</h3><small class="muted">Las tareas se asignan a su departamento y se ejecutan según su configuración.</small></div><div class="row" style="flex:0 0 auto"><button class="secondary" id="exportTasks">Exportar copia</button><button class="secondary" id="importTasks">Importar copia</button><input id="backupFile" type="file" accept="application/json" class="hidden"></div><button class="primary" id="addTask">＋ Nueva tarea</button></div><div class="row"><input class="field" id="filterText" placeholder="Buscar tarea…" style="margin:0 0 10px"><select class="field" id="filterState" style="margin:0 0 10px"><option value="all">Todos los estados</option><option>Pendiente</option><option>En curso</option><option>En revisión</option><option>Completada</option></select></div><div id="taskList" class="tasklist"></div></div></section>
 <section id="deliverables" class="view hidden"><div class="panel"><div class="sectionhead"><div><h3>Entregables</h3><small class="muted">Borradores creados por los agentes · revisión humana antes de publicar.</small></div><button class="secondary" id="refreshDeliverables" type="button">Actualizar</button></div><div id="deliverableList" class="tasklist"><p class="muted">Inicia sesión para consultar los entregables.</p></div><div class="panel" style="margin-top:14px"><div class="sectionhead"><div><h3>Tu aprobación de publicaciones</h3><small class="muted">El agente trabaja de forma autónoma. Solo las publicaciones esperan tu aprobación.</small></div></div><div id="socialApprovalList" class="tasklist"><p class="muted">Inicia sesión para consultar las aprobaciones pendientes.</p></div></div></div></section>
@@ -155,7 +174,7 @@ body{background:radial-gradient(ellipse at 50% -12%,#234b83 0,transparent 58%),#
 <div id="setupMessage" class="setup-message" role="status" aria-live="polite">Preparado para configurar la conexión.</div>
 </div></section>
 <section id="governance" class="view hidden"><div class="layout"><div class="panel"><h3>Reglas de autonomía</h3><div class="agent"><div class="avatar">DG</div><div><b>Dirección general</b><small>Autonomía alta en planificación y coordinación interna.</small></div><span class="pill">ACTIVA</span></div><p class="muted">La dirección puede organizar trabajo, priorizar, investigar y preparar entregables.</p><div class="notice">Requieren tu aprobación: cada publicación concreta, gastos, cambios de cuenta y compromisos externos. El trabajo interno y la gestión rutinaria de comunidad podrán ejecutarse automáticamente cuando la integración oficial y sus permisos estén verificados.</div></div><div class="panel"><h3>Estado de infraestructura</h3><div class="agent"><div class="avatar">GH</div><div><b>GitHub</b><small>Repositorio conectado</small></div><span class="pill">CONECTADO</span></div><div class="agent"><div class="avatar">CF</div><div><b>Cloudflare</b><small>Despliegue pendiente</small></div><span class="pill">PENDIENTE</span></div><div class="agent"><div class="avatar">DB</div><div><b>Supabase</b><small>Base de datos, autenticación y cola de trabajos</small></div><span class="pill">ACTIVO</span></div><div class="notice">Supabase y el ejecutor programado están activos. Los puestos se activan al conectar un proveedor de IA; los borradores quedan pendientes de revisión humana.</div></div></div></section>
-<section id="office3d" class="view hidden"><div class="office3d-wrap"><div class="office3d-head"><div><div class="eyebrow">MY VIRTUAL OFFICE · ESPACIO 3D</div><h3 style="margin:5px 0">Sede central · Vista isométrica</h3><p>Selecciona una sala para consultar el departamento y sus puestos.</p></div><div class="row" style="flex:0 0 auto;align-items:center"><span class="pill">MAQUETA 3D INTERACTIVA</span><button class="secondary" id="office3dReset" type="button">Restablecer vista</button></div></div><div class="office3d-stage" id="office3dStage"><canvas id="office3dCanvas" aria-label="Plano 3D interactivo de la oficina"></canvas><div class="office3d-hint">Arrastra para girar · Pellizca o usa la rueda para acercar · Toca una sala para seleccionarla</div></div><div class="office3d-legend">Entorno 3D WebGL · Cámara orbital y selección de salas. Los puestos se conectan al motor de tareas; su actividad y entregables se gestionan desde el panel.</div><div class="office3d-details"><div><strong id="office3dTitle">Dirección general</strong><span id="office3dDesc">Centro de estrategia y coordinación.</span></div><button class="secondary" id="office3dOpen">Abrir departamento</button></div></div></section>
+<section id="redes" class="view hidden"><div class="office3d-wrap"><div class="office3d-head"><div><div class="eyebrow">MY VIRTUAL OFFICE · REDES</div><h3 style="margin:5px 0">Oficina de Redes</h3><p>Espacio de trabajo del equipo de redes y comunidad.</p></div><div class="row" style="flex:0 0 auto;align-items:center"><span class="pill">ÁREA DE REDES · 3D</span><button class="secondary" id="office3dReset" type="button">Restablecer vista</button></div></div><div class="office3d-stage" id="office3dStage"><canvas id="office3dCanvas" aria-label="Plano 3D interactivo de la oficina"></canvas><div class="office3d-hint">Arrastra para girar · Pellizca o usa la rueda para acercar · Toca una sala para seleccionarla</div></div><div class="office3d-legend">Oficina 3D exclusiva del departamento de Redes.</div><div class="office3d-details"><div><strong id="office3dTitle">Dirección general</strong><span id="office3dDesc">Centro de estrategia y coordinación.</span></div><span class="office3d-legend">Equipo de Redes</span></div></div><div class="panel redes-team-panel"><div class="sectionhead"><h3>Equipo</h3><span class="muted">Estado actual</span></div><div id="redesTeam" class="redes-team"></div><div id="redesProfile" class="redes-profile hidden"></div></div></section>
 <footer class="foot">MY VIRTUAL OFFICE · BUILD 0.1 · PROTOTIPO FUNCIONAL · USA EXPORTAR COPIA PARA CONSERVAR O TRASLADAR TUS TAREAS</footer>
 </main>
 <script>
@@ -308,10 +327,27 @@ async function persistCloudTask(t){
 function exportBackup(){const blob=new Blob([JSON.stringify({app:"My Virtual Office",version:2,exportedAt:new Date().toISOString(),tasks},null,2)],{type:"application/json"});const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="my-virtual-office-backup.json";a.click();URL.revokeObjectURL(url)}
 function importBackup(file){const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(!Array.isArray(data.tasks))throw new Error("Formato no válido");if(!confirm("La importación sustituirá las tareas actuales de este navegador. ¿Continuar?"))return;tasks=data.tasks.filter(t=>t&&typeof t.title==="string"&&t.title.trim()).map((t,i)=>({id:t.id??(Date.now()+i),title:t.title.trim().slice(0,240),dept:typeof t.dept==="string"?t.dept.slice(0,100):"Sin asignar",date:typeof t.date==="string"?t.date:"",state:["Pendiente","En curso","Completada"].includes(t.state)?t.state:"Pendiente"}));save();alert("Copia importada correctamente.")}catch(e){alert("No se pudo importar: "+e.message)}};reader.readAsText(file)}
 function stats(){document.getElementById("sTasks").textContent=tasks.filter(t=>t.state!=="Completada").length;document.getElementById("sDone").textContent=tasks.filter(t=>t.state==="Completada").length}
-function renderDepts(){deptGrid.innerHTML=depts.map((d,i)=>'<button class="dept '+(i===selected?'selected':'')+'" data-i="'+i+'"><span class="emoji">'+d[1]+'</span><strong>'+d[2]+'</strong><small>'+d[4].length+' puestos</small></button>').join("");deptGrid.querySelectorAll("button").forEach(b=>b.onclick=()=>{selected=+b.dataset.i;renderDepts();renderDept()});renderDept()}
+function renderDepts(){deptGrid.innerHTML=depts.map((d,i)=>'<button class="dept '+(i===selected?'selected':'')+'" data-i="'+i+'"><span class="emoji">'+d[1]+'</span><strong>'+d[2]+'</strong><small>'+d[4].length+' puestos</small></button>').join("");deptGrid.querySelectorAll("button").forEach(b=>b.onclick=()=>{selected=+b.dataset.i;if(selected===6){document.querySelector("[data-tab=redes]").click();return;}renderDepts();renderDept()});renderDept()}
 function renderDept(){let d=depts[selected];deptTitle.textContent=d[1]+" "+d[2];deptDesc.textContent=d[3];const live=cloudAgents.filter(a=>a.department_id===deptSlug(d[2]));deptAgents.innerHTML=live.length?live.map((a,i)=>{const st=agentStateBadge(a.status);return '<div class="agent"><div class="avatar">'+(i+1)+'</div><div><b>'+esc(a.name)+'</b><small>'+esc(a.role||d[2])+'</small></div><span class="pill '+st.cls+'">'+st.html+'</span></div>'}).join(""):d[4].map((a,i)=>'<div class="agent"><div class="avatar">'+(i+1)+'</div><div><b>'+a+'</b><small>Puesto definido · sin actividad en directo</small></div><span class="pill">SIN DATOS</span></div>').join("")}
 function agentStateBadge(status){if(status==="working")return {cls:"is-working",html:'<span class="live-dot"></span>TRABAJANDO'};if(status==="error")return {cls:"is-error",html:"ERROR"};if(status==="paused")return {cls:"is-review",html:"PAUSADO"};return {cls:"",html:({planned:"PLANIFICADO",ready:"PREPARADO",retired:"RETIRADO"})[status]||String(status||"SIN ESTADO").toUpperCase()}}
 function statusTag(state){const m={green:["mvo-status-green","🟢 CORRECTO"],yellow:["mvo-status-yellow","🟡 REQUIERE TU REVISIÓN"],error:["mvo-status-error","🟡🟥 ERROR / DETENIDO"]};const [cls,label]=m[state]||m.green;return '<span class="mvo-status-tag '+cls+'">'+label+'</span>'}
+function renderRedesTeam(){
+ const target=document.getElementById("redesTeam"),profile=document.getElementById("redesProfile");
+ if(!target||!profile)return;
+ const d=depts[6],live=cloudAgents.filter(a=>a.department_id===deptSlug(d[2]));
+ const people=d[4].map((name,i)=>live.find(a=>a.name===name)||live[i]||{name,role:i===0?"Director de crecimiento Instagram":"Community manager",status:"planned",description:"Responsable de "+(i===0?"estrategia y crecimiento de Instagram":"comunidad, interacción y seguimiento"),last_error:""});
+ target.innerHTML=people.map((a,i)=>{
+  const st=a.status==="error"?"red":(["working","ready"].includes(a.status)?"green":"yellow");
+  const label=st==="green"?(a.status==="working"?"Trabajando":"Activo"):st==="red"?"Error":"Revisión";
+  return '<button class="redes-card" data-person="'+i+'"><span class="redes-dot '+st+'"></span><strong>'+esc(a.name||d[4][i])+'</strong><small>'+esc(a.role|| (i===0?"Director de crecimiento Instagram":"Community manager"))+'</small><span class="redes-state '+st+'">'+label+'</span></button>';
+ }).join("");
+ target.querySelectorAll("[data-person]").forEach(b=>b.onclick=()=>{
+  const i=Number(b.dataset.person),a=people[i],status=a.status==="error"?"red":(["working","ready"].includes(a.status)?"green":"yellow");
+  profile.classList.remove("hidden");
+  profile.innerHTML='<button class="secondary redes-back" id="redesBack">← Volver al equipo</button><h3>'+esc(a.name||d[4][i])+'</h3><p><b>Puesto:</b> '+esc(a.role|| (i===0?"Director de crecimiento Instagram":"Community manager"))+'</p><p><b>Estado:</b> <span class="redes-state '+status+'">'+(status==="green"?(a.status==="working"?"Trabajando":"Activo"):status==="red"?"Error":"Revisión")+'</span></p><p><b>Descripción:</b> '+esc(a.description||"Responsable de las funciones asignadas al puesto dentro del departamento de Redes.")+'</p><p><b>Actividad:</b> '+esc(a.status==="working"?"Ejecutando trabajo.":a.status==="ready"?"Preparado para recibir tareas.":"Sin actividad en ejecución confirmada.")+'</p><p><b>Incidencias:</b> '+esc(a.last_error|| (a.status==="error"?"Error comunicado por el agente.":"Sin incidencias registradas."))+'</p>';
+  document.getElementById("redesBack").onclick=()=>profile.classList.add("hidden");
+ });
+}
 function allAgents(){allAgentsEl.innerHTML=depts.flatMap(d=>d[4].map((a,i)=>'<div class="agent"><div class="avatar">'+d[0]+'</div><div><b>'+a+'</b><small>'+d[2]+'</small></div><span class="pill">SIN CONECTAR</span></div>')).join("")}
 function renderTasks(){
  let q=filterText.value.toLowerCase(),f=filterState.value;
@@ -323,7 +359,7 @@ function renderTasks(){
 }
 function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 const deptGrid=document.getElementById("deptGrid"),deptTitle=document.getElementById("deptTitle"),deptDesc=document.getElementById("deptDesc"),deptAgents=document.getElementById("deptAgents"),taskList=document.getElementById("taskList"),filterText=document.getElementById("filterText"),filterState=document.getElementById("filterState"),allAgentsEl=document.getElementById("allAgents");
-document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".view").forEach(x=>x.classList.toggle("hidden",x.id!==b.dataset.tab));if(b.dataset.tab==="tasks")renderTasks();if(b.dataset.tab==="deliverables")refreshCloudDeliverables()});
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".view").forEach(x=>x.classList.toggle("hidden",x.id!==b.dataset.tab));if(b.dataset.tab==="tasks")renderTasks();if(b.dataset.tab==="deliverables")refreshCloudDeliverables();document.body.classList.toggle("redes-active",b.dataset.tab==="redes");if(b.dataset.tab==="redes")renderRedesTeam()});
 document.getElementById("addTask").onclick=async()=>{let title=prompt("¿Qué trabajo hay que realizar?");if(!title||!title.trim())return;let dept=prompt("Área (por ejemplo: Redes y comunidad)","Redes y comunidad")||"Dirección general";let task={id:Date.now(),title:title.trim(),dept,date:new Date().toLocaleDateString("es-ES"),state:"Pendiente"};tasks.unshift(task);save();if(backendSessionActive){try{const row=await MVOBackend.createTask({title:task.title,department_id:deptSlug(dept),status:"backlog"});task.id=row.id;task.remote_id=row.id;if(dept==="Redes y comunidad"){const agent=cloudAgents.find(a=>a.status==="ready"&&a.department_id===deptSlug(dept)&&/crecimiento instagram/i.test(a.name));if(agent){await MVOBackend.enqueueAgentTask(task.remote_id,agent.id);task.state="En curso";}else{say("Trabajo guardado. El agente de redes todavía no está preparado; no se ha enviado a otro responsable.",true);}}save();}catch(error){say("Trabajo guardado, pero no se pudo iniciar automáticamente: "+(error.message||error),true);}}};
 filterText.oninput=renderTasks;filterState.onchange=renderTasks;
 // Supabase setup wizard: stores only the public project URL/key; never stores passwords.
@@ -441,13 +477,13 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
  const host=document.getElementById('office3dStage'),canvas=document.getElementById('office3dCanvas');
  if(!host||!canvas)return;
  const scene=new THREE.Scene();scene.background=new THREE.Color(0x0d1327);scene.fog=new THREE.Fog(0x0d1327,34,75);
- const camera=new THREE.PerspectiveCamera(42,1,.1,120);camera.position.set(17,21,25);
+ const camera=new THREE.PerspectiveCamera(42,1,.1,120);camera.position.set(10,12,16);
  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;
  const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.06;controls.target.set(0,0,0);controls.minDistance=12;controls.maxDistance=42;controls.maxPolarAngle=Math.PI*.48;controls.touches.ONE=THREE.TOUCH.ROTATE;controls.touches.TWO=THREE.TOUCH.DOLLY_ROTATE;
  scene.add(new THREE.HemisphereLight(0xb9d3ff,0x1b2440,2));
  const key=new THREE.DirectionalLight(0xffffff,2.4);key.position.set(-10,22,12);key.castShadow=true;key.shadow.mapSize.set(2048,2048);scene.add(key);
- const floor=new THREE.Mesh(new THREE.BoxGeometry(31,.5,25),new THREE.MeshStandardMaterial({color:0x263452,roughness:.8}));floor.position.y=-.35;floor.receiveShadow=true;scene.add(floor);
- const grid=new THREE.GridHelper(31,31,0x50658d,0x354361);grid.position.y=-.08;scene.add(grid);
+ const floor=new THREE.Mesh(new THREE.BoxGeometry(16,.5,14),new THREE.MeshStandardMaterial({color:0x263452,roughness:.8}));floor.position.y=-.35;floor.receiveShadow=true;scene.add(floor);
+ const grid=new THREE.GridHelper(16,16,0x50658d,0x354361);grid.position.y=-.08;scene.add(grid);
  const mat=(color,roughness=.65)=>new THREE.MeshStandardMaterial({color,roughness});
  const wallMat=mat(0x435579),glass= new THREE.MeshStandardMaterial({color:0x68dbe2,transparent:true,opacity:.22,roughness:.15});
  const roomGroups=[],pickables=[];
@@ -458,14 +494,15 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));sp.position.set(x,y,z);sp.scale.set(5.2,1.3,1);scene.add(sp);
  }
  depts.forEach((d,i)=>{
-  const col=i%5,row=Math.floor(i/5),x=(col-2)*6.0,z=(row-.5)*8.0;
+  if(i!==6)return;
+  const col=0,row=0,x=0,z=0;
   const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);roomGroups.push(g);
-  const base=box(g,5.5,.28,7.3,0,.05,0,mat(i===0?0x176c78:0x35466b));base.userData.deptIndex=i;pickables.push(base);
+  const base=box(g,7.5,.28,8.5,0,.05,0,mat(i===0?0x176c78:0x35466b));base.userData.deptIndex=i;pickables.push(base);
   // Tres paredes abiertas al frente para conservar la lectura de la sala.
-  box(g,5.5,2.5,.18,0,1.3,-3.56,wallMat);box(g,.18,2.5,7.1,-2.66,1.3,0,wallMat);box(g,.18,2.5,7.1,2.66,1.3,0,wallMat);
-  box(g,5.5,.12,.18,0,2.58,-3.56,glass);
+  box(g,7.5,2.5,.18,0,1.3,-4.16,wallMat);box(g,.18,2.5,8.3,-3.66,1.3,0,wallMat);box(g,.18,2.5,8.3,3.66,1.3,0,wallMat);
+  box(g,7.5,.12,.18,0,2.58,-4.16,glass);
   // Mesa de trabajo, pantalla, silla y figura representativa del puesto.
-  const positions=[[-1.25,0],[1.15,0],[-1.25,1.9],[1.15,1.9]];
+  const positions=[[-1.65,-1.1],[1.65,-1.1],[-1.65,1.5],[1.65,1.5]];
   positions.slice(0,Math.min(d[4].length,4)).forEach((p,j)=>{
    box(g,1.45,.16,.85,p[0],.72,p[1],deskMat);box(g,.9,.55,.08,p[0],1.12,p[1]-.31,screenMat);
    const seat=box(g,.62,.18,.62,p[0],.38,p[1]+.85,chairMat);seat.rotation.y=.1;
@@ -475,14 +512,14 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
   label(d[2],x,3.35,z-2.45,i===0?'#8ff5ef':'#f4f7ff');
  });
  // Entrada, recepción y sala de reuniones central.
- box(scene,3.6,.35,1.5,0,.1,10.1,mat(0x176c78));box(scene,2.4,1.1,.35,0,.8,10.1,deskMat);label('RECEPCIÓN',0,2.1,10.1,'#8ff5ef');
+ box(scene,3.6,.35,1.5,0,.1,10.1,mat(0x176c78));box(scene,2.4,1.1,.35,0,.8,10.1,deskMat);label('REDES Y COMUNIDAD',0,3.5,-3.2,'#8ff5ef');
  const ring=new THREE.Mesh(new THREE.TorusGeometry(2.2,.09,10,64),mat(0x5de5e0));ring.rotation.x=Math.PI/2;ring.position.set(0,.12,0);scene.add(ring);
- label('MY VIRTUAL OFFICE',0,4.7,0,'#8ff5ef');
+ label('MY VIRTUAL OFFICE · REDES',0,4.8,0,'#8ff5ef');
  const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
  function selectRoom(i){selected=i;const d=depts[i];document.getElementById('office3dTitle').textContent=d[1]+' '+d[2];document.getElementById('office3dDesc').textContent=d[3]+' · '+d[4].join(' / ');roomGroups.forEach((g,j)=>{const m=g.children[0].material;m.emissive=new THREE.Color(j===i?0x174d58:0x000000);m.emissiveIntensity=j===i?.7:0});}
  let pressStart=null;renderer.domElement.addEventListener('pointerdown',e=>{pressStart={x:e.clientX,y:e.clientY,id:e.pointerId};});renderer.domElement.addEventListener('pointerup',e=>{if(!pressStart||pressStart.id!==e.pointerId)return;const moved=Math.hypot(e.clientX-pressStart.x,e.clientY-pressStart.y);pressStart=null;if(moved>7)return;const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;ray.setFromCamera(pointer,camera);const hit=ray.intersectObjects(pickables,false)[0];if(hit&&hit.object.userData.deptIndex!==undefined)selectRoom(hit.object.userData.deptIndex)});renderer.domElement.addEventListener('pointercancel',()=>{pressStart=null});
  document.getElementById('office3dOpen').onclick=()=>{document.querySelector('[data-tab="overview"]').click();renderDepts();};
- const homeCamera=new THREE.Vector3(17,21,25);const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)};new ResizeObserver(resize).observe(host);resize();selectRoom(0);document.getElementById('office3dReset').addEventListener('click',()=>{camera.position.copy(homeCamera);controls.target.set(0,0,0);controls.update();});
+ const homeCamera=new THREE.Vector3(10,12,16);const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)};new ResizeObserver(resize).observe(host);resize();selectRoom(0);document.getElementById('office3dReset').addEventListener('click',()=>{camera.position.copy(homeCamera);controls.target.set(0,0,0);controls.update();});
  let frame;const animate=()=>{frame=requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)};animate();
  document.querySelector('[data-tab="office3d"]').addEventListener('click',()=>{resize();});
 })();
