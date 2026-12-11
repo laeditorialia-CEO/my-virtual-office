@@ -22,10 +22,13 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: main
+          fetch-depth: 0
       - name: Run independent timeframe scanner
         run: python3 trading/scanner.py
       - name: Publish latest scan snapshot
+        shell: bash
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add trading/data/opportunities.json
@@ -34,5 +37,29 @@ jobs:
             exit 0
           fi
           git commit -m "Update trading opportunity scan"
-          git pull --rebase origin main
-          git push
+
+          # Re-sync immediately before each push. If another scanner snapshot
+          # changed the same file, keep this run's newer generated snapshot.
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            if ! git rebase origin/main; then
+              conflicts="$(git diff --name-only --diff-filter=U || true)"
+              if [ "$conflicts" = "trading/data/opportunities.json" ]; then
+                git checkout --theirs -- trading/data/opportunities.json
+                git add trading/data/opportunities.json
+                GIT_EDITOR=true git rebase --continue
+              else
+                echo "Rebase conflict outside the scanner snapshot; refusing to overwrite other work."
+                git rebase --abort || true
+                exit 1
+              fi
+            fi
+            if git push origin HEAD:main; then
+              echo "Scanner snapshot published successfully."
+              exit 0
+            fi
+            echo "Push race on attempt $attempt; retrying after fresh fetch."
+            sleep $((attempt * 3))
+          done
+          echo "Could not publish scanner snapshot after 5 attempts."
+          exit 1
