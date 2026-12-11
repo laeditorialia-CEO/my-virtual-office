@@ -9,6 +9,39 @@
   tab.textContent = "Mi panel";
   tabs.appendChild(tab);
 
+
+  const reportsTab = document.createElement("button");
+  reportsTab.className = "tab";
+  reportsTab.id = "ownerReportsTab";
+  reportsTab.dataset.tab = "ownerReportsFolder";
+  reportsTab.textContent = "Mi carpeta de informes";
+  tabs.appendChild(reportsTab);
+
+  const reportsView = document.createElement("section");
+  reportsView.id = "ownerReportsFolder";
+  reportsView.className = "view hidden";
+  reportsView.innerHTML = `
+    <div class="panel">
+      <div class="sectionhead"><div><h3>Mi carpeta de informes</h3><small class="muted">Espacio privado para los informes que solicitas y sus entregas. Separado de tu panel de decisiones e incidencias.</small></div><button class="primary" id="ownerReportsRefresh">Actualizar informes</button></div>
+      <div class="notice">El informe de crecimiento de @lapandillademedianoche debe distinguir datos comprobados, hipótesis y datos no disponibles. No se inventarán métricas ni resultados.</div>
+      <div class="panel" style="margin-top:12px"><h3>Qué debe incluir el informe de crecimiento</h3>
+        <ul class="muted">
+          <li>Acciones realizadas y horarios; separar actividad ejecutada de trabajo interno.</li>
+          <li>Aprendizajes verificables y evolución/mejoras del agente.</li>
+          <li>Seguidores, alcance, visualizaciones e interacciones comparados con la línea base, con periodo y cifras.</li>
+          <li>Ventas KDP, diferenciando cero ventas de datos no disponibles.</li>
+          <li>Análisis de competencia, límites de acceso y fuentes consultadas.</li>
+          <li>Metricool y registros de My Virtual Office cuando estén realmente accesibles.</li>
+          <li>Experimentos, sugerencias priorizadas y próximos pasos.</li>
+          <li>Evidencias, fechas, métricas ausentes y conexiones/permisos necesarios.</li>
+        </ul>
+      </div>
+      <div class="panel" style="margin-top:12px"><h3>Informes solicitados y estado</h3><div id="ownerReportRequests" class="tasklist"><p class="muted">Inicia sesión y pulsa «Actualizar informes».</p></div></div>
+      <div class="panel" style="margin-top:12px"><h3>Informes y documentos recibidos</h3><div id="ownerReportFiles" class="tasklist"><p class="muted">Todavía no se han cargado informes.</p></div></div>
+      <p class="muted" id="ownerReportsStatus" role="status" style="margin-top:12px">Los informes aparecerán aquí cuando se entreguen en My Virtual Office.</p>
+    </div>`;
+  document.querySelector("main.shell").appendChild(reportsView);
+
   const view = document.createElement("section");
   view.id = "ownerInbox";
   view.className = "view hidden";
@@ -20,7 +53,7 @@
         <div class="stat"><b id="ownerApprovalCount">—</b><span>DECISIONES / APROBACIONES</span></div>
         <div class="stat"><b id="ownerErrorCount">—</b><span>FALLOS QUE REQUIEREN ATENCIÓN</span></div>
       </div>
-      <div class="panel" style="margin-top:12px"><h3>1 · Tu revisión e informes</h3><p class="muted">Informes y entregables que los empleados han dejado para Dirección.</p><div id="ownerReports" class="tasklist"><p class="muted">Inicia sesión y pulsa Actualizar.</p></div></div>
+      <div class="panel" style="margin-top:12px"><h3>1 · Revisiones y entregables</h3><p class="muted">Contenido y tareas que requieren tu revisión. Los informes solicitados se guardan aparte en «Mi carpeta de informes».</p><div id="ownerReports" class="tasklist"><p class="muted">Inicia sesión y pulsa Actualizar.</p></div></div>
       <div class="panel" style="margin-top:12px"><h3>2 · Decisiones y aprobaciones</h3><p class="muted">Solicitudes que requieren una decisión tuya antes de continuar.</p><div id="ownerApprovals" class="tasklist"><p class="muted">Sin datos cargados.</p></div></div>
       <div class="panel" style="margin-top:12px"><h3>3 · Fallos y automatizaciones detenidas</h3><p class="muted">Errores de ejecución, reintentos agotados y tareas bloqueadas.</p><div id="ownerFailures" class="tasklist"><p class="muted">Sin datos cargados.</p></div></div>
       <div class="panel" style="margin-top:12px"><h3>4 · Actividad reciente</h3><div id="ownerActivity" class="tasklist"><p class="muted">Sin datos cargados.</p></div></div>
@@ -56,7 +89,8 @@
         MVOBackend.list("tasks", 100),
         MVOBackend.list("activity_logs", 100)
       ]);
-      const reports = deliverables.filter(x => ["draft","in_review"].includes(x.status)).map(x => ({title:x.title, detail:x.metadata?.content || x.metadata?.summary || "Entregable pendiente de revisión.", meta:"Entregable · "+x.status+" · "+when(x.created_at)}));
+      const reportTaskIds = new Set(tasks.filter(t => /informe|auditor[ií]a|crecimiento|reporte/i.test(t.title || "")).map(t => t.id));
+      const reports = deliverables.filter(x => ["draft","in_review"].includes(x.status) && !reportTaskIds.has(x.task_id) && x.deliverable_type !== "report" && x.metadata?.report !== true && x.metadata?.category !== "report").map(x => ({title:x.title, detail:x.metadata?.content || x.metadata?.summary || "Entregable pendiente de revisión.", meta:"Entregable · "+x.status+" · "+when(x.created_at)}));
       const reviewTasks = tasks.filter(x => x.status === "review").map(x => ({title:x.title, detail:x.description || "El empleado ha enviado esta tarea a revisión.", meta:"Tarea · En revisión · "+when(x.updated_at || x.created_at)}));
       const reviewItems = [...reports, ...reviewTasks];
       const pending = approvals.filter(x => x.status === "pending");
@@ -75,6 +109,57 @@
       status.textContent = "No se pudo cargar la bandeja: "+(error.message || String(error));
     } finally { button.disabled = false; }
   }
+
+  async function refreshReports() {
+    const status = document.getElementById("ownerReportsStatus");
+    const button = document.getElementById("ownerReportsRefresh");
+    if (!window.MVOBackend || !window.MVOBackend.status().configured) {
+      status.textContent = "Conecta Supabase e inicia sesión para consultar tu carpeta.";
+      return;
+    }
+    button.disabled = true;
+    status.textContent = "Buscando solicitudes e informes entregados…";
+    try {
+      const [tasks, deliverables] = await Promise.all([
+        MVOBackend.list("tasks", 100),
+        MVOBackend.list("deliverables", 100)
+      ]);
+      const reportTasks = tasks.filter(t => /informe|auditor[ií]a|crecimiento|reporte/i.test(t.title || ""));
+      const reportTaskIds = new Set(reportTasks.map(t => t.id));
+      const reportFiles = deliverables.filter(d =>
+        reportTaskIds.has(d.task_id) ||
+        d.deliverable_type === "report" ||
+        d.metadata?.report === true ||
+        d.metadata?.category === "report"
+      );
+      const taskById = new Map(reportTasks.map(t => [t.id, t]));
+      const requestHtml = reportTasks.length ? reportTasks.map(t => {
+        const linked = reportFiles.filter(d => d.task_id === t.id);
+        const state = linked.length ? "Informe entregado" : (t.status === "done" ? "Trabajo completado · falta adjuntar informe" : "En proceso / pendiente de entrega");
+        return item(t.title, t.description || "Solicitud de informe registrada.", "Estado: " + state + " · Tarea: " + t.status + " · " + when(t.updated_at || t.created_at));
+      }).join("") : '<p class="muted">No hay solicitudes de informes registradas.</p>';
+      const filesHtml = reportFiles.length ? reportFiles.map(d => {
+        const task = taskById.get(d.task_id);
+        const body = d.metadata?.content || d.metadata?.summary || d.metadata?.report_text || d.metadata?.body || "El documento está registrado, pero no contiene texto legible en los campos consultados.";
+        const safeBody = esc(body);
+        return '<article class="task"><div style="min-width:0;flex:1"><strong>' + esc(d.title) + '</strong><small>' + esc(task?.title || "Informe") + ' · ' + esc(d.status) + ' · ' + esc(when(d.created_at)) + '</small><details style="margin-top:8px"><summary style="cursor:pointer;color:var(--cyan)">Abrir informe</summary><div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px;color:var(--ink)">' + safeBody + '</div></details></div></article>';
+      }).join("") : '<p class="muted">Todavía no hay informes entregados. Las solicitudes aparecerán arriba y el documento se añadirá aquí cuando el agente lo guarde como entregable.</p>';
+      document.getElementById("ownerReportRequests").innerHTML = requestHtml;
+      document.getElementById("ownerReportFiles").innerHTML = filesHtml;
+      status.textContent = "Carpeta actualizada: " + new Date().toLocaleString("es-ES") + ". Solicitudes: " + reportTasks.length + " · documentos: " + reportFiles.length + ".";
+    } catch (error) {
+      status.textContent = "No se pudo cargar la carpeta: " + (error.message || String(error));
+    } finally { button.disabled = false; }
+  }
+
+  reportsTab.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x === reportsTab));
+    document.querySelectorAll(".view").forEach(x => x.classList.toggle("hidden", x === reportsView));
+    refreshReports();
+  });
+  document.getElementById("ownerReportsRefresh").addEventListener("click", refreshReports);
+  window.addEventListener("mvo:session-ready", refreshReports);
+
   tab.addEventListener("click", () => {
     document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x === tab));
     document.querySelectorAll(".view").forEach(x => x.classList.toggle("hidden", x === view));
