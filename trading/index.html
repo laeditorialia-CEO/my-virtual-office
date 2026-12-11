@@ -116,17 +116,17 @@ button,input,select,textarea{font:inherit}button,a{cursor:pointer}a{color:var(--
    <p class="small muted">Las EMA y la lectura de tendencia son cálculos técnicos descriptivos, no señales de compra/venta ni probabilidades de éxito. Comprueba liquidez, spread, noticias y contexto antes de tomar decisiones.</p>
   </div>
   <div class="panel" style="margin-top:12px" id="globalMarketPanel">
-   <div class="sectionhead"><div><h3>Acciones, divisas, índices y materias primas</h3><p class="muted small">El escáner de señales ya incorpora estos mercados con Yahoo Finance. Este panel de consulta manual de velas sigue pendiente de conexión.</p></div><span class="pill warn">Datos indicativos · CFDs</span></div>
+   <div class="sectionhead"><div><h3>Acciones, divisas, índices y materias primas</h3><p class="muted small">El escáner de señales ya incorpora estos mercados con Yahoo Finance. Este panel de consulta manual de velas sigue pendiente de conexión.</p></div><span class="pill warn">Datos públicos · no oficiales</span></div>
    <div class="notice warn">El escáner automático ya evalúa estos mercados con datos públicos de Yahoo Finance. La consulta manual de velas en este panel aún no está habilitada; los datos pueden ser indicativos o retrasados.</div>
    <div id="globalMarketStatus" class="small muted">Cargando catálogo de instrumentos disponibles…</div>
    <div id="globalMarketSummary" class="market-metric"></div>
    <div class="market-scroll"><div id="globalMarketTable" class="empty">Selecciona un instrumento para consultar sus velas.</div></div>
-   <p class="small muted">Este módulo aún no consulta datos. No se mostrarán precios ni velas hasta integrar y validar un proveedor de datos.</p>
+   <p class="small muted">La consulta manual de velas aún no está habilitada; las señales del escáner se muestran en Oportunidades.</p>
   </div>
   <div class="layout" style="margin-top:12px">
    <div class="panel"><h3>Otros mercados</h3><div class="grid">
     <div class="card"><strong>Acciones globales</strong><small>Escáner de señales activo mediante Yahoo Finance; cobertura y disponibilidad variables.</small></div>
-    <div class="card"><strong>Materias primas y commodities</strong><small>Pendiente de integrar y validar una fuente de cotizaciones y velas.</small></div>
+    <div class="card"><strong>Materias primas y commodities</strong><small>Escáner activo vía Yahoo Finance; datos públicos sujetos a retrasos y disponibilidad.</small></div>
     <div class="card"><strong>Índices y divisas</strong><small>Pendiente de integrar y validar una fuente de cotizaciones y velas.</small></div>
    </div></div>
    <div class="panel"><h3>Lista de seguimiento</h3><form id="watchForm"><input class="field" name="symbol" required placeholder="Símbolo o contrato"><div class="row"><select class="field" name="asset_class"><option value="crypto">Cripto</option><option value="equity">Acción</option><option value="commodity">Commodity</option><option value="index">Índice</option><option value="forex">Forex</option><option value="other">Otro</option></select><input class="field" name="venue" placeholder="Mercado / plataforma"></div><button class="btn" type="submit">Añadir a seguimiento</button></form><div id="watchList" class="list"></div></div>
