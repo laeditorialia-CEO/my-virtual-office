@@ -119,6 +119,7 @@
   tab.addEventListener("click", showRedes);
   // Espera a que index.html configure Supabase antes de consultar los informes.
   // El listener de inicialización principal se registró antes que este script.
-  window.addEventListener("DOMContentLoaded", showRedes, { once: true });
+  // No abrir Redes automáticamente: la oficina debe iniciar en Inicio.
+  // La vista Redes se abre únicamente cuando el usuario pulsa su pestaña.
   window.addEventListener("mvo:session-ready", loadReportsAndIncidents);
 })();
