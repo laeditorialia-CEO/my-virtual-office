@@ -324,7 +324,7 @@
   const loadOwnerPanel = () => {
     if (document.querySelector('script[data-mvo-owner-panel]')) return;
     const script = document.createElement('script');
-    script.src = './owner-panel.js?v=1';
+    script.src = './owner-panel.js?v=2';
     script.defer = true;
     script.dataset.mvoOwnerPanel = 'true';
     document.head.appendChild(script);
