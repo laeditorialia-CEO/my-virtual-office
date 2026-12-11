@@ -4,7 +4,10 @@ import json, os, time, urllib.request, urllib.parse
 from datetime import datetime, timezone
 
 BASE="https://data-api.binance.vision"
+PHEMEX_BASE="https://api.phemex.com"
 FRAMES=("4h","1h","15m","5m","1m")
+PHEMEX_RES={"1m":60,"5m":300,"15m":900,"1h":3600,"4h":14400}
+PHEMEX_MAX_SYMBOLS=25
 LIMIT=180
 MAX_SYMBOLS=40
 EXCLUDED_BASES={"USDC","USDT","FDUSD","TUSD","USDP","DAI","USDE","PYUSD","BUSD","EUR","AEUR","USTC","USDD","FRAX","USD1"}
@@ -17,6 +20,51 @@ def get(path, params=None):
     req=urllib.request.Request(url,headers=UA)
     with urllib.request.urlopen(req,timeout=18) as res:
         return json.loads(res.read().decode())
+
+def phemex_get(path, params=None):
+    url=PHEMEX_BASE+path+("?"+urllib.parse.urlencode(params) if params else "")
+    req=urllib.request.Request(url,headers=UA)
+    with urllib.request.urlopen(req,timeout=18) as res:
+        return json.loads(res.read().decode())
+
+def phemex_universe():
+    response=phemex_get("/public/products")
+    data=response.get("data",{})
+    products=data.get("perpProductsV2",[])
+    candidates=[]
+    for product in products:
+        symbol=product.get("symbol","")
+        status=product.get("status","Listed")
+        if not symbol.endswith("USDT") or status not in ("Listed","Trading","Normal",""):
+            continue
+        base=symbol[:-4]
+        if base in EXCLUDED_BASES or any(base.endswith(x) for x in EXCLUDED_SUFFIXES):
+            continue
+        try:
+            ticker=phemex_get("/md/v2/ticker/24hr",{"symbol":symbol}).get("result",{})
+            turnover=float(ticker.get("turnoverRv",0) or 0)
+            if turnover>0:
+                candidates.append((turnover,symbol))
+        except Exception:
+            continue
+        time.sleep(.025)
+    candidates.sort(reverse=True)
+    return [symbol for _,symbol in candidates[:PHEMEX_MAX_SYMBOLS]]
+
+def phemex_bars(symbol, tf):
+    response=phemex_get("/exchange/public/md/v2/kline/last",{
+        "symbol":symbol,"resolution":PHEMEX_RES[tf],"limit":LIMIT
+    })
+    if response.get("code")!=0:
+        raise RuntimeError("Phemex kline API: "+str(response.get("msg","unknown error")))
+    rows=response.get("data",{}).get("rows",[])
+    data=[]
+    for row in rows:
+        start=int(row[0])*1000
+        interval=int(row[1])*1000
+        data.append({"t":start,"o":float(row[3]),"h":float(row[4]),"l":float(row[5]),
+                     "c":float(row[6]),"v":float(row[7]),"close_time":start+interval-1})
+    return sorted(data,key=lambda x:x["t"])
 
 def bars(symbol, tf):
     raw=get("/api/v3/klines",{"symbol":symbol,"interval":tf,"limit":LIMIT})
@@ -128,19 +176,40 @@ def main():
         for tf in FRAMES:
             try:
                 candles=bars(symbol,tf)
-                # The five-minute cloud cadence can miss individual 1m closes.
-                # Re-evaluate the recent closed candles so short-lived activations are not skipped.
+                # Re-evaluate recent closed candles to reduce missed 1m activations.
                 lookback=max(1,min(6,(300_000//TF_MS[tf])+1))
                 for end in range(max(70,len(candles)-lookback+1),len(candles)+1):
                     results.extend(x for x in detect(symbol,tf,candles[:end]) if x.get("id"))
             except Exception as exc:
-                errors.append({"symbol":symbol,"timeframe":tf,"error":str(exc)[:180]})
+                errors.append({"source":"Binance Spot","symbol":symbol,"timeframe":tf,"error":str(exc)[:180]})
+            time.sleep(.035)
+    binance_count=len(symbols)
+    phemex_symbols=[]
+    try:
+        phemex_symbols=phemex_universe()
+    except Exception as exc:
+        errors.append({"source":"Phemex Perpetual Futures","error":"Product catalogue: "+str(exc)[:180]})
+    for symbol in phemex_symbols:
+        for tf in FRAMES:
+            try:
+                candles=phemex_bars(symbol,tf)
+                lookback=max(1,min(6,(300_000//TF_MS[tf])+1))
+                for end in range(max(70,len(candles)-lookback+1),len(candles)+1):
+                    found=[x for x in detect(symbol,tf,candles[:end]) if x.get("id")]
+                    for item in found:
+                        item["id"]="PHEMEX-"+item["id"]
+                        item["source"]="Phemex Perpetual Futures"
+                    results.extend(found)
+            except Exception as exc:
+                errors.append({"source":"Phemex Perpetual Futures","symbol":symbol,"timeframe":tf,"error":str(exc)[:180]})
             time.sleep(.035)
     results.sort(key=lambda x:x["activated_at"],reverse=True)
-    payload={"updated_at":datetime.now(timezone.utc).isoformat(),"source":"Binance Spot public API",
-             "universe":"Top 40 non-stablecoin USDT spot pairs by 24h quote volume (minimum 2M USDT)",
-             "timeframes":list(FRAMES),"symbols_scanned":len(symbols),"frames_scanned":len(symbols)*len(FRAMES),
-             "opportunities":results,"errors":errors[:30],
+    total_symbols=binance_count+len(phemex_symbols)
+    payload={"updated_at":datetime.now(timezone.utc).isoformat(),"source":"Binance Spot + Phemex Perpetual Futures public APIs",
+             "universe":"Top 40 non-stablecoin Binance USDT spot pairs by quote volume + top 25 active Phemex USDT perpetuals by 24h turnover",
+             "timeframes":list(FRAMES),"symbols_scanned":total_symbols,"frames_scanned":total_symbols*len(FRAMES),
+             "binance_symbols_scanned":binance_count,"phemex_symbols_scanned":len(phemex_symbols),
+             "opportunities":results,"errors":errors[:50],
              "limitations":["Each timeframe is analyzed independently; no higher-timeframe confirmation gate.",
              "Both long and short setups are evaluated with equal priority; sorted by activation time.",
              "Heuristic OB/OTE detection; requires human verification. Signals use the latest closed candle only. No orders are sent.",
