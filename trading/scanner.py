@@ -165,11 +165,11 @@ def detect(symbol, tf, data):
     if bull_ob and overlap(bull_ob,ote_long) and bull_reject((max(bull_ob[0],ote_long[0]),min(bull_ob[1],ote_long[1]))):
         z=(max(bull_ob[0],ote_long[0]),min(bull_ob[1],ote_long[1]))
         stop=min(bull_ob[0],last["l"]); risk=last["c"]-stop
-        if risk>0: found.append(make(symbol,tf,"LONG","OB + OTE directo",last,z,stop,last["c"]+risk*2, "long"))
+        if risk>0: found.append(make(symbol,tf,"LONG","OB + OTE directo",last,z,stop,last["c"]+risk*2, "long",bull_ob,ote_long))
     if bear_ob and overlap(bear_ob,ote_short) and bear_reject((max(bear_ob[0],ote_short[0]),min(bear_ob[1],ote_short[1]))):
         z=(max(bear_ob[0],ote_short[0]),min(bear_ob[1],ote_short[1]))
         stop=max(bear_ob[1],last["h"]); risk=stop-last["c"]
-        if risk>0: found.append(make(symbol,tf,"SHORT","OB + OTE directo",last,z,stop,last["c"]-risk*2,"short"))
+        if risk>0: found.append(make(symbol,tf,"SHORT","OB + OTE directo",last,z,stop,last["c"]-risk*2,"short",bear_ob,ote_short))
     # Pattern B: confirm a prior break, then wait for a later retest into
     # the new impulse's own OB + OTE overlap.
     if bear_ob:
@@ -186,7 +186,7 @@ def detect(symbol, tf, data):
                 zone=(max(retest_ob[0],ote[0]),min(retest_ob[1],ote[1]))
                 if move>0 and zone[0]<=zone[1] and bull_reject(zone):
                     stop=min(zone[0],last["l"]); risk=last["c"]-stop
-                    if risk>0: found.append(make(symbol,tf,"LONG","Ruptura OB menor + retesteo OB/OTE",last,zone,stop,last["c"]+risk*2,"long"))
+                    if risk>0: found.append(make(symbol,tf,"LONG","Ruptura OB menor + retesteo OB/OTE",last,zone,stop,last["c"]+risk*2,"long",retest_ob,ote))
     if bull_ob:
         broken=next((i for i in range(len(data)-9,len(data)-2) if i>0 and data[i]["c"]<bull_ob[0] and data[i-1]["c"]>=bull_ob[0]),None)
         if broken is not None:
@@ -201,10 +201,10 @@ def detect(symbol, tf, data):
                 zone=(max(retest_ob[0],ote[0]),min(retest_ob[1],ote[1]))
                 if move>0 and zone[0]<=zone[1] and bear_reject(zone):
                     stop=max(zone[1],last["h"]); risk=stop-last["c"]
-                    if risk>0: found.append(make(symbol,tf,"SHORT","Ruptura OB menor + retesteo OB/OTE",last,zone,stop,last["c"]-risk*2,"short"))
+                    if risk>0: found.append(make(symbol,tf,"SHORT","Ruptura OB menor + retesteo OB/OTE",last,zone,stop,last["c"]-risk*2,"short",retest_ob,ote))
     return found
 
-def make(symbol,tf,side,pattern,last,zone,stop,target,kind):
+def make(symbol,tf,side,pattern,last,zone,stop,target,kind,ob_zone,ote_zone):
     closed=last["close_time"]
     entry=(zone[0]+zone[1])/2
     risk=(entry-stop) if side=="LONG" else (stop-entry)
@@ -216,6 +216,8 @@ def make(symbol,tf,side,pattern,last,zone,stop,target,kind):
             "activated_at":datetime.fromtimestamp(closed/1000,timezone.utc).isoformat(),
             "price":last["c"],"entry_reference":round(entry,10),
             "entry_zone":[round(zone[0],10),round(zone[1],10)],
+            "ob_zone":[round(ob_zone[0],10),round(ob_zone[1],10)],
+            "ote_zone":[round(ote_zone[0],10),round(ote_zone[1],10)],
             "invalidation":round(stop,10),"target_2r":round(target,10),"targets_r":targets,
             "rr":2.0,"source":"Binance Spot","candle_close":closed}
 
