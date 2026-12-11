@@ -50,6 +50,38 @@ body{background:#f4f6fa;color:var(--ink);font:14px/1.5 system-ui,-apple-system,S
 .office3d-wrap{background:#151d35;border-color:#2e3b60;color:#f5f7ff}.office3d-wrap .office3d-head h3{color:#fff}.office3d-wrap .office3d-head p,.office3d-wrap .office3d-legend{color:#c0c9df}.office3d-details{background:#10162c}
 .foot{color:#8a94a6}
 @media(max-width:720px){.shell{padding:12px 12px 24px}.top{align-items:flex-start}.brand h1{font-size:14px}.status{font-size:9px;padding:5px 7px}.hero{padding:16px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.layout{grid-template-columns:1fr}.deptgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.tabs{margin-right:-12px;padding-right:12px}.tab{padding:8px 10px;font-size:12px}.sectionhead{align-items:flex-start;flex-wrap:wrap}.sectionhead>.row{width:100%;flex-wrap:wrap}.sectionhead>.row>*{min-width:0}.task select{max-width:108px;padding:6px 4px;font-size:10px}.setup-grid{grid-template-columns:1fr}.office3d-stage{height:430px;min-height:430px}}
+
+/* Blue identity + clear live employee states */
+:root{--bg:#0b1530;--panel:#111f3d;--panel2:#17294d;--line:#29436d;--ink:#eef4ff;--muted:#a9bad8;--cyan:#62b7ff;--violet:#8daeff;--green:#55df91;--amber:#ffd477;--red:#ff8297}
+body{background:radial-gradient(ellipse at 50% -12%,#234b83 0,transparent 58%),#0b1530;color:#eef4ff}
+.logo{background:#17345c;color:#8dccff;border:1px solid #3972ad;box-shadow:0 0 22px #3489d633}
+.brand small,.hero p,.muted,.dept small,.agent small,.task small{color:#a9bad8}
+.status{background:#302b20;border-color:#78633a;color:#ffdc91}
+.hero{background:linear-gradient(120deg,#193c6c,#122344 76%);border:1px solid #315987;box-shadow:0 8px 26px #02091655}
+.eyebrow,.stat b{color:#72c4ff}
+.stat,.panel,.dept,.task{background:#111f3d;border-color:#29436d;box-shadow:0 4px 14px #02091644}
+.tab{background:#111f3d;color:#b5c6e2;border-color:#29436d}
+.tab.active{background:#1b4778;border-color:#62b7ff;color:#fff}
+.dept{color:#eef4ff}.dept:hover,.dept.selected{background:#18365d;border-color:#62b7ff}
+.agent{background:#172b4d;border:1px solid #29436d}
+.avatar{background:#24466f;color:#9bd4ff}
+.pill{background:#263b60;color:#c3d4ef}
+.primary{background:#268bd2;color:white}.secondary{background:#20385e;color:#eef4ff;border-color:#3a5b88}
+.danger{background:#492638;color:#ffc1cc}
+.field,.task select{background:#0d1932;color:#eef4ff;border-color:#345078}
+.notice{background:#332d20;border-color:#78633a;color:#ffdf9a}
+.setup-step{background:#172b4d;border-color:#29436d}.setup-step p{color:#b4c5df}
+.setup-message{background:#153d42;color:#a8f4dc}.setup-message.error{background:#492638;color:#ffc1cc}
+.mvo-status-green{color:#aaffc8;background:#123d2a;border-color:#258653}
+.mvo-status-yellow{color:#ffe49a;background:#453719;border-color:#a47b27}
+.mvo-status-error{color:#ffe49a;background:linear-gradient(110deg,#493b19 0 49%,#51202c 51% 100%);border-color:#b45c4a}
+.agent .pill.is-working{background:#123d2a;color:#aaffc8;border:1px solid #258653;font-weight:800}
+.agent .pill.is-error{background:#51202c;color:#ffc1cc;border:1px solid #a94758}
+.agent .pill.is-review{background:#453719;color:#ffe49a;border:1px solid #a47b27}
+.agent .live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#55df91;margin-right:5px;box-shadow:0 0 9px #55df91aa}
+.office3d-wrap{background:radial-gradient(ellipse at 50% 15%,#234b83 0,#111f3d 62%);border-color:#315987}
+.office3d-details{background:#0d1932;border-color:#29436d}
+
 </style></head>
 <body><main class="shell">
 <header class="top"><div class="brand"><div class="logo">▦</div><div><h1>MY VIRTUAL OFFICE</h1><small>Centro de operaciones · Editorial</small></div></div><div class="status">● MODO LOCAL · SIN BACKEND</div></header>
@@ -186,8 +218,8 @@ async function refreshCloudAgents(){
  if(!target)return;
  target.innerHTML=rows.map(a=>{
   const d=depts.find(x=>deptSlug(x[2])===a.department_id);
-  const label=({planned:"PLANIFICADO",ready:"PREPARADO",working:"TRABAJANDO",paused:"PAUSADO",error:"ERROR",retired:"RETIRADO"})[a.status]||a.status;
-  return '<div class="agent"><div class="avatar">'+(d?d[0]:"AI")+'</div><div><b>'+esc(a.name)+'</b><small>'+esc(d?d[2]:a.department_id)+' · '+esc(a.role||"")+'</small></div><span class="pill">'+esc(label)+'</span></div>';
+  const badge=agentStateBadge(a.status);
+  return '<div class="agent"><div class="avatar">'+(d?d[0]:"AI")+'</div><div><b>'+esc(a.name)+'</b><small>'+esc(d?d[2]:a.department_id)+' · '+esc(a.role||"")+'</small></div><span class="pill '+badge.cls+'">'+badge.html+'</span></div>';
  }).join("")||'<p class="muted">Todavía no hay puestos registrados.</p>';
 }
 async function refreshCloudDeliverables(){
@@ -277,7 +309,8 @@ function exportBackup(){const blob=new Blob([JSON.stringify({app:"My Virtual Off
 function importBackup(file){const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(!Array.isArray(data.tasks))throw new Error("Formato no válido");if(!confirm("La importación sustituirá las tareas actuales de este navegador. ¿Continuar?"))return;tasks=data.tasks.filter(t=>t&&typeof t.title==="string"&&t.title.trim()).map((t,i)=>({id:t.id??(Date.now()+i),title:t.title.trim().slice(0,240),dept:typeof t.dept==="string"?t.dept.slice(0,100):"Sin asignar",date:typeof t.date==="string"?t.date:"",state:["Pendiente","En curso","Completada"].includes(t.state)?t.state:"Pendiente"}));save();alert("Copia importada correctamente.")}catch(e){alert("No se pudo importar: "+e.message)}};reader.readAsText(file)}
 function stats(){document.getElementById("sTasks").textContent=tasks.filter(t=>t.state!=="Completada").length;document.getElementById("sDone").textContent=tasks.filter(t=>t.state==="Completada").length}
 function renderDepts(){deptGrid.innerHTML=depts.map((d,i)=>'<button class="dept '+(i===selected?'selected':'')+'" data-i="'+i+'"><span class="emoji">'+d[1]+'</span><strong>'+d[2]+'</strong><small>'+d[4].length+' puestos</small></button>').join("");deptGrid.querySelectorAll("button").forEach(b=>b.onclick=()=>{selected=+b.dataset.i;renderDepts();renderDept()});renderDept()}
-function renderDept(){let d=depts[selected];deptTitle.textContent=d[1]+" "+d[2];deptDesc.textContent=d[3];deptAgents.innerHTML=d[4].map((a,i)=>'<div class="agent"><div class="avatar">'+(i+1)+'</div><div><b>'+a+'</b><small>Puesto definido · conexión pendiente</small></div><span class="pill">DISEÑO</span></div>').join("")}
+function renderDept(){let d=depts[selected];deptTitle.textContent=d[1]+" "+d[2];deptDesc.textContent=d[3];const live=cloudAgents.filter(a=>a.department_id===deptSlug(d[2]));deptAgents.innerHTML=live.length?live.map((a,i)=>{const st=agentStateBadge(a.status);return '<div class="agent"><div class="avatar">'+(i+1)+'</div><div><b>'+esc(a.name)+'</b><small>'+esc(a.role||d[2])+'</small></div><span class="pill '+st.cls+'">'+st.html+'</span></div>'}).join(""):d[4].map((a,i)=>'<div class="agent"><div class="avatar">'+(i+1)+'</div><div><b>'+a+'</b><small>Puesto definido · sin actividad en directo</small></div><span class="pill">SIN DATOS</span></div>').join("")}
+function agentStateBadge(status){if(status==="working")return {cls:"is-working",html:'<span class="live-dot"></span>TRABAJANDO'};if(status==="error")return {cls:"is-error",html:"ERROR"};if(status==="paused")return {cls:"is-review",html:"PAUSADO"};return {cls:"",html:({planned:"PLANIFICADO",ready:"PREPARADO",retired:"RETIRADO"})[status]||String(status||"SIN ESTADO").toUpperCase()}}
 function statusTag(state){const m={green:["mvo-status-green","🟢 CORRECTO"],yellow:["mvo-status-yellow","🟡 REQUIERE TU REVISIÓN"],error:["mvo-status-error","🟡🟥 ERROR / DETENIDO"]};const [cls,label]=m[state]||m.green;return '<span class="mvo-status-tag '+cls+'">'+label+'</span>'}
 function allAgents(){allAgentsEl.innerHTML=depts.flatMap(d=>d[4].map((a,i)=>'<div class="agent"><div class="avatar">'+d[0]+'</div><div><b>'+a+'</b><small>'+d[2]+'</small></div><span class="pill">SIN CONECTAR</span></div>')).join("")}
 function renderTasks(){
