@@ -36,9 +36,9 @@ test("agent workflow has owner-scoped Vault access and review-only output", () =
   assert.match(migration, /queue_mvo_agent_task/);
   assert.match(worker, /job\.job_type === "agent\.execute"/);
   assert.match(worker, /status: "draft"/);
-  assert.match(worker, /status: "review"/);
+  assert.match(worker, /status: requiresPublicationApproval \? "review" : "done"/);\n  assert.match(worker, /job\.payload\?\.publication_asset === true/);
   assert.match(html, /Guardar clave de forma segura/);
   assert.doesNotMatch(html, /Enviar a /);
   assert.match(html, /enqueueAgentTask\(task\.remote_id,agent\.id\)/);
-  assert.match(html, /id="deliverables"/);
+  assert.match(html, /metadata\?\.publication_asset===true/);\n  assert.match(html, /id="deliverables"/);
 });
