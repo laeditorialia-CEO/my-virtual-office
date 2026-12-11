@@ -333,13 +333,12 @@ async function refreshRedesApprovals(){
  target.innerHTML='<p class="muted">Buscando revisiones pendientes…</p>';
  try{
   const approvals=await MVOBackend.list("approvals",100);
-  let deliverables=[];
-  try{deliverables=await MVOBackend.list("deliverables",100);}catch(_){}
+  const deliverables=await MVOBackend.list("deliverables",100).catch(()=>[]);
   const deliverableMap=new Map(deliverables.map(d=>[String(d.id),d]));
   const pending=approvals.filter(a=>a.status==="pending"&&!resolvedRedesApprovalIds.has(String(a.id))&&a.category==="publication"&&(a.payload?.channel==="instagram"||a.payload?.account_handle==="lapandillademedianoche"));
   if(count){count.textContent=String(pending.length);count.classList.toggle("hidden",pending.length===0);}
   target.innerHTML=pending.map(a=>{
-   const title=a.title||"Publicación pendiente de revisión";
+   const title=a.title||"Solicitud pendiente de revisión";
    const date=a.created_at?new Date(a.created_at).toLocaleString("es-ES"):"";
    const linked=deliverableMap.get(String(a.payload?.deliverable_id||""));
    const content=typeof linked?.metadata?.content==="string"?linked.metadata.content:
@@ -348,35 +347,32 @@ async function refreshRedesApprovals(){
     typeof a.payload?.body==="string"?a.payload.body:
     typeof a.description==="string"&&a.description.trim()?a.description:"El contenido completo no está adjunto a esta solicitud.";
    const contentTitle=linked?.title||title;
-   return '<article class="redes-approval-card"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><b>'+esc(title)+'</b>'+statusTag("yellow","REQUIERE TU DECISIÓN")+'</div><small>'+esc(date)+' · Instagram / @lapandillademedianoche</small><p>'+esc(a.description||"Revisa este contenido antes de autorizar su publicación.")+'</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><button class="secondary" type="button" data-redes-read>Leer contenido</button></div><div class="redes-content-preview hidden" style="margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.035)"><b>'+esc(contentTitle)+'</b><pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;max-height:520px;overflow:auto;margin:8px 0 0">'+esc(content)+'</pre></div><div class="redes-approval-actions"><button class="primary" type="button" data-redes-decision="approved" data-approval-id="'+esc(a.id)+'">Aceptar</button><button class="danger" type="button" data-redes-decision="rejected" data-approval-id="'+esc(a.id)+'">Rechazar</button></div></article>';
-  }).join("")||'<p class="muted">No hay revisiones pendientes. Cuando un agente envíe una publicación para tu autorización, aparecerá aquí automáticamente al actualizar.</p>';
-  target.querySelectorAll("[data-redes-read]").forEach(button=>button.onclick=()=>{
-   const preview=button.closest(".redes-approval-card")?.querySelector(".redes-content-preview");
-   if(!preview)return;
-   const opening=preview.classList.contains("hidden");
-   preview.classList.toggle("hidden",!opening);
-   button.textContent=opening?"Ocultar contenido":"Leer contenido";
-  });
+   const internal=Boolean(a.payload?.internal_report)||a.payload?.publication_asset===false;
+   return '<article class="redes-approval-card" data-approval-card="'+esc(a.id)+'"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><b>'+esc(title)+'</b>'+statusTag("yellow","REQUIERE TU DECISIÓN")+'</div><small>'+esc(date)+' · Instagram / @lapandillademedianoche'+(internal?' · DOCUMENTO INTERNO · NO PUBLICA':'')+'</small><p>'+esc(a.description||"Revisa este contenido antes de decidir.")+'</p><details class="redes-content-details" style="margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.035)"><summary style="cursor:pointer;font-weight:700">Leer contenido completo</summary><div style="margin-top:12px"><b>'+esc(contentTitle)+'</b><pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;max-height:60vh;overflow:auto;margin:8px 0 0">'+esc(content)+'</pre></div></details><div class="redes-approval-actions"><button class="primary" type="button" data-redes-decision="approved" data-approval-id="'+esc(a.id)+'">Aceptar</button><button class="danger" type="button" data-redes-decision="rejected" data-approval-id="'+esc(a.id)+'">Rechazar</button></div></article>';
+  }).join("")||'<p class="muted">No hay revisiones pendientes. Las nuevas solicitudes aparecerán aquí automáticamente al actualizar.</p>';
   target.querySelectorAll("[data-redes-decision]").forEach(button=>{
    button.onclick=async()=>{
+    if(button.disabled)return;
     const decision=button.dataset.redesDecision;
     const card=button.closest(".redes-approval-card");
-    button.disabled=true;
+    const actionButtons=card?.querySelectorAll("[data-redes-decision]")||[button];
+    actionButtons.forEach(b=>b.disabled=true);
     card?.querySelector(".redes-action-error")?.remove();
     try{
-     await MVOBackend.decideApproval(button.dataset.approvalId,decision,"Decisión tomada por el titular desde Redes en My Virtual Office.");
+     const result=await MVOBackend.decideApproval(button.dataset.approvalId,decision,"Decisión tomada por el titular desde Redes en My Virtual Office.");
+     if(!result?.ok)throw new Error(result?.message||"El servidor no confirmó la decisión.");
      resolvedRedesApprovalIds.add(String(button.dataset.approvalId));
      if(card)card.remove();
      await refreshRedesApprovals();
     }catch(error){
-     button.disabled=false;
+     actionButtons.forEach(b=>b.disabled=false);
      const reason=String(error?.message||error||"Error desconocido");
      const notice=document.createElement("div");
      notice.className="redes-action-error";
      notice.setAttribute("role","alert");
      notice.style.cssText="margin-top:12px;padding:12px;border:1px solid #d97757;border-radius:10px;background:rgba(217,119,87,.09);";
      const heading=document.createElement("b");
-     heading.textContent="Acción cancelada · Solicitud conservada";
+     heading.textContent="No se ha podido registrar la decisión. La solicitud sigue pendiente.";
      const detail=document.createElement("p");
      detail.style.margin="6px 0 10px";
      detail.textContent="Motivo: "+reason;
@@ -390,7 +386,11 @@ async function refreshRedesApprovals(){
     }
    };
   });
- }catch(error){target.innerHTML='<p class="muted">No se pudieron cargar las revisiones: '+esc(error.message||String(error))+'</p>';}
+ }catch(error){
+  if(count)count.classList.add("hidden");
+  target.innerHTML='<p class="muted">No se pudieron cargar las revisiones: '+esc(error.message||String(error))+'</p><button class="secondary" type="button" id="retryRedesApprovals">Volver a cargar</button>';
+  document.getElementById("retryRedesApprovals")?.addEventListener("click",refreshRedesApprovals,{once:true});
+ }
 }
 async function persistCloudTask(t){
  if(!backendSessionActive||!t?.remote_id)return;
@@ -559,7 +559,7 @@ renderDepts();allAgents();renderTasks();stats();renderOffice3D();
 // Register the app-shell service worker on HTTPS hosting (including GitHub Pages).
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=mvo53', { scope: './' })
+    navigator.serviceWorker.register('./sw.js?v=mvo54', { scope: './' })
       .catch(error => console.warn('My Virtual Office: service worker unavailable', error));
   }, { once: true });
 }
