@@ -55,6 +55,27 @@
   mtfPanel.style.marginTop = "12px";
   mtfPanel.innerHTML = '<div class="sectionhead"><div><h3>Motor de estructura multitemporal</h3><p class="muted small">4H / 1H contexto · 15M confirmación · 5M / 1M ejecución</p></div><button id="runMtf" class="btn">Analizar 5 temporalidades</button></div><div id="mtfStatus" class="small muted">Análisis bajo demanda. Solo lectura técnica; no envía órdenes.</div><div id="mtfResults" class="market-scroll"><div class="empty">Introduce un par en el analizador de velas y pulsa analizar.</div></div><p class="small muted">Busca estructura, ruptura de swing, barrido de liquidez y retroceso OTE 0,60–0,70. Son heurísticas descriptivas, no señales ni probabilidades. La confirmación visual y el control de riesgo siguen siendo necesarios.</p>';
   $("candleForm")?.insertAdjacentElement("afterend", mtfPanel);
+  const riskPanel = document.createElement("section");
+  riskPanel.className = "panel";
+  riskPanel.style.marginTop = "12px";
+  riskPanel.innerHTML = '<div class="sectionhead"><div><h3>Calculadora de riesgo y tamaño</h3><p class="muted small">Calcula exposición teórica antes de registrar una operación.</p></div><span class="tag">Solo cálculo</span></div><div class="form-grid"><label>Capital de la cuenta<input id="riskCapital" type="number" min="0" step="any" value="1000"></label><label>Riesgo por operación (%)<input id="riskPercent" type="number" min="0.01" max="100" step="0.01" value="1"></label><label>Precio de entrada<input id="riskEntry" type="number" min="0" step="any" placeholder="Ej. 65000"></label><label>Precio del stop loss<input id="riskStop" type="number" min="0" step="any" placeholder="Ej. 64500"></label><label>Apalancamiento (informativo)<input id="riskLeverage" type="number" min="1" step="1" value="1"></label><label>Dirección<select id="riskSide"><option value="long">Long</option><option value="short">Short</option></select></label></div><div id="riskOutput" class="grid" style="margin-top:12px"><div class="empty">Introduce entrada y stop para calcular el tamaño.</div></div><p class="small muted">Estimación sin comisiones, financiación, deslizamiento ni requisitos de margen del exchange. El apalancamiento no reduce la pérdida económica del movimiento de precio. Comprueba las reglas y el tamaño mínimo del mercado antes de operar.</p>';
+  mtfPanel.insertAdjacentElement("afterend", riskPanel);
+  const riskInputs=["riskCapital","riskPercent","riskEntry","riskStop","riskLeverage","riskSide"].map($id=> $($id));
+  const calculateRisk=()=>{
+    const capital=Number($("riskCapital").value),pct=Number($("riskPercent").value),entry=Number($("riskEntry").value),stop=Number($("riskStop").value),lev=Number($("riskLeverage").value),side=$("riskSide").value;
+    const out=$("riskOutput");
+    if(!(capital>0&&pct>0&&pct<=100&&entry>0&&stop>0&&lev>=1)){
+      out.innerHTML='<div class="empty">Completa los valores con números positivos; el riesgo debe estar entre 0,01 % y 100 %.</div>';return;
+    }
+    const distance=side==="long"?entry-stop:stop-entry;
+    if(distance<=0){out.innerHTML='<div class="empty">El stop debe estar por debajo de la entrada en Long y por encima en Short.</div>';return;}
+    const riskCash=capital*pct/100,qty=riskCash/distance,notional=qty*entry,margin=notional/lev,stopPct=distance/entry*100;
+    const fmt=n=>n.toLocaleString("es-ES",{maximumFractionDigits:8});
+    out.innerHTML=[["Pérdida máxima teórica",fmt(riskCash)+" (moneda de la cuenta)"],["Distancia al stop",fmt(distance)+" · "+fmt(stopPct)+"%"],["Cantidad estimada",fmt(qty)],["Exposición nominal",fmt(notional)],["Margen teórico a "+fmt(lev)+"x",fmt(margin)]].map(([a,b])=>'<div class="card"><strong>'+safe(b)+'</strong><small>'+safe(a)+'</small></div>').join("");
+  };
+  riskInputs.forEach(el=>el?.addEventListener("input",calculateRisk));
+  calculateRisk();
+
   const pivotAt = (bars, index, field, span=2) => {
     const value = Number(bars[index]?.[field]);
     if (!Number.isFinite(value)) return false;
