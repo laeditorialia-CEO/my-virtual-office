@@ -1,4 +1,4 @@
-const CACHE_NAME = "mvo-shell-v50";
+const CACHE_NAME = "mvo-shell-v51";
 const CORE_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", event => {
