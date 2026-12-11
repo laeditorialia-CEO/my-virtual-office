@@ -25,7 +25,7 @@
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.msg || ("HTTP " + response.status));
       if (!Array.isArray(payload) || payload.length < 20) throw new Error("El proveedor no devolvió suficientes velas para analizar.");
-      const candles = payload.map(k => ({ time:k[0], open:+k[1], high:+k[2], low:+k[3], close:+k[4], volume:+k[5] }));
+      const candles = payload.map(k => ({ time:k[0], closeTime:k[6], open:+k[1], high:+k[2], low:+k[3], close:+k[4], volume:+k[5] })).filter(c => c.closeTime < Date.now());
       const ema = period => {
         const alpha = 2 / (period + 1);
         let value = candles[0].close;
