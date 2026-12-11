@@ -324,6 +324,7 @@ async function refreshCloudDeliverables(){
   }).join("")||'<p class="muted">Todavía no hay entregables.</p>';
  }catch(error){target.innerHTML='<p class="muted">No se pudo cargar el contenido: '+esc(error.message||String(error))+'</p>';}
 }
+const resolvedRedesApprovalIds=new Set();
 async function refreshRedesApprovals(){
  const target=document.getElementById("redesApprovals"),count=document.getElementById("redesReviewCount");
  if(!target)return;
@@ -331,7 +332,7 @@ async function refreshRedesApprovals(){
  target.innerHTML='<p class="muted">Buscando revisiones pendientes…</p>';
  try{
   const approvals=await MVOBackend.list("approvals",100);
-  const pending=approvals.filter(a=>a.status==="pending"&&a.category==="publication"&&(a.payload?.channel==="instagram"||a.payload?.account_handle==="lapandillademedianoche"));
+  const pending=approvals.filter(a=>a.status==="pending"&&!resolvedRedesApprovalIds.has(String(a.id))&&a.category==="publication"&&(a.payload?.channel==="instagram"||a.payload?.account_handle==="lapandillademedianoche"));
   if(count){count.textContent=String(pending.length);count.classList.toggle("hidden",pending.length===0);}
   target.innerHTML=pending.map(a=>{
    const title=a.title||"Publicación pendiente de revisión";
@@ -344,6 +345,7 @@ async function refreshRedesApprovals(){
    const card=button.closest(".redes-approval-card");button.disabled=true;
    try{
     await MVOBackend.decideApproval(button.dataset.approvalId,decision,"Decisión tomada por el titular desde Redes en My Virtual Office.");
+    resolvedRedesApprovalIds.add(String(button.dataset.approvalId));
     if(card)card.remove();
     await refreshRedesApprovals();
    }catch(error){button.disabled=false;const m=document.getElementById("setupMessage");if(m){m.textContent="No se pudo registrar la decisión: "+(error.message||error);m.classList.add("error");}}
@@ -517,7 +519,7 @@ renderDepts();allAgents();renderTasks();stats();renderOffice3D();
 // Register the app-shell service worker on HTTPS hosting (including GitHub Pages).
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=mvo47', { scope: './' })
+    navigator.serviceWorker.register('./sw.js?v=mvo48', { scope: './' })
       .catch(error => console.warn('My Virtual Office: service worker unavailable', error));
   }, { once: true });
 }
