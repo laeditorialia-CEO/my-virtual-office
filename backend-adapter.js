@@ -320,6 +320,7 @@
 
 // Carga el panel privado de Dirección General sin alterar la sesión ni las credenciales.
 (function(){
+  if (typeof document === 'undefined') return;
   const loadOwnerPanel = () => {
     if (document.querySelector('script[data-mvo-owner-panel]')) return;
     const script = document.createElement('script');
