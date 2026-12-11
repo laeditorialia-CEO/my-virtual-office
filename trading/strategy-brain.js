@@ -83,14 +83,11 @@ function showIdea(x){
  const maRead=ma20v===null||ma50v===null?"Histórico insuficiente para SMA 20/50":(ma20v>ma50v?"SMA 20 por encima de SMA 50 (sesgo alcista)":ma20v<ma50v?"SMA 20 por debajo de SMA 50 (sesgo bajista)":"SMA 20 y SMA 50 prácticamente iguales");
  const overlap=x.ob_zone&&x.ote_zone?Math.max(0,Math.min(Math.max(...x.ob_zone),Math.max(...x.ote_zone))-Math.max(Math.min(...x.ob_zone),Math.min(...x.ote_zone))):0;
  const reason=(String(x.pattern||"").toLowerCase().includes("ruptura")?"Ruptura de OB menor y retesteo de la zona OB/OTE con rechazo. ":"Confluencia de zona de Order Block y retroceso OTE con rechazo. ")+(isLong?"Sesgo esperado LONG: continuación alcista tras defender la zona. ":"Sesgo esperado SHORT: continuación bajista tras rechazar la zona. ")+maRead+". "+(overlap>0?"OB y OTE presentan solapamiento, reforzando la confluencia.":"La zona OB/OTE no muestra solapamiento medible.");
- const probability=Number.isFinite(Number(x.success_probability))?Math.max(0,Math.min(100,Number(x.success_probability))).toFixed(1)+"%":"No calibrada";
+ const probability=x.success_probability!==undefined&&x.success_probability!==null&&Number.isFinite(Number(x.success_probability))?Math.max(0,Math.min(100,Number(x.success_probability))).toFixed(1)+"%":"No calibrada";
  $("ideaNumbers").innerHTML=[
  ["Precio de referencia",fmt(x.price)],["Entrada de referencia",fmt(x.entry_reference)],["Zona de entrada",fmt(x.entry_zone[0])+" – "+fmt(x.entry_zone[1])],["Order Block (OB)",x.ob_zone?fmt(x.ob_zone[0])+" – "+fmt(x.ob_zone[1]):"No disponible"],["OTE 0,62–0,705",x.ote_zone?fmt(x.ote_zone[0])+" – "+fmt(x.ote_zone[1]):"No disponible"],["SMA 20 / SMA 50",ma20v===null||ma50v===null?"Histórico insuficiente":fmt(ma20v)+" / "+fmt(ma50v)],["Stop Loss",fmt(x.invalidation)],["Take Profits",Object.entries(x.targets_r||{}).map(([k,v])=>k+" · "+fmt(v)).join(" / ")||"—"],["Probabilidad histórica de éxito",probability]
  ].map(([k,v])=>'<div class="card"><small class="muted">'+safe(k)+'</small><strong>'+safe(v)+'</strong></div>').join("");
- const isBreak=String(x.pattern||"").toLowerCase().includes("ruptura");
- $("ideaPattern").textContent=isBreak
-  ?"Ruptura de OB menor, retesteo de la zona OB/OTE 0,60–0,70, rechazo y continuación en "+String(x.side||"").toUpperCase()+"."
-  :"Confluencia de OB y OTE 0,60–0,70, rechazo y continuación en "+String(x.side||"").toUpperCase()+".";
+ $("ideaPattern").textContent=reason+" Probabilidad estimada: "+probability+". Solo se mostrará un porcentaje cuando el escáner aporte una tasa de acierto obtenida de backtest validado para ese patrón y temporalidad; no se inventa una cifra.";
  $("ideaSource").textContent="Fuente: "+(x.source||"No indicada")+" · Estado: "+(x.status||"ACTIVATED")+" · Activación: "+new Date(x.activated_at).toLocaleString("es-ES");
  $("ideaChartWrap").querySelector(".idea-chart-hit").onclick=()=>openLargeImage(x,svg);
  detail.scrollIntoView({behavior:"smooth",block:"start"});
