@@ -9,6 +9,7 @@ FRAMES=("4h","1h","15m","5m","1m")
 PHEMEX_RES={"1m":60,"5m":300,"15m":900,"1h":3600,"4h":14400}
 PHEMEX_MAX_SYMBOLS=25
 PHEMEX_MAX_TICKER_CHECKS=100
+PHEMEX_KLINE_LIMIT=100
 LIMIT=180
 MAX_SYMBOLS=40
 EXCLUDED_BASES={"USDC","USDT","FDUSD","TUSD","USDP","DAI","USDE","PYUSD","BUSD","EUR","AEUR","USTC","USDD","FRAX","USD1"}
@@ -60,7 +61,7 @@ def phemex_universe():
 
 def phemex_bars(symbol, tf):
     response=phemex_get("/exchange/public/md/v2/kline/last",{
-        "symbol":symbol,"resolution":PHEMEX_RES[tf],"limit":LIMIT
+        "symbol":symbol,"resolution":PHEMEX_RES[tf],"limit":PHEMEX_KLINE_LIMIT
     })
     if response.get("code")!=0:
         raise RuntimeError("Phemex kline API: "+str(response.get("msg","unknown error")))
