@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independent per-timeframe OB/OTE opportunity scanner. Public Binance Spot data only."""
+"""Independent per-timeframe OB/OTE scanner for Binance Spot and Phemex USDT perpetuals."""
 import json, os, time, urllib.request, urllib.parse
 from datetime import datetime, timezone
 
@@ -8,6 +8,7 @@ PHEMEX_BASE="https://api.phemex.com"
 FRAMES=("4h","1h","15m","5m","1m")
 PHEMEX_RES={"1m":60,"5m":300,"15m":900,"1h":3600,"4h":14400}
 PHEMEX_MAX_SYMBOLS=25
+PHEMEX_MAX_TICKER_CHECKS=100
 LIMIT=180
 MAX_SYMBOLS=40
 EXCLUDED_BASES={"USDC","USDT","FDUSD","TUSD","USDP","DAI","USDE","PYUSD","BUSD","EUR","AEUR","USTC","USDD","FRAX","USD1"}
@@ -36,6 +37,8 @@ def phemex_universe():
         symbol=product.get("symbol","")
         status=product.get("status","Listed")
         if not symbol.endswith("USDT") or status not in ("Listed","Trading","Normal",""):
+            continue
+        if product.get("quoteCurrency","USDT")!="USDT":
             continue
         base=symbol[:-4]
         if base in EXCLUDED_BASES or any(base.endswith(x) for x in EXCLUDED_SUFFIXES):
@@ -212,9 +215,9 @@ def main():
              "opportunities":results,"errors":errors[:50],
              "limitations":["Each timeframe is analyzed independently; no higher-timeframe confirmation gate.",
              "Both long and short setups are evaluated with equal priority; sorted by activation time.",
-             "Heuristic OB/OTE detection; requires human verification. Signals use the latest closed candle only. No orders are sent.",
+             "Heuristic OB/OTE detection; recent closed candles are checked to reduce missed short-timeframe activations. Human verification required; no orders are sent.",
              "GitHub Actions schedule is nominally every 5 minutes and is not guaranteed real-time."]}
     os.makedirs("trading/data",exist_ok=True)
     with open("trading/data/opportunities.json","w",encoding="utf-8") as f: json.dump(payload,f,ensure_ascii=False,separators=(",",":"))
-    print("Scanned",len(symbols),"symbols /",len(symbols)*len(FRAMES),"timeframes; activated:",len(results),"errors:",len(errors))
+    print("Scanned",binance_count,"Binance spot +",len(phemex_symbols),"Phemex perpetual symbols /",total_symbols*len(FRAMES),"timeframes; activated:",len(results),"errors:",len(errors))
 if __name__=="__main__": main()
