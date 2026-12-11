@@ -8,8 +8,8 @@ PHEMEX_BASE="https://api.phemex.com"
 FRAMES=("4h","1h","15m","5m","1m","1d","1w")
 BINANCE_FRAMES=FRAMES+("1d","1w")
 PHEMEX_RES={"1m":60,"5m":300,"15m":900,"1h":3600,"4h":14400,"1d":86400,"1w":604800}
-PHEMEX_MAX_SYMBOLS=15
-PHEMEX_MAX_TICKER_CHECKS=25
+PHEMEX_MAX_SYMBOLS=10
+PHEMEX_MAX_TICKER_CHECKS=15
 PHEMEX_KLINE_LIMIT=100
 LIMIT=120
 MAX_SYMBOLS=25
@@ -102,7 +102,7 @@ def phemex_universe():
                 candidates.append((turnover,symbol))
         except Exception:
             continue
-        time.sleep(.025)
+        time.sleep(.12)
     candidates.sort(reverse=True)
     return [symbol for _,symbol in candidates[:PHEMEX_MAX_SYMBOLS]]
 
@@ -257,7 +257,7 @@ def main():
                     results.extend(found)
             except Exception as exc:
                 errors.append({"source":"Phemex Perpetual Futures","symbol":symbol,"timeframe":tf,"error":str(exc)[:180]})
-            time.sleep(.035)
+            time.sleep(.12)
     # Broad non-crypto coverage through Yahoo Finance public chart data.
     yahoo_counts={k:0 for k in YAHOO_UNIVERSE}
     yahoo_frames=("1h","4h","1d","1w")
@@ -290,7 +290,7 @@ def main():
     results.sort(key=lambda x:x["activated_at"],reverse=True)
     total_symbols=binance_count+len(phemex_symbols)
     payload={"updated_at":datetime.now(timezone.utc).isoformat(),"source":"Binance Spot + Phemex Perpetual Futures + Yahoo Finance public chart data",
-             "universe":"Top 25 non-stablecoin Binance USDT spot pairs by quote volume + top 15 by turnover among first 25 eligible Phemex contracts + curated Yahoo Finance symbols: 11 equities/ETFs, 5 commodities, 3 forex pairs, 3 indices",
+             "universe":"Top 25 non-stablecoin Binance USDT spot pairs by quote volume + top 10 by turnover among first 15 eligible Phemex contracts + curated Yahoo Finance symbols: 11 equities/ETFs, 5 commodities, 3 forex pairs, 3 indices",
              "timeframes":{"Binance Spot":list(BINANCE_FRAMES),"Phemex Perpetual Futures":list(FRAMES),"Yahoo Finance":list(yahoo_frames)},"symbols_scanned":total_symbols+sum(yahoo_counts.values()),"frames_scanned":binance_count*len(BINANCE_FRAMES)+len(phemex_symbols)*len(FRAMES)+sum(yahoo_frame_counts.values()),
              "binance_symbols_scanned":binance_count,"phemex_symbols_scanned":len(phemex_symbols),"yahoo_symbols_scanned":yahoo_counts,"yahoo_timeframes_scanned":yahoo_frame_counts,
              "opportunities":results,"errors":errors[:50],
