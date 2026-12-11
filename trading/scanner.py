@@ -9,7 +9,7 @@ FRAMES=("4h","1h","15m","5m","1m")
 BINANCE_FRAMES=FRAMES+("1d","1w")
 PHEMEX_RES={"1m":60,"5m":300,"15m":900,"1h":3600,"4h":14400}
 PHEMEX_MAX_SYMBOLS=25
-PHEMEX_MAX_TICKER_CHECKS=100
+PHEMEX_MAX_TICKER_CHECKS=40
 PHEMEX_KLINE_LIMIT=100
 LIMIT=180
 MAX_SYMBOLS=40
@@ -72,7 +72,7 @@ def aggregate_bars(data, duration_ms, offset_ms=0):
 def phemex_get(path, params=None):
     url=PHEMEX_BASE+path+("?"+urllib.parse.urlencode(params) if params else "")
     req=urllib.request.Request(url,headers=UA)
-    with urllib.request.urlopen(req,timeout=18) as res:
+    with urllib.request.urlopen(req,timeout=10) as res:
         return json.loads(res.read().decode())
 
 def phemex_universe():
@@ -260,6 +260,7 @@ def main():
     # Broad non-crypto coverage through Yahoo Finance public chart data.
     yahoo_counts={k:0 for k in YAHOO_UNIVERSE}
     yahoo_frames=("1h","4h","1d","1w")
+    yahoo_frame_counts={tf:0 for tf in yahoo_frames}
     for asset_class, symbols_yf in YAHOO_UNIVERSE.items():
         for symbol in symbols_yf:
             try:
@@ -270,6 +271,7 @@ def main():
                 for tf in yahoo_frames:
                     candles=series[tf]
                     if len(candles)<70: continue
+                    yahoo_frame_counts[tf]+=1
                     lookback=max(2,min(30,(REPLAY_WINDOW_MS//TF_MS[tf])+1))
                     for end in range(max(70,len(candles)-lookback+1),len(candles)+1):
                         found=[x for x in detect(symbol,tf,candles[:end]) if x.get("id")]
@@ -287,9 +289,9 @@ def main():
     results.sort(key=lambda x:x["activated_at"],reverse=True)
     total_symbols=binance_count+len(phemex_symbols)
     payload={"updated_at":datetime.now(timezone.utc).isoformat(),"source":"Binance Spot + Phemex Perpetual Futures + Yahoo Finance public chart data",
-             "universe":"Top 40 non-stablecoin Binance USDT spot pairs by quote volume + top 25 active Phemex USDT perpetuals by 24h turnover",
-             "timeframes":{"Binance Spot":list(BINANCE_FRAMES),"Phemex Perpetual Futures":list(FRAMES)},"symbols_scanned":total_symbols+sum(yahoo_counts.values()),"frames_scanned":binance_count*len(BINANCE_FRAMES)+len(phemex_symbols)*len(FRAMES)+sum(yahoo_counts.values())*len(yahoo_frames),
-             "binance_symbols_scanned":binance_count,"phemex_symbols_scanned":len(phemex_symbols),"yahoo_symbols_scanned":yahoo_counts,
+             "universe":"Top 40 non-stablecoin Binance USDT spot pairs by quote volume + top 25 by turnover among first 40 eligible Phemex contracts + curated Yahoo Finance symbols: 11 equities/ETFs, 5 commodities, 3 forex pairs, 3 indices",
+             "timeframes":{"Binance Spot":list(BINANCE_FRAMES),"Phemex Perpetual Futures":list(FRAMES),"Yahoo Finance":list(yahoo_frames)},"symbols_scanned":total_symbols+sum(yahoo_counts.values()),"frames_scanned":binance_count*len(BINANCE_FRAMES)+len(phemex_symbols)*len(FRAMES)+sum(yahoo_frame_counts.values()),
+             "binance_symbols_scanned":binance_count,"phemex_symbols_scanned":len(phemex_symbols),"yahoo_symbols_scanned":yahoo_counts,"yahoo_timeframes_scanned":yahoo_frame_counts,
              "opportunities":results,"errors":errors[:50],
              "limitations":["Each timeframe is analyzed independently; no higher-timeframe confirmation gate.",
              "Yahoo Finance adds equities, ETFs, commodities, forex and indices on 1h, 4h, 1d and 1w. Its public chart endpoint is unofficial and may be delayed, rate-limited or unavailable; failures are reported per symbol.",
@@ -298,5 +300,5 @@ def main():
              "GitHub Actions schedule is nominally every 5 minutes and is not guaranteed real-time."]}
     os.makedirs("trading/data",exist_ok=True)
     with open("trading/data/opportunities.json","w",encoding="utf-8") as f: json.dump(payload,f,ensure_ascii=False,separators=(",",":"))
-    print("Scanned",binance_count,"Binance spot +",len(phemex_symbols),"Phemex perpetual +",sum(yahoo_counts.values()),"Yahoo Finance symbols; activated:",len(results),"errors:",len(errors))
+    print("Scanned",binance_count,"Binance spot +",len(phemex_symbols),"Phemex perpetual +",sum(yahoo_counts.values()),"Yahoo Finance symbols /",binance_count*len(BINANCE_FRAMES)+len(phemex_symbols)*len(FRAMES)+sum(yahoo_frame_counts.values()),"symbol-timeframe combinations; activated:",len(results),"errors:",len(errors))
 if __name__=="__main__": main()
