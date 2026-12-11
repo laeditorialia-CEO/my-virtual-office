@@ -344,6 +344,7 @@ async function refreshRedesApprovals(){
    const decision=button.dataset.redesDecision;
    // El clic explícito en Aceptar/Rechazar es la confirmación del titular; evitar confirm() nativo, que puede quedar bloqueado en Android/PWA.
    const card=button.closest(".redes-approval-card");button.disabled=true;
+   card?.querySelector(".redes-action-error")?.remove();
    try{
     await MVOBackend.decideApproval(button.dataset.approvalId,decision,"Decisión tomada por el titular desde Redes en My Virtual Office.");
     resolvedRedesApprovalIds.add(String(button.dataset.approvalId));
@@ -351,18 +352,28 @@ async function refreshRedesApprovals(){
     await refreshRedesApprovals();
    }catch(error){
     button.disabled=false;
-    const reason=String(error?.message||error||"Error desconocido");
-    let guidance="La decisión se ha cancelado y no se ha guardado. Puedo investigar y corregir los fallos de la oficina; si el bloqueo depende de permisos o configuración privada de Supabase, te diré exactamente qué falta y si requiere tu intervención.";
+    let reason=String(error?.message||error||"Error desconocido");
+    try{
+     const response=error?.context;
+     if(response&&typeof response.clone==="function"){
+      const detail=await response.clone().json();
+      reason=String(detail?.message||detail?.error||reason);
+     }
+    }catch(_){}
+    let guidance="La solicitud sigue pendiente. Este error puede corregirse desde el código o requerir permisos/configuración de Supabase; el motivo anterior permite identificarlo. Puedes volver a intentarlo sin perder la solicitud.";
     if(/session|sesión|token|caducad|inicia sesión|authenticated/i.test(reason)){
-      guidance="La decisión se ha cancelado y no se ha guardado. La sesión de la oficina no está validada. Puedo revisar el flujo de acceso; vuelve a iniciar sesión y reintenta.";
+      guidance="La solicitud sigue pendiente. La sesión no es válida: inicia sesión de nuevo y vuelve a intentarlo.";
     }else if(/permission|not authorized|unauthorized|row.level|rls|policy|forbidden|403/i.test(reason)){
-      guidance="La decisión se ha cancelado y no se ha guardado. Supabase está rechazando los permisos. Puedo revisar el código; si falta una política o permiso del proyecto, necesitaré corregir la configuración de Supabase.";
+      guidance="La solicitud sigue pendiente. Supabase está rechazando los permisos. Puedo corregir el código; si falta una política o permiso del proyecto, requiere intervenir en Supabase.";
     }else if(/function|edge|404|not found|failed to send a request|network|fetch/i.test(reason)){
-      guidance="La decisión se ha cancelado y no se ha guardado. La función de Supabase no responde o no está disponible. Puedo revisar y corregir la integración; si falta desplegarla en Supabase, te indicaré ese paso.";
+      guidance="La solicitud sigue pendiente. La función de Supabase no responde o no está disponible. Puedo corregir la integración; si la función no está desplegada, requiere intervención en Supabase.";
     }
     let notice=card?.querySelector(".redes-action-error");
     if(!notice&&card){notice=document.createElement("div");notice.className="redes-action-error";notice.setAttribute("role","alert");notice.style.cssText="margin-top:12px;padding:12px;border:1px solid #d97757;border-radius:10px;background:rgba(217,119,87,.09);";card.appendChild(notice);}
-    if(notice)notice.innerHTML='<b>Acción cancelada · No se ha guardado</b><p style="margin:6px 0">Motivo: '+esc(reason)+'</p><p style="margin:0">'+esc(guidance)+'</p>';
+    if(notice)notice.innerHTML='<b>Acción cancelada · Solicitud conservada</b><p style="margin:6px 0">Motivo concreto: '+esc(reason)+'</p><p style="margin:0 0 10px">'+esc(guidance)+'</p><button type="button" class="primary redes-retry-button">Volver a intentarlo</button>';
+    const retry=notice?.querySelector(".redes-retry-button");
+    if(retry)retry.onclick=()=>{retry.disabled=true;button.disabled=false;button.click();};
+   }
    }
   });
  }catch(error){target.innerHTML='<p class="muted">No se pudieron cargar las revisiones: '+esc(error.message||String(error))+'</p>';}
