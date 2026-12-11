@@ -336,25 +336,3 @@
   });
 })(window);
 
-// Carga el panel privado de Dirección General sin alterar la sesión ni las credenciales.
-(function(){
-  if (typeof document === 'undefined') return;
-  const loadOwnerPanel = () => {
-    if (document.querySelector('script[data-mvo-owner-panel]')) return;
-    const script = document.createElement('script');
-    script.src = './owner-panel.js?v=4';
-    script.defer = true;
-    script.dataset.mvoOwnerPanel = 'true';
-    script.onload = () => {
-      const metricool = document.createElement("script");
-      metricool.src = "./metricool-panel.js?v=2";
-      metricool.defer = true;
-      metricool.dataset.mvoMetricoolPanel = "true";
-      document.head.appendChild(metricool);
-    };
-    document.head.appendChild(script);
-  };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadOwnerPanel, { once: true });
-  else loadOwnerPanel();
-})();
-
