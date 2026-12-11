@@ -25,8 +25,8 @@ async function executeAgentJob(job: Record<string, any>) {
     .eq("id", job.agent_id).eq("owner_id", job.owner_id).single();
   if (agentError || !agent) throw new Error("Agent not found or not owned by this account");
   if (!["ready", "queued", "working"].includes(String(agent.status))) throw new Error("Agent is paused or not ready to execute assigned work");
-  const provider = String(agent.provider_key || "");
-  if (agent.department_id !== task.department_id || !["openai", "gemini"].includes(provider)) {
+  let provider = String(agent.provider_key || "");
+  if (agent.department_id !== task.department_id || !["openai", "gemini", "groq"].includes(provider)) {
     throw new Error("Agent provider or department configuration is invalid");
   }
 
@@ -36,7 +36,7 @@ async function executeAgentJob(job: Record<string, any>) {
   if (keyError || typeof apiKey !== "string" || !apiKey) throw new Error(`${provider} credential is not configured in Vault`);
 
   const config = agent.configuration && typeof agent.configuration === "object" ? agent.configuration : {};
-  const model = typeof config.model === "string" ? config.model : (provider === "gemini" ? "gemini-3.6-flash" : "gpt-4.1-mini");
+  let model = typeof config.model === "string" ? config.model : (provider === "gemini" ? "gemini-3.6-flash" : provider === "groq" ? "openai/gpt-oss-20b" : "gpt-4.1-mini");
   const role = String(agent.role || agent.name || "especialista").slice(0, 1000);
   const title = String(task.title || "").slice(0, 500);
   const description = String(task.description || "").slice(0, 12000);
@@ -74,38 +74,82 @@ async function executeAgentJob(job: Record<string, any>) {
   ].filter(Boolean).join("\\n\\n");
   const userPrompt = `TAREA: ${title}\\n\\nDESCRIPCIÓN Y CONTEXTO:\\n${description || "Sin contexto adicional."}\\n\\n${metricoolContext ? metricoolContext + "\\n\\n" : ""}Prepara el entregable y añade al final una sección breve de comprobaciones y asuntos pendientes.`;
 
-  let response: Response;
-  if (provider === "gemini") {
-    response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-      method: "POST",
-      headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemPrompt }] },
-        contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-        generationConfig: { temperature: 0.35, maxOutputTokens: 6000 }
-      }),
-      signal: AbortSignal.timeout(90000)
-    });
-  } else {
-    response = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model, temperature: 0.35, max_tokens: 6000,
-        messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }]
-      }),
-      signal: AbortSignal.timeout(90000)
-    });
+  const primaryProvider = provider;
+  const providerOrder = [primaryProvider, ...(["gemini", "openai", "groq"].filter((p) => p !== primaryProvider))];
+  const configuredModels = config.provider_models && typeof config.provider_models === "object" ? config.provider_models : {};
+  let content = "";
+  let activeProvider = "";
+  let activeModel = "";
+  const providerErrors: string[] = [];
+  for (const candidate of providerOrder) {
+    let candidateKey = candidate === primaryProvider ? apiKey : "";
+    if (!candidateKey) {
+      const { data: storedKey, error: storedKeyError } = await admin.rpc("get_mvo_provider_key", {
+        p_owner_id: job.owner_id, p_provider: candidate
+      });
+      if (storedKeyError || typeof storedKey !== "string" || !storedKey) {
+        providerErrors.push(candidate + ": credential not configured");
+        continue;
+      }
+      candidateKey = storedKey;
+    }
+    const candidateModel = typeof configuredModels[candidate] === "string"
+      ? configuredModels[candidate]
+      : candidate === primaryProvider
+        ? model
+        : candidate === "gemini" ? "gemini-3.6-flash"
+        : candidate === "groq" ? "openai/gpt-oss-20b"
+        : "gpt-4.1-mini";
+    try {
+      let response: Response;
+      if (candidate === "gemini") {
+        response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(candidateModel)}:generateContent`, {
+          method: "POST",
+          headers: { "x-goog-api-key": candidateKey, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+            generationConfig: { temperature: 0.35, maxOutputTokens: 6000 }
+          }),
+          signal: AbortSignal.timeout(90000)
+        });
+      } else {
+        const baseUrl = candidate === "groq" ? "https://api.groq.com/openai/v1" : "https://api.openai.com/v1";
+        response = await fetch(baseUrl + "/chat/completions", {
+          method: "POST",
+          headers: { "Authorization": `Bearer ${candidateKey}`, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: candidateModel, temperature: 0.35, max_tokens: 6000,
+            messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }]
+          }),
+          signal: AbortSignal.timeout(90000)
+        });
+      }
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        providerErrors.push(candidate + ": " + String(result?.error?.message || (candidate + " API returned " + response.status)).slice(0, 500));
+        continue;
+      }
+      const candidateContent = candidate === "gemini"
+        ? (result?.candidates?.[0]?.content?.parts || []).map((part: any) => typeof part.text === "string" ? part.text : "").join("")
+        : result?.choices?.[0]?.message?.content;
+      if (typeof candidateContent !== "string" || !candidateContent.trim()) {
+        providerErrors.push(candidate + ": empty model response");
+        continue;
+      }
+      content = candidateContent.trim();
+      activeProvider = candidate;
+      activeModel = candidateModel;
+      break;
+    } catch (cause) {
+      providerErrors.push(candidate + ": " + String(cause instanceof Error ? cause.message : cause).slice(0, 500));
+    }
   }
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const message = String(result?.error?.message || `${provider} API returned ${response.status}`);
-    throw new Error(message.slice(0, 1000));
+  if (!content || !activeProvider) {
+    throw new Error("All configured AI providers failed: " + providerErrors.join(" | ").slice(0, 2500));
   }
-  const content = provider === "gemini"
-    ? (result?.candidates?.[0]?.content?.parts || []).map((part: any) => typeof part.text === "string" ? part.text : "").join("")
-    : result?.choices?.[0]?.message?.content;
-  if (typeof content !== "string" || !content.trim()) throw new Error("The model returned an empty deliverable");
+  provider = activeProvider;
+  model = activeModel;
   const deliverableContent = content.trim().slice(0, 60000);
 
   const { data: existingDeliverable, error: existingDeliverableError } = await admin.from("deliverables")
