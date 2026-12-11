@@ -107,7 +107,7 @@ function setStatus(s,ok=false){$("connection").textContent=s;$("connection").sty
 async function startClient(){const {createClient}=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");client=createClient(PROJECT_URL,PUBLIC_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:"mvo-trading-auth-v1"}});return client;}
 async function loadData(){
  const tables=["trading_department_catalog","trading_agent_templates","trading_agents","trading_tasks","trading_reports","trading_watchlists","trading_opportunities","trading_paper_trades"];
- const results=await Promise.all(tables.map(t=>client.from(t).select("*").order("created_at",{ascending:false}).limit(150)));
+ const results=await Promise.all(tables.map(t=>client.from(t).select("*").order((t==="trading_department_catalog"||t==="trading_agent_templates")?"sort_order":"created_at",{ascending:t==="trading_department_catalog"||t==="trading_agent_templates"}).limit(150)));
  for(let i=0;i<tables.length;i++){if(results[i].error)throw results[i].error;}
  cache.departments=results[0].data||[];cache.templates=results[1].data||[];cache.agents=results[2].data||[];cache.tasks=results[3].data||[];cache.reports=results[4].data||[];cache.watch=results[5].data||[];cache.opps=results[6].data||[];cache.trades=results[7].data||[];
  render();
