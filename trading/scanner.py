@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 BASE="https://data-api.binance.vision"
 PHEMEX_BASE="https://api.phemex.com"
 FRAMES=("4h","1h","15m","5m","1m")
+BINANCE_FRAMES=FRAMES+("1d","1w")
 PHEMEX_RES={"1m":60,"5m":300,"15m":900,"1h":3600,"4h":14400}
 PHEMEX_MAX_SYMBOLS=25
 PHEMEX_MAX_TICKER_CHECKS=100
@@ -14,7 +15,7 @@ LIMIT=180
 MAX_SYMBOLS=40
 EXCLUDED_BASES={"USDC","USDT","FDUSD","TUSD","USDP","DAI","USDE","PYUSD","BUSD","EUR","AEUR","USTC","USDD","FRAX","USD1"}
 EXCLUDED_SUFFIXES=("UP","DOWN","BULL","BEAR")
-TF_MS={"1m":60_000,"5m":300_000,"15m":900_000,"1h":3_600_000,"4h":14_400_000}
+TF_MS={"1m":60_000,"5m":300_000,"15m":900_000,"1h":3_600_000,"4h":14_400_000,"1d":86_400_000,"1w":604_800_000}
 REPLAY_WINDOW_MS=20*60_000
 MAX_SIGNAL_AGE_MS=30*60_000
 UA={"User-Agent":"MyVirtualOffice-TradingScanner/1.0"}
@@ -90,7 +91,7 @@ def detect(symbol, tf, data):
     last=data[-1]; prev=data[-2]; prior=data[-61:-2]
     # Reprocess recent closed candles across scheduled runs; reject signals older than the replay window.
     now=int(time.time()*1000)
-    if now-last["close_time"] > MAX_SIGNAL_AGE_MS: return []
+    if now-last["close_time"] > max(MAX_SIGNAL_AGE_MS, int(TF_MS[tf]*1.5)): return []
     hi=max(x["h"] for x in prior); lo=min(x["l"] for x in prior)
     found=[]
     # Bullish and bearish OBs: last opposite candle before a close-through displacement.
@@ -183,7 +184,7 @@ def main():
     results=[]; errors=[]
     for item in symbols:
         symbol=item["symbol"]
-        for tf in FRAMES:
+        for tf in BINANCE_FRAMES:
             try:
                 candles=bars(symbol,tf)
                 # Replay up to 20 minutes of closed candles so 1m/5m/15m activations between runs are not lost.
@@ -219,10 +220,11 @@ def main():
     total_symbols=binance_count+len(phemex_symbols)
     payload={"updated_at":datetime.now(timezone.utc).isoformat(),"source":"Binance Spot + Phemex Perpetual Futures public APIs",
              "universe":"Top 40 non-stablecoin Binance USDT spot pairs by quote volume + top 25 active Phemex USDT perpetuals by 24h turnover",
-             "timeframes":list(FRAMES),"symbols_scanned":total_symbols,"frames_scanned":total_symbols*len(FRAMES),
+             "timeframes":{"Binance Spot":list(BINANCE_FRAMES),"Phemex Perpetual Futures":list(FRAMES)},"symbols_scanned":total_symbols,"frames_scanned":binance_count*len(BINANCE_FRAMES)+len(phemex_symbols)*len(FRAMES),
              "binance_symbols_scanned":binance_count,"phemex_symbols_scanned":len(phemex_symbols),
              "opportunities":results,"errors":errors[:50],
              "limitations":["Each timeframe is analyzed independently; no higher-timeframe confirmation gate.",
+             "Daily and weekly candles are currently scanned on Binance Spot; Phemex remains on 1m through 4h until its longer-interval API mapping is verified.",
              "Both long and short setups are evaluated with equal priority; sorted by activation time.",
              "Heuristic OB/OTE detection; recent closed candles are checked to reduce missed short-timeframe activations. Human verification required; no orders are sent.",
              "GitHub Actions schedule is nominally every 5 minutes and is not guaranteed real-time."]}
