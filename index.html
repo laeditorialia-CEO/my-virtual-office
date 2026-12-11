@@ -143,6 +143,15 @@ body.redes-active .hero{display:none}
 .redes-team-panel{margin-top:14px}.redes-team{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.redes-team-summary{grid-column:1/-1}.redes-card{min-height:128px;padding:13px;text-align:left;border:1px solid #345078;border-radius:13px;background:linear-gradient(145deg,#1b3554,#10213a);color:#eef4ff;display:flex;flex-direction:column;justify-content:space-between;gap:7px;box-shadow:0 5px 15px #030b18aa}.redes-card:active{transform:scale(.98)}.redes-card .emoji{font-size:23px}.redes-card strong{font-size:13px;line-height:1.3}.redes-card small{font-size:10px;color:#a9bad8}.redes-card .redes-state{font-size:10px;font-weight:800}.redes-card .redes-dot{position:static;display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}.redes-card .redes-dot.green{background:#55df91}.redes-card .redes-dot.yellow{background:#ffd477}.redes-card .redes-dot.red{background:#ff8297}
 .redes-profile{margin-top:12px;padding:16px;border:1px solid #41658f;border-radius:14px;background:linear-gradient(145deg,#18334f,#0d1932);color:#edf6ff}.redes-profile h3{margin:0 0 8px}.redes-profile p{font-size:12px;line-height:1.5;color:#c5d3e9}.redes-profile .secondary{margin-top:8px}
 @media(max-width:600px){.office3d-wrap{padding:10px}.office3d-stage{height:420px;min-height:420px}.mvo3d-world{transform:rotateX(-24deg) rotateY(-32deg) scale(.65)}.redes-team{grid-template-columns:repeat(2,minmax(0,1fr))}.redes-card{min-height:132px;padding:11px}}
+/* Apartados internos de Redes */
+.redes-subtabs{display:flex;gap:8px;margin:14px 0 10px;padding:5px;border:1px solid #29436d;border-radius:13px;background:#0d1932}
+.redes-subtab{flex:1;min-height:42px;border:1px solid transparent;border-radius:9px;background:transparent;color:#a9bad8;font-weight:800;font-size:13px}
+.redes-subtab.active{background:linear-gradient(135deg,#244c72,#173653);border-color:#4b789f;color:#fff;box-shadow:0 4px 14px #02081466}
+.redes-count{display:inline-grid;place-items:center;min-width:19px;height:19px;margin-left:5px;padding:0 5px;border-radius:20px;background:#ffd477;color:#382600;font-size:10px;font-weight:900}
+.redes-approval-card{display:block;padding:14px;margin:10px 0;border:1px solid #a47b27;border-radius:13px;background:#172b45}
+.redes-approval-card p{margin:8px 0;color:#c5d3e9;font-size:12px;line-height:1.45}
+.redes-approval-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.redes-approval-actions button{flex:1;min-width:115px}
 </style></head>
 <body><main class="shell">
 <header class="top"><div class="brand"><div class="logo">▦</div><div><h1>MY VIRTUAL OFFICE</h1><small>Centro de operaciones · Editorial</small></div></div><div class="status">● MODO LOCAL · SIN BACKEND</div></header>
@@ -228,7 +237,7 @@ body.redes-active .hero{display:none}
 <div class="mvo3d-counter"><span>RECEPCIÓN</span></div>
 <div class="mvo3d-chair chair-a"></div><div class="mvo3d-chair chair-b"></div><div class="mvo3d-chair chair-c"></div>
 <div class="mvo3d-plant plant-a"><i></i><i></i><i></i></div><div class="mvo3d-plant plant-b"><i></i><i></i><i></i></div>
-</div></div><div class="mvo3d-hint">Desliza con un dedo para girar la oficina</div></div><div class="office3d-legend">Modelo 3D construido con elementos tridimensionales interactivos, sin imágenes ni dependencias externas.</div><div class="office3d-details"><div><strong id="office3dTitle">Redes y comunidad</strong><span id="office3dDesc">Oficina del equipo de crecimiento y comunidad.</span></div><span class="office3d-legend">Equipo de Redes</span></div></div><div class="panel redes-team-panel"><div class="sectionhead"><h3>Equipo</h3><span class="muted">Estado actual</span></div><div id="redesTeam" class="redes-team"></div><div id="redesProfile" class="redes-profile hidden"></div></div></section>
+</div></div><div class="mvo3d-hint">Desliza con un dedo para girar la oficina</div></div><div class="office3d-legend">Modelo 3D construido con elementos tridimensionales interactivos, sin imágenes ni dependencias externas.</div><div class="office3d-details"><div><strong id="office3dTitle">Redes y comunidad</strong><span id="office3dDesc">Oficina del equipo de crecimiento y comunidad.</span></div><span class="office3d-legend">Equipo de Redes</span></div></div><div class="redes-subtabs" role="tablist" aria-label="Apartados de Redes"><button type="button" class="redes-subtab active" data-redes-view="team">Equipo</button><button type="button" class="redes-subtab" data-redes-view="reviews">Revisiones <span id="redesReviewCount" class="redes-count hidden">0</span></button></div><div id="redesPaneTeam" class="redes-pane"><div class="panel redes-team-panel"><div class="sectionhead"><h3>Equipo</h3><span class="muted">Estado actual</span></div><div id="redesTeam" class="redes-team"></div><div id="redesProfile" class="redes-profile hidden"></div></div></div><div id="redesPaneReviews" class="redes-pane hidden"><div class="panel redes-team-panel"><div class="sectionhead"><div><h3>Revisiones pendientes</h3><small class="muted">Solo aparecen aquí las publicaciones que necesitan tu decisión.</small></div><button class="secondary" id="refreshRedesApprovals" type="button">Actualizar</button></div><div id="redesApprovals" class="tasklist"><p class="muted">Abre este apartado para consultar revisiones.</p></div></div></div></section>
 <footer class="foot">MY VIRTUAL OFFICE · BUILD 0.1 · PROTOTIPO FUNCIONAL · USA EXPORTAR COPIA PARA CONSERVAR O TRASLADAR TUS TAREAS</footer>
 </main>
 <script>
@@ -298,68 +307,48 @@ async function refreshCloudAgents(){
 async function refreshCloudDeliverables(){
  const target=document.getElementById("deliverableList");
  if(!target)return;
- if(!backendSessionActive){
-  target.innerHTML='<p class="muted">Inicia sesión para consultar el contenido.</p>';
-  return;
- }
+ if(!backendSessionActive){target.innerHTML='<p class="muted">Inicia sesión para consultar el contenido.</p>';return;}
  target.innerHTML='<p class="muted">Cargando contenido…</p>';
  try{
-  const [rows,tasksRows,approvalRows]=await Promise.all([
-   MVOBackend.list("deliverables",100),
-   MVOBackend.list("tasks",100),
-   MVOBackend.list("approvals",100)
-  ]);
+  const [rows,tasksRows]=await Promise.all([MVOBackend.list("deliverables",100),MVOBackend.list("tasks",100)]);
   const taskMap=new Map(tasksRows.map(t=>[t.id,t]));
-  const pendingApprovals=approvalRows.filter(a=>a.status==="pending"&&["expense","publication","external_commitment"].includes(a.category));
-  const approvalMap=new Map();
-  pendingApprovals.forEach(a=>{
-   const id=a.payload?.deliverable_id;
-   if(id){const current=approvalMap.get(id)||[];current.push(a);approvalMap.set(id,current);}
-  });
-  const cards=rows.map(d=>{
+  target.innerHTML=rows.map(d=>{
    const content=typeof d.metadata?.content==="string"?d.metadata.content:"Contenido no disponible.";
    const status=({draft:"BORRADOR",in_review:"EN REVISIÓN",approved:"APROBADO",published:"PUBLICADO",archived:"ARCHIVADO"})[d.status]||d.status;
-   const task=taskMap.get(d.task_id);
-   const isSocial=task?.department_id==="redes-comunidad";
-   const linked=approvalMap.get(d.id)||[];
-   const hasPublicationAsset=isSocial&&d.metadata?.publication_asset===true&&(d.metadata?.media_url||d.metadata?.storage_path)&&d.status!=="published"&&d.status!=="archived";
-   let controls=linked.map(a=>'<div style="padding:10px 0;border-top:1px solid #29436d"><b>Tu decisión: '+esc(({expense:"Gasto",publication:"Publicación",external_commitment:"Compromiso externo"})[a.category]||"Revisión")+'</b><small style="display:block;color:#a9bad8;margin:3px 0 8px">'+esc(a.description||"Esta acción está detenida hasta recibir tu decisión.")+'</small><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" type="button" data-approval-decision="approved" data-approval-id="'+esc(a.id)+'">Aprobar y continuar</button><button class="danger" type="button" data-approval-decision="rejected" data-approval-id="'+esc(a.id)+'">Rechazar</button></div></div>').join("");
-   if(hasPublicationAsset&&!linked.length){
-    controls='<div style="margin-top:8px"><button class="secondary" type="button" data-request-approval="'+esc(d.id)+'">Solicitar revisión de publicación</button></div>';
-   }
+   const task=taskMap.get(d.task_id),isSocial=task?.department_id==="redes-comunidad";
    const failed=["error","failed","blocked","rejected"].includes(String(d.status||"").toLowerCase());
-   const visual=failed?"error":linked.length?"yellow":"green";
-   const visualLabel=failed?"ERROR · DETENIDO":linked.length?"REQUIERE TU DECISIÓN":(["approved","published","archived"].includes(d.status)?"CORRECTO":"EL AGENTE PUEDE CONTINUAR");
-   return '<article class="agent" style="display:block"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><b>'+esc(d.title)+'</b><span class="pill">'+esc(status)+'</span></div>'+statusTag(visual,visualLabel)+'<small>'+esc(d.created_at?new Date(d.created_at).toLocaleString("es-ES"):"")+' · '+esc(d.deliverable_type||"document")+(isSocial?' · Redes / @lapandillademedianoche':'')+'</small>'+controls+'<details style="margin-top:10px"><summary>Leer contenido</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;max-height:520px;overflow:auto">'+esc(content)+'</pre></details></article>';
-  });
-  const linkedIds=new Set(pendingApprovals.map(a=>a.payload?.deliverable_id).filter(Boolean));
-  const standalone=pendingApprovals.filter(a=>!a.payload?.deliverable_id||!rows.some(d=>d.id===a.payload?.deliverable_id));
-  const actionCards=standalone.map(a=>'<article class="agent" style="display:block;border-color:#a47b27"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><b>'+esc(a.title)+'</b><span class="pill">BLOQUEADO · TU DECISIÓN</span></div>'+statusTag("yellow")+'<small>'+esc(({expense:"Gasto",publication:"Publicación",external_commitment:"Compromiso externo"})[a.category]||"Revisión")+' · '+esc(a.created_at?new Date(a.created_at).toLocaleString("es-ES"):"")+'</small><p class="muted" style="margin:7px 0">'+esc(a.description||"Esta acción no puede continuar sin tu decisión.")+'</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" type="button" data-approval-decision="approved" data-approval-id="'+esc(a.id)+'">Aprobar y continuar</button><button class="danger" type="button" data-approval-decision="rejected" data-approval-id="'+esc(a.id)+'">Rechazar</button></div></article>');
-  target.innerHTML=(cards.join("")||"")+(actionCards.length?'<h3 style="margin:18px 0 8px">Acciones detenidas · necesitan tu decisión</h3>'+actionCards.join(""):"")||'<p class="muted">No hay contenido ni decisiones pendientes. Los agentes pueden continuar con las tareas que no requieren tu autorización.</p>';
-  target.querySelectorAll("[data-request-approval]").forEach(button=>button.onclick=async()=>{
-   const d=rows.find(item=>item.id===button.dataset.requestApproval);if(!d)return;
+   const visual=failed?"error":(["approved","published","archived"].includes(d.status)?"green":"yellow");
+   const visualLabel=failed?"ERROR · DETENIDO":(["approved","published","archived"].includes(d.status)?"CORRECTO":"EN PREPARACIÓN");
+   return '<article class="agent" style="display:block"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><b>'+esc(d.title)+'</b><span class="pill">'+esc(status)+'</span></div>'+statusTag(visual,visualLabel)+'<small>'+esc(d.created_at?new Date(d.created_at).toLocaleString("es-ES"):"")+' · '+esc(d.deliverable_type||"document")+(isSocial?' · Redes / @lapandillademedianoche':'')+'</small><details style="margin-top:10px"><summary>Leer contenido</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;max-height:520px;overflow:auto">'+esc(content)+'</pre></details></article>';
+  }).join("")||'<p class="muted">Todavía no hay entregables.</p>';
+ }catch(error){target.innerHTML='<p class="muted">No se pudo cargar el contenido: '+esc(error.message||String(error))+'</p>';}
+}
+async function refreshRedesApprovals(){
+ const target=document.getElementById("redesApprovals"),count=document.getElementById("redesReviewCount");
+ if(!target)return;
+ if(!backendSessionActive){target.innerHTML='<p class="muted">Inicia sesión para consultar las revisiones.</p>';if(count)count.classList.add("hidden");return;}
+ target.innerHTML='<p class="muted">Buscando revisiones pendientes…</p>';
+ try{
+  const approvals=await MVOBackend.list("approvals",100);
+  const pending=approvals.filter(a=>a.status==="pending"&&a.category==="publication"&&(a.payload?.channel==="instagram"||a.payload?.account_handle==="lapandillademedianoche"));
+  if(count){count.textContent=String(pending.length);count.classList.toggle("hidden",pending.length===0);}
+  target.innerHTML=pending.map(a=>{
+   const title=a.title||"Publicación pendiente de revisión";
+   const date=a.created_at?new Date(a.created_at).toLocaleString("es-ES"):"";
+   return '<article class="redes-approval-card"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><b>'+esc(title)+'</b>'+statusTag("yellow","REQUIERE TU DECISIÓN")+'</div><small>'+esc(date)+' · Instagram / @lapandillademedianoche</small><p>'+esc(a.description||"Revisa este contenido antes de autorizar su publicación.")+'</p><div class="redes-approval-actions"><button class="primary" type="button" data-redes-decision="approved" data-approval-id="'+esc(a.id)+'">Aceptar</button><button class="danger" type="button" data-redes-decision="rejected" data-approval-id="'+esc(a.id)+'">Rechazar</button></div></article>';
+  }).join("")||'<p class="muted">No hay revisiones pendientes. Cuando un agente envíe una publicación para tu autorización, aparecerá aquí automáticamente al actualizar.</p>';
+  target.querySelectorAll("[data-redes-decision]").forEach(button=>button.onclick=async()=>{
+   const decision=button.dataset.redesDecision;
+   if(!confirm(decision==="approved"?"¿Aceptas esta publicación concreta? La aprobación no autoriza otros contenidos.":"¿Rechazas esta publicación?"))return;
+   const card=button.closest(".redes-approval-card");button.disabled=true;
    try{
-    button.disabled=true;
-    await MVOBackend.requestApproval({category:"publication",title:"Aprobación de contenido: "+d.title,description:"Revisa esta publicación. Solo se autoriza este archivo exacto; no se publicará sin tu aprobación.",payload:{deliverable_id:d.id,channel:"instagram",account_handle:"lapandillademedianoche",publication_asset:true,media_url:d.metadata?.media_url||"",storage_path:d.metadata?.storage_path||"",required_user_approval:true,publication_executed:false}});
-    await refreshCloudDeliverables();
-   }catch(error){button.disabled=false;const m=document.getElementById("setupMessage");if(m){m.textContent="No se pudo solicitar la revisión: "+(error.message||error);m.classList.add("error");}}
-  });
-  target.querySelectorAll("[data-approval-decision]").forEach(button=>button.onclick=async()=>{
-   const decision=button.dataset.approvalDecision;
-   const label=decision==="approved"?"¿Apruebas esta acción? Solo se autoriza el alcance descrito y nunca una publicación distinta.":"¿Rechazas esta acción?";
-   if(!confirm(label))return;
-   try{
-    button.disabled=true;
-    const result=await MVOBackend.decideApproval(button.dataset.approvalId,decision,"Decisión tomada por el titular desde My Virtual Office.");
-    const m=document.getElementById("setupMessage");if(m){m.textContent=result.message||"Decisión registrada.";m.classList.remove("error");}
-    await refreshCloudDeliverables();
+    await MVOBackend.decideApproval(button.dataset.approvalId,decision,"Decisión tomada por el titular desde Redes en My Virtual Office.");
+    if(card)card.remove();
+    await refreshRedesApprovals();
    }catch(error){button.disabled=false;const m=document.getElementById("setupMessage");if(m){m.textContent="No se pudo registrar la decisión: "+(error.message||error);m.classList.add("error");}}
   });
- }catch(error){
-  target.innerHTML='<p class="muted">No se pudo cargar el contenido: '+esc(error.message||String(error))+'</p>';
- }
+ }catch(error){target.innerHTML='<p class="muted">No se pudieron cargar las revisiones: '+esc(error.message||String(error))+'</p>';}
 }
-
 async function persistCloudTask(t){
  if(!backendSessionActive||!t?.remote_id)return;
  try{await MVOBackend.updateTask(t.remote_id,{status:cloudStatus(t.state)});}
@@ -418,7 +407,9 @@ function renderTasks(){
 }
 function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 const deptGrid=document.getElementById("deptGrid"),deptTitle=document.getElementById("deptTitle"),deptDesc=document.getElementById("deptDesc"),deptAgents=document.getElementById("deptAgents"),taskList=document.getElementById("taskList"),filterText=document.getElementById("filterText"),filterState=document.getElementById("filterState"),allAgentsEl=document.getElementById("allAgents");
-document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".view").forEach(x=>x.classList.toggle("hidden",x.id!==b.dataset.tab));if(b.dataset.tab==="tasks")renderTasks();if(b.dataset.tab==="deliverables")refreshCloudDeliverables();document.body.classList.toggle("redes-active",b.dataset.tab==="redes");if(b.dataset.tab==="redes"){renderRedesTeam();initMvo3D()}});
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".view").forEach(x=>x.classList.toggle("hidden",x.id!==b.dataset.tab));if(b.dataset.tab==="tasks")renderTasks();if(b.dataset.tab==="deliverables")refreshCloudDeliverables();document.body.classList.toggle("redes-active",b.dataset.tab==="redes");if(b.dataset.tab==="redes"){renderRedesTeam();initMvo3D();refreshRedesApprovals()}});
+document.querySelectorAll("[data-redes-view]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-redes-view]").forEach(x=>x.classList.toggle("active",x===b));const reviews=b.dataset.redesView==="reviews";document.getElementById("redesPaneTeam").classList.toggle("hidden",reviews);document.getElementById("redesPaneReviews").classList.toggle("hidden",!reviews);if(reviews)refreshRedesApprovals()});
+document.getElementById("refreshRedesApprovals")?.addEventListener("click",refreshRedesApprovals);
 document.getElementById("addTask").onclick=async()=>{let title=prompt("¿Qué trabajo hay que realizar?");if(!title||!title.trim())return;let dept=prompt("Área (por ejemplo: Redes y comunidad)","Redes y comunidad")||"Dirección general";let task={id:Date.now(),title:title.trim(),dept,date:new Date().toLocaleDateString("es-ES"),state:"Pendiente"};tasks.unshift(task);save();if(backendSessionActive){try{const row=await MVOBackend.createTask({title:task.title,department_id:deptSlug(dept),status:"backlog"});task.id=row.id;task.remote_id=row.id;if(dept==="Redes y comunidad"){const agent=cloudAgents.find(a=>a.status==="ready"&&a.department_id===deptSlug(dept)&&/crecimiento instagram/i.test(a.name));if(agent){await MVOBackend.enqueueAgentTask(task.remote_id,agent.id);task.state="En curso";}else{say("Trabajo guardado. El agente de redes todavía no está preparado; no se ha enviado a otro responsable.",true);}}save();}catch(error){say("Trabajo guardado, pero no se pudo iniciar automáticamente: "+(error.message||error),true);}}};
 filterText.oninput=renderTasks;filterState.onchange=renderTasks;
 // Supabase setup wizard: stores only the public project URL/key; never stores passwords.
