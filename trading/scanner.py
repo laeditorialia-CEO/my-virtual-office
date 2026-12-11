@@ -5,8 +5,9 @@ from datetime import datetime, timezone
 
 BASE="https://data-api.binance.vision"
 PHEMEX_BASE="https://api.phemex.com"
-FRAMES=("4h","1h","15m","5m","1m","1d","1w")
+FRAMES=("4h","1h","15m","5m","1m")
 BINANCE_FRAMES=FRAMES+("1d","1w")
+PHEMEX_FRAMES=FRAMES+("1d","1w")
 PHEMEX_RES={"1m":60,"5m":300,"15m":900,"1h":3600,"4h":14400,"1d":86400,"1w":604800}
 PHEMEX_MAX_SYMBOLS=10
 PHEMEX_MAX_TICKER_CHECKS=15
@@ -246,7 +247,7 @@ def main():
     except Exception as exc:
         errors.append({"source":"Phemex Perpetual Futures","error":"Product catalogue: "+str(exc)[:180]})
     for symbol in phemex_symbols:
-        for tf in FRAMES:
+        for tf in PHEMEX_FRAMES:
             try:
                 candles=phemex_bars(symbol,tf)
                 lookback=max(2,min(30,(REPLAY_WINDOW_MS//TF_MS[tf])+1))
@@ -292,7 +293,7 @@ def main():
     total_symbols=binance_count+len(phemex_symbols)
     payload={"updated_at":datetime.now(timezone.utc).isoformat(),"source":"Binance Spot + Phemex Perpetual Futures + Yahoo Finance public chart data",
              "universe":"Top 25 non-stablecoin Binance USDT spot pairs by quote volume + top 10 by turnover among first 15 eligible Phemex contracts + curated Yahoo Finance symbols: 11 equities/ETFs, 5 commodities, 3 forex pairs, 3 indices",
-             "timeframes":{"Binance Spot":list(BINANCE_FRAMES),"Phemex Perpetual Futures":list(FRAMES),"Yahoo Finance":list(yahoo_frames)},"symbols_scanned":total_symbols+sum(yahoo_counts.values()),"frames_scanned":binance_count*len(BINANCE_FRAMES)+len(phemex_symbols)*len(FRAMES)+sum(yahoo_frame_counts.values()),
+             "timeframes":{"Binance Spot":list(BINANCE_FRAMES),"Phemex Perpetual Futures":list(PHEMEX_FRAMES),"Yahoo Finance":list(yahoo_frames)},"symbols_scanned":total_symbols+sum(yahoo_counts.values()),"frames_scanned":binance_count*len(BINANCE_FRAMES)+len(phemex_symbols)*len(PHEMEX_FRAMES)+sum(yahoo_frame_counts.values()),
              "binance_symbols_scanned":binance_count,"phemex_symbols_scanned":len(phemex_symbols),"yahoo_symbols_scanned":yahoo_counts,"yahoo_timeframes_scanned":yahoo_frame_counts,
              "opportunities":results,"errors":errors[:50],
              "limitations":["Each timeframe is analyzed independently; no higher-timeframe confirmation gate.",
