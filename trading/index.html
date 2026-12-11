@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827"><title>Trading Office · My Virtual Office</title>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/+esm';
+const SUPABASE_URL='https://xolzrnviiborhbqzlgwe.supabase.co';
+const SUPABASE_KEY='sb_publishable_Qjiy32-RzMZYOK45xntGWg_JfTKL9_K';
+const sb=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storageKey:'mvo-trading-office-auth-v1',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const $=s=>document.querySelector(s);
+const status=(msg,kind='info')=>{const el=$('#notice');el.textContent=msg;el.className='notice '+kind;};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sections={overview:'Resumen',agents:'Equipo',tasks:'Tareas',reports:'Informes',markets:'Mercados',paper:'Paper trading',security:'Seguridad'};
+let current='overview';
+function show(id){current=id;document.querySelectorAll('[data-page]').forEach(x=>x.hidden=x.dataset.page!==id);document.querySelectorAll('[data-nav]').forEach(x=>x.classList.toggle('active',x.dataset.nav===id));$('#page-title').textContent=sections[id];}
+document.querySelectorAll('[data-nav]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.nav)));
+async function refresh(){
+ const {data:{user}}=await sb.auth.getUser();if(!user)return;
+ $('#user-email').textContent=user.email||'Sesión activa';
+ const [agents,tasks,reports,departments,watch,paper,approvals]=await Promise.all([
+  sb.from('trading_agents').select('id,display_name,status,autonomy,template_code').order('created_at'),
+  sb.from('trading_tasks').select('id,title,status,priority,created_at').order('created_at',{ascending:false}).limit(12),
+  sb.from('trading_reports').select('id,title,report_type,status,created_at').order('created_at',{ascending:false}).limit(10),
+  sb.from('trading_department_catalog').select('code,name,mission').order('sort_order'),
+  sb.from('trading_watchlists').select('id,symbol,asset_class,venue').order('created_at',{ascending:false}),
+  sb.from('trading_paper_trades').select('id,symbol,side,status,pnl').order('opened_at',{ascending:false}).limit(10),
+  sb.from('trading_approvals').select('id,action_type,description,status').eq('status','pending')
+ ]);
+ for(const x of [agents,tasks,reports,departments,watch,paper,approvals])if(x.error)throw x.error;
+ $('#count-agents').textContent=agents.data.length;
+ $('#count-tasks').textContent=tasks.data.filter(x=>!['completed','cancelled'].includes(x.status)).length;
+ $('#count-reports').textContent=reports.data.length;
+ $('#count-approvals').textContent=approvals.data.length;
+ $('#agents-list').innerHTML=agents.data.map(a=>`<article class="item"><div><b>${esc(a.display_name)}</b><small>${esc(a.template_code)}</small></div><span class="pill ${a.status==='active'?'green':'yellow'}">${a.status==='active'?'Activo':'Configurado'}</span></article>`).join('')||'<p class="muted">Todavía no hay puestos personales.</p>';
+ $('#tasks-list').innerHTML=tasks.data.map(t=>`<article class="item"><div><b>${esc(t.title)}</b><small>${esc(t.priority)} · ${esc(t.created_at?.slice(0,10))}</small></div><span class="pill ${t.status==='failed'?'red':t.status==='completed'?'green':'yellow'}">${esc(t.status)}</span></article>`).join('')||'<p class="muted">Sin tareas todavía.</p>';
+ $('#tasks-queue').innerHTML=$('#tasks-list').innerHTML;
+ $('#reports-list').innerHTML=reports.data.map(t=>`<article class="item"><div><b>${esc(t.title)}</b><small>${esc(t.report_type)} · ${esc(t.created_at?.slice(0,10))}</small></div><span class="pill yellow">${esc(t.status)}</span></article>`).join('')||'<p class="muted">Los informes aparecerán aquí.</p>';
+ $('#departments-list').innerHTML=departments.data.map(d=>`<article class="item stacked"><b>${esc(d.name)}</b><small>${esc(d.mission)}</small></article>`).join('');
+ $('#watch-list').innerHTML=watch.data.map(w=>`<article class="item"><b>${esc(w.symbol)}</b><span class="pill">${esc(w.asset_class)}</span></article>`).join('')||'<p class="muted">Tu lista de seguimiento está vacía.</p>';
+ $('#paper-list').innerHTML=paper.data.map(p=>`<article class="item"><div><b>${esc(p.symbol)} · ${esc(p.side)}</b><small>${esc(p.status)}</small></div><b>${p.pnl==null?'—':Number(p.pnl).toFixed(2)}</b></article>`).join('')||'<p class="muted">No hay operaciones simuladas.</p>';
+ $('#approvals-list').innerHTML=approvals.data.map(a=>`<article class="item stacked"><b>${esc(a.action_type)}</b><small>${esc(a.description)}</small></article>`).join('')||'<p class="muted">No hay aprobaciones pendientes.</p>';
+}
+async function enter(){
+ const email=$('#email').value.trim(),password=$('#password').value;
+ if(!email||!password){status('Introduce email y contraseña.','warn');return;}
+ const mode=$('#auth-mode').value;
+ status(mode==='signup'?'Creando cuenta…':'Iniciando sesión…');
+ const result=mode==='signup'?await sb.auth.signUp({email,password}):await sb.auth.signInWithPassword({email,password});
+ if(result.error){status(result.error.message,'error');return;}
+ if(mode==='signup'&&!result.data.session){status('Cuenta creada. Revisa tu correo para confirmar la dirección y vuelve para iniciar sesión.','warn');return;}
+ const {data:{session}}=await sb.auth.getSession();
+ if(!session){status('Comprueba tu correo para completar el acceso.','warn');return;}
+ $('#auth').hidden=true;$('#app').hidden=false;
+ status('Sesión segura iniciada. Preparando tus puestos…','ok');
+ const boot=await sb.rpc('bootstrap_trading_office');
+ if(boot.error){status('Sesión iniciada, pero no se pudieron crear los puestos: '+boot.error.message,'warn');}
+ else status('Oficina inicializada: '+boot.data.agents_created+' puestos configurados. Los agentes aún no ejecutan análisis autónomos.','ok');
+ await refresh();
+}
+$('#auth-form').addEventListener('submit',e=>{e.preventDefault();enter().catch(err=>status(err.message,'error'));});
+$('#signout').addEventListener('click',async()=>{await sb.auth.signOut();$('#app').hidden=true;$('#auth').hidden=false;status('Sesión cerrada.');});
+$('#refresh').addEventListener('click',()=>refresh().then(()=>status('Datos actualizados.','ok')).catch(e=>status(e.message,'error')));
+$('#task-form').addEventListener('submit',async e=>{e.preventDefault();const title=$('#task-title').value.trim();if(!title)return;const {data:{user}}=await sb.auth.getUser();const r=await sb.from('trading_tasks').insert({owner_id:user.id,title,description:$('#task-desc').value.trim(),priority:$('#task-priority').value});if(r.error){status(r.error.message,'error');return;}$('#task-title').value='';$('#task-desc').value='';status('Tarea guardada.','ok');await refresh();});
+sb.auth.onAuthStateChange((_event,session)=>{if(session){$('#auth').hidden=true;$('#app').hidden=false;refresh().catch(e=>status(e.message,'error'));}});
+const {data:{session}}=await sb.auth.getSession();if(session){$('#auth').hidden=true;$('#app').hidden=false;refresh().catch(e=>status(e.message,'error'));}
+show('overview');
+</script>
+<style>
+:root{color-scheme:dark;--bg:#101827;--panel:#172235;--panel2:#1d2b41;--line:#2b3b53;--txt:#edf3fb;--muted:#9aabc1;--accent:#77a9ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px system-ui,-apple-system,Segoe UI,sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer}.shell{max-width:980px;margin:auto;padding:16px 14px 90px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 18px}.brand{font-weight:800;letter-spacing:.02em}.brand small{display:block;color:var(--muted);font-weight:500;font-size:12px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}.notice{padding:10px 12px;border-radius:10px;background:var(--panel2);color:var(--muted);margin:10px 0}.notice.ok{color:#8fe0ae}.notice.warn{color:#ffd36e}.notice.error{color:#ff9696}.muted,small{color:var(--muted)}small{display:block;font-size:12px;margin-top:3px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat{background:var(--panel2);border-radius:12px;padding:13px}.stat strong{font-size:25px;display:block}.stat span{font-size:12px;color:var(--muted)}h1{font-size:22px;margin:8px 0}h2{font-size:16px;margin:0 0 12px}.item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}.stacked{display:block}.pill{font-size:11px;padding:5px 9px;border-radius:30px;background:#34445c;color:#dce7f5;white-space:nowrap}.green{background:#173e32;color:#9be7bd}.yellow{background:#4b3b18;color:#ffdc84}.red{background:#4a2528;color:#ff9da2}.field{display:block;width:100%;margin:8px 0;padding:12px;background:#0e1725;border:1px solid var(--line);border-radius:10px;color:var(--txt)}.btn{border:0;border-radius:10px;padding:11px 14px;background:#376dc0;color:white;font-weight:700}.btn.secondary{background:var(--panel2);border:1px solid var(--line);color:var(--txt)}.nav{position:fixed;bottom:0;left:0;right:0;background:#111c2c;border-top:1px solid var(--line);display:flex;overflow-x:auto;gap:5px;padding:8px max(8px,calc((100vw - 960px)/2));z-index:5}.nav button{flex:1;min-width:76px;border:0;border-radius:9px;padding:10px 8px;background:transparent;color:var(--muted);font-size:12px}.nav button.active{background:#263b58;color:white}.auth{max-width:430px;margin:9vh auto 0}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.right{margin-left:auto}@media(min-width:700px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.shell{padding-top:24px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="top"><div class="brand">MY VIRTUAL OFFICE <small>TRADING · ESPACIO INDEPENDIENTE</small></div><a href="../" style="color:var(--accent);font-size:13px">Editorial ↗</a></header>
+<div id="notice" class="notice">Conecta con tu espacio privado de Trading.</div>
+<section id="auth" class="panel auth">
+<h1>Acceso a Trading Office</h1><p class="muted">Cuenta independiente. No comparte usuarios, datos ni agentes con la editorial.</p>
+<form id="auth-form">
+<select id="auth-mode" class="field"><option value="signin">Iniciar sesión</option><option value="signup">Crear cuenta nueva</option></select>
+<input id="email" class="field" type="email" autocomplete="email" placeholder="Correo electrónico" required>
+<input id="password" class="field" type="password" autocomplete="current-password" minlength="8" placeholder="Contraseña (mínimo 8 caracteres)" required>
+<button class="btn" style="width:100%" type="submit">Continuar</button>
+</form><p class="muted" style="font-size:12px">El registro puede requerir confirmar el correo. Usa una contraseña distinta a la de otros servicios.</p>
+</section>
+<section id="app" hidden>
+<div class="top"><div><h1 id="page-title">Resumen</h1><small id="user-email"></small></div><div class="row" style="flex:0 1 auto"><button id="refresh" class="btn secondary">Actualizar</button><button id="signout" class="btn secondary">Salir</button></div></div>
+<div data-page="overview"><div class="grid">
+<div class="stat"><strong id="count-agents">0</strong><span>Puestos configurados</span></div><div class="stat"><strong id="count-tasks">0</strong><span>Tareas abiertas</span></div><div class="stat"><strong id="count-reports">0</strong><span>Informes guardados</span></div><div class="stat"><strong id="count-approvals">0</strong><span>Requieren aprobación</span></div></div>
+<div class="panel"><h2>Estado de la oficina</h2><p>Base de datos conectada. Espacio aislado de Editorial. Los puestos se configuran al iniciar sesión.</p><p class="muted">Motor de agentes autónomos: todavía no desplegado. Operativa real y movimientos de dinero: bloqueados hasta aprobación humana.</p></div>
+<div class="panel"><h2>Actividad reciente</h2><div id="tasks-list"><p class="muted">Cargando…</p></div></div></div>
+<div data-page="agents" hidden><div class="panel"><h2>CEO y directores</h2><p class="muted">Estado verde = operativo; amarillo = requiere revisión. «Configurado» no significa que el agente esté ejecutándose.</p><div id="agents-list"></div></div><div class="panel"><h2>Departamentos</h2><div id="departments-list"></div></div></div>
+<div data-page="tasks" hidden><div class="panel"><h2>Nueva tarea interna</h2><form id="task-form"><input id="task-title" class="field" placeholder="Título de la tarea" required><textarea id="task-desc" class="field" placeholder="Descripción (opcional)" rows="3"></textarea><select id="task-priority" class="field"><option value="normal">Prioridad normal</option><option value="high">Alta</option><option value="critical">Crítica</option><option value="low">Baja</option></select><button class="btn" type="submit">Guardar tarea</button></form></div><div class="panel"><h2>Cola de tareas</h2><div id="tasks-queue"></div></div></div>
+<div data-page="reports" hidden><div class="panel"><h2>Carpeta de informes</h2><p class="muted">Los informes que se generen se guardarán aquí, separados de los informes editoriales.</p><div id="reports-list"></div></div></div>
+<div data-page="markets" hidden><div class="panel"><h2>Universo de mercados</h2><p>Criptomonedas (sin excluir activos), acciones, ETF, materias primas y commodities, forex, índices y otros mercados.</p><h2>Lista de seguimiento</h2><div id="watch-list"></div></div></div>
+<div data-page="paper" hidden><div class="panel"><h2>Paper trading</h2><p class="muted">Registro simulado; no envía órdenes a brokers ni exchanges.</p><div id="paper-list"></div></div></div>
+<div data-page="security" hidden><div class="panel"><h2>Separación y controles</h2><div id="approvals-list"></div><ul class="muted"><li>Proyecto Supabase propio para Trading.</li><li>RLS por propietario en datos privados.</li><li>Sin conexión a cuentas de brokers.</li><li>Sin órdenes reales ni transferencias.</li><li>Gastos, servicios de pago y cambios críticos requieren aprobación.</li></ul></div></div>
+</section>
+</div>
+<nav class="nav" id="nav"><button data-nav="overview" class="active">Inicio</button><button data-nav="agents">Equipo</button><button data-nav="tasks">Tareas</button><button data-nav="reports">Informes</button><button data-nav="markets">Mercados</button><button data-nav="paper">Simulación</button><button data-nav="security">Seguridad</button></nav>
+</body></html>
