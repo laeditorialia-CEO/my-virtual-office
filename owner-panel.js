@@ -120,7 +120,9 @@
       document.getElementById("ownerReports").innerHTML = reviewItems.length ? reviewItems.map(x => item(x.title, x.detail, x.meta, x.state || "yellow")).join("") : '<p class="muted">No hay informes, entregables ni tareas pendientes de revisión.</p>';
       document.getElementById("ownerApprovals").innerHTML = pending.length ? pending.map(x => item(x.title, x.description, "Tipo: "+x.category+" · "+when(x.created_at), "yellow")).join("") : '<p class="muted">No hay decisiones pendientes.</p>';
       document.getElementById("ownerFailures").innerHTML = failures.length ? failures.map(x => item(x.title,x.detail,x.meta,"error")).join("") : '<p class="muted">No hay fallos ni tareas bloqueadas registrados.</p>';
-      const automationItems = jobs.slice(0,30).map(x => { const failed = x.status === "failed" || x.status === "blocked"; const needsReview = x.status === "review" || x.status === "awaiting_approval"; return item("Trabajo: " + (x.job_type || x.type || x.id), x.last_error || ("Estado registrado: " + x.status), "Actualizado: " + when(x.updated_at), failed ? "error" : needsReview ? "yellow" : "green"); });\n      document.getElementById("ownerAutomations").innerHTML = automationItems.length ? automationItems.join("") : '<p class="muted">No hay trabajos automáticos registrados.</p>';\n      document.getElementById("ownerActivity").innerHTML = activity.length ? activity.slice(0,15).map(x => { const raw = String(x.action || "") + " " + JSON.stringify(x.details || {}); const failed = /fail|error|bloque|detenid/i.test(raw); const review = /review|revisi[oó]n|aprobaci[oó]n|pending|pendiente/i.test(raw); return item(x.action, x.details ? JSON.stringify(x.details) : x.entity_type || "Actividad registrada", when(x.created_at), failed ? "error" : review ? "yellow" : "green"); }).join("") : '<p class="muted">Todavía no hay actividad registrada.</p>';
+      const automationItems = jobs.slice(0,30).map(x => { const failed = x.status === "failed" || x.status === "blocked"; const needsReview = x.status === "review" || x.status === "awaiting_approval"; return item("Trabajo: " + (x.job_type || x.type || x.id), x.last_error || ("Estado registrado: " + x.status), "Actualizado: " + when(x.updated_at), failed ? "error" : needsReview ? "yellow" : "green"); });
+      document.getElementById("ownerAutomations").innerHTML = automationItems.length ? automationItems.join("") : '<p class="muted">No hay trabajos automáticos registrados.</p>';
+      document.getElementById("ownerActivity").innerHTML = activity.length ? activity.slice(0,15).map(x => { const raw = String(x.action || "") + " " + JSON.stringify(x.details || {}); const failed = /fail|error|bloque|detenid/i.test(raw); const review = /review|revisi[oó]n|aprobaci[oó]n|pending|pendiente/i.test(raw); return item(x.action, x.details ? JSON.stringify(x.details) : x.entity_type || "Actividad registrada", when(x.created_at), failed ? "error" : review ? "yellow" : "green"); }).join("") : '<p class="muted">Todavía no hay actividad registrada.</p>';
       status.textContent = "Actualizado: "+new Date().toLocaleString("es-ES")+". Los datos proceden de tu cuenta de My Virtual Office.";
     } catch (error) {
       status.textContent = "No se pudo cargar la bandeja: "+(error.message || String(error));
@@ -152,8 +154,9 @@
       const taskById = new Map(reportTasks.map(t => [t.id, t]));
       const requestHtml = reportTasks.length ? reportTasks.map(t => {
         const linked = reportFiles.filter(d => d.task_id === t.id);
-        const state = linked.length ? "Informe entregado" : (t.status === "done" ? "Trabajo completado · falta adjuntar informe" : "En proceso / pendiente de entrega");
-        return item(t.title, t.description || "Solicitud de informe registrada.", "Estado: " + state + " · Tarea: " + t.status + " · " + when(t.updated_at || t.created_at));
+        const state = linked.length ? "Informe entregado · pendiente de tu revisión" : (t.status === "done" ? "Trabajo completado · falta adjuntar informe" : "En proceso / pendiente de entrega");
+        const visual = linked.length ? "yellow" : (t.status === "blocked" || t.status === "failed" ? "error" : "green");
+        return item(t.title, t.description || "Solicitud de informe registrada.", "Estado: " + state + " · Tarea: " + t.status + " · " + when(t.updated_at || t.created_at), visual);
       }).join("") : '<p class="muted">No hay solicitudes de informes registradas.</p>';
       const filesHtml = reportFiles.length ? reportFiles.map(d => {
         const task = taskById.get(d.task_id);
