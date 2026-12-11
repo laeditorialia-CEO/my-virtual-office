@@ -460,11 +460,6 @@ function renderOffice3D(){
  document.getElementById("office3dTitle").textContent=d[1]+" "+d[2];
  document.getElementById("office3dDesc").textContent=d[3]+" · "+d[4].join(" / ");
 }
-document.getElementById("office3dOpen").onclick=()=>{
- document.querySelector('[data-tab="overview"]').click();
- selected=selected;renderDepts();
-};
-
 renderDepts();allAgents();renderTasks();stats();renderOffice3D();
 </script>
 <script type="importmap">
@@ -516,12 +511,12 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
  const ring=new THREE.Mesh(new THREE.TorusGeometry(2.2,.09,10,64),mat(0x5de5e0));ring.rotation.x=Math.PI/2;ring.position.set(0,.12,0);scene.add(ring);
  label('MY VIRTUAL OFFICE · REDES',0,4.8,0,'#8ff5ef');
  const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
- function selectRoom(i){selected=i;const d=depts[i];document.getElementById('office3dTitle').textContent=d[1]+' '+d[2];document.getElementById('office3dDesc').textContent=d[3]+' · '+d[4].join(' / ');roomGroups.forEach((g,j)=>{const m=g.children[0].material;m.emissive=new THREE.Color(j===i?0x174d58:0x000000);m.emissiveIntensity=j===i?.7:0});}
+ function selectRoom(i){selected=i;const d=depts[i];document.getElementById('office3dTitle').textContent=d[1]+' '+d[2];document.getElementById('office3dDesc').textContent=d[3]+' · '+d[4].join(' / ');roomGroups.forEach((g,j)=>{const m=g.children[0].material;m.emissive=new THREE.Color(j===0?0x174d58:0x000000);m.emissiveIntensity=j===0?.7:0});}
  let pressStart=null;renderer.domElement.addEventListener('pointerdown',e=>{pressStart={x:e.clientX,y:e.clientY,id:e.pointerId};});renderer.domElement.addEventListener('pointerup',e=>{if(!pressStart||pressStart.id!==e.pointerId)return;const moved=Math.hypot(e.clientX-pressStart.x,e.clientY-pressStart.y);pressStart=null;if(moved>7)return;const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;ray.setFromCamera(pointer,camera);const hit=ray.intersectObjects(pickables,false)[0];if(hit&&hit.object.userData.deptIndex!==undefined)selectRoom(hit.object.userData.deptIndex)});renderer.domElement.addEventListener('pointercancel',()=>{pressStart=null});
- document.getElementById('office3dOpen').onclick=()=>{document.querySelector('[data-tab="overview"]').click();renderDepts();};
- const homeCamera=new THREE.Vector3(10,12,16);const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)};new ResizeObserver(resize).observe(host);resize();selectRoom(0);document.getElementById('office3dReset').addEventListener('click',()=>{camera.position.copy(homeCamera);controls.target.set(0,0,0);controls.update();});
+ 
+ const homeCamera=new THREE.Vector3(10,12,16);const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)};new ResizeObserver(resize).observe(host);resize();selectRoom(6);document.getElementById('office3dReset').addEventListener('click',()=>{camera.position.copy(homeCamera);controls.target.set(0,0,0);controls.update();});
  let frame;const animate=()=>{frame=requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)};animate();
- document.querySelector('[data-tab="office3d"]').addEventListener('click',()=>{resize();});
+ document.querySelector('[data-tab="redes"]').addEventListener('click',()=>{resize();});
 })();
 </script>
 <script>
