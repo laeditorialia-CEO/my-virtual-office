@@ -42,5 +42,5 @@ test("agent workflow has owner-scoped Vault access and review-only output", () =
   assert.doesNotMatch(html, /Enviar a /);
   assert.match(html, /enqueueAgentTask\(task\.remote_id,agent\.id\)/);
   assert.match(html, /metadata\?\.publication_asset===true/);
-  assert.match(html, /data-tab="deliverables"/);
+  assert.match(html, /refreshCloudDeliverables\(\)/);
 });
