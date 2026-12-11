@@ -297,7 +297,9 @@ async function refreshCloudAgents(){
  if(!backendSessionActive)return;
  const rows=await MVOBackend.list("agents",50);
  cloudAgents=rows;
- const jobs=await MVOBackend.list("agent_jobs",10);
+ const jobs=await MVOBackend.list("agent_jobs",50);
+ // El verde requiere una ejecución real, no solo que el puesto esté configurado.
+ rows.forEach(a=>{a.is_working=jobs.some(j=>j.agent_id===a.id&&String(j.status||"").toLowerCase()==="running");});
  const queue=document.getElementById("agentQueue");
  if(queue){
   const labels={queued:"EN COLA",running:"EN EJECUCIÓN",succeeded:"FINALIZADO",failed:"FALLIDO",cancelled:"CANCELADO"};
@@ -312,6 +314,7 @@ async function refreshCloudAgents(){
   const badge=agentStateBadge(a.status);
   return '<div class="agent"><div class="avatar">'+(d?d[0]:"AI")+'</div><div><b>'+esc(a.name)+'</b><small>'+esc(d?d[2]:a.department_id)+' · '+esc(a.role||"")+'</small></div><span class="pill '+badge.cls+'">'+badge.html+'</span></div>';
  }).join("")||'<p class="muted">Todavía no hay puestos registrados.</p>';
+ renderRedesTeam();
 }
 async function refreshCloudDeliverables(){
  const target=document.getElementById("deliverableList");
@@ -420,7 +423,7 @@ function renderRedesTeam(){
  const safe=v=>esc(String(v??""));
  const activeStatuses=["working","running","active","in_progress"];
  const disabledStatuses=["disabled","deactivated","retired","error","failed"];
- const isWorking=a=>activeStatuses.includes(String(a.status||"").toLowerCase());
+ const isWorking=a=>a.is_working===true||["working","running","in_progress"].includes(String(a.status||"").toLowerCase());
  const isDisabled=a=>disabledStatuses.includes(String(a.status||"").toLowerCase())||a.enabled===false||a.is_enabled===false;
  const stateOf=a=>isDisabled(a)?"red":isWorking(a)?"green":"yellow";
  const labelOf=a=>isDisabled(a)?(["error","failed"].includes(String(a.status||"").toLowerCase())?"Error":"Deshabilitado"):isWorking(a)?"Trabajando":"Parado";
