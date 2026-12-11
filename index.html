@@ -333,13 +333,30 @@ async function refreshRedesApprovals(){
  target.innerHTML='<p class="muted">Buscando revisiones pendientes…</p>';
  try{
   const approvals=await MVOBackend.list("approvals",100);
+  let deliverables=[];
+  try{deliverables=await MVOBackend.list("deliverables",100);}catch(_){}
+  const deliverableMap=new Map(deliverables.map(d=>[String(d.id),d]));
   const pending=approvals.filter(a=>a.status==="pending"&&!resolvedRedesApprovalIds.has(String(a.id))&&a.category==="publication"&&(a.payload?.channel==="instagram"||a.payload?.account_handle==="lapandillademedianoche"));
   if(count){count.textContent=String(pending.length);count.classList.toggle("hidden",pending.length===0);}
   target.innerHTML=pending.map(a=>{
    const title=a.title||"Publicación pendiente de revisión";
    const date=a.created_at?new Date(a.created_at).toLocaleString("es-ES"):"";
-   return '<article class="redes-approval-card"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><b>'+esc(title)+'</b>'+statusTag("yellow","REQUIERE TU DECISIÓN")+'</div><small>'+esc(date)+' · Instagram / @lapandillademedianoche</small><p>'+esc(a.description||"Revisa este contenido antes de autorizar su publicación.")+'</p><div class="redes-approval-actions"><button class="primary" type="button" data-redes-decision="approved" data-approval-id="'+esc(a.id)+'">Aceptar</button><button class="danger" type="button" data-redes-decision="rejected" data-approval-id="'+esc(a.id)+'">Rechazar</button></div></article>';
+   const linked=deliverableMap.get(String(a.payload?.deliverable_id||""));
+   const content=typeof linked?.metadata?.content==="string"?linked.metadata.content:
+    typeof a.payload?.content==="string"?a.payload.content:
+    typeof a.payload?.text==="string"?a.payload.text:
+    typeof a.payload?.body==="string"?a.payload.body:
+    typeof a.description==="string"&&a.description.trim()?a.description:"El contenido completo no está adjunto a esta solicitud.";
+   const contentTitle=linked?.title||title;
+   return '<article class="redes-approval-card"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><b>'+esc(title)+'</b>'+statusTag("yellow","REQUIERE TU DECISIÓN")+'</div><small>'+esc(date)+' · Instagram / @lapandillademedianoche</small><p>'+esc(a.description||"Revisa este contenido antes de autorizar su publicación.")+'</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><button class="secondary" type="button" data-redes-read>Leer contenido</button></div><div class="redes-content-preview hidden" style="margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.035)"><b>'+esc(contentTitle)+'</b><pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;max-height:520px;overflow:auto;margin:8px 0 0">'+esc(content)+'</pre></div><div class="redes-approval-actions"><button class="primary" type="button" data-redes-decision="approved" data-approval-id="'+esc(a.id)+'">Aceptar</button><button class="danger" type="button" data-redes-decision="rejected" data-approval-id="'+esc(a.id)+'">Rechazar</button></div></article>';
   }).join("")||'<p class="muted">No hay revisiones pendientes. Cuando un agente envíe una publicación para tu autorización, aparecerá aquí automáticamente al actualizar.</p>';
+  target.querySelectorAll("[data-redes-read]").forEach(button=>button.onclick=()=>{
+   const preview=button.closest(".redes-approval-card")?.querySelector(".redes-content-preview");
+   if(!preview)return;
+   const opening=preview.classList.contains("hidden");
+   preview.classList.toggle("hidden",!opening);
+   button.textContent=opening?"Ocultar contenido":"Leer contenido";
+  });
   target.querySelectorAll("[data-redes-decision]").forEach(button=>{
    button.onclick=async()=>{
     const decision=button.dataset.redesDecision;
