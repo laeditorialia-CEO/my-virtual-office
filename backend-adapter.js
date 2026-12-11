@@ -331,7 +331,8 @@
     enqueueAgentTask,
     requestApproval,
     decideApproval,
-    startInstagramOAuth
+    startInstagramOAuth,
+    metricoolAction
   });
 })(window);
 
