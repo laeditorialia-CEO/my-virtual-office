@@ -61,21 +61,38 @@ def detect(symbol, tf, data):
         z=(max(bear_ob[0],ote_short[0]),min(bear_ob[1],ote_short[1]))
         stop=max(bear_ob[1],last["h"]); risk=stop-last["c"]
         if risk>0: found.append(make(symbol,tf,"SHORT","OB + OTE directo",last,z,stop,last["c"]-risk*2,"short"))
-    # Pattern B: break of a minor opposing OB, then its retest with OB/OTE confluence.
-    if bear_ob and last["c"]>bear_ob[1] and prev["c"]<=bear_ob[1]:
-        impulse_low=min(x["l"] for x in data[-12:-2]); impulse_high=max(x["h"] for x in data[-5:])
-        move=impulse_high-impulse_low
-        z=(impulse_high-move*.705,impulse_high-move*.62)
-        if move>0 and bull_reject(z):
-            stop=min(z[0],last["l"]); risk=last["c"]-stop
-            if risk>0: found.append(make(symbol,tf,"LONG","Ruptura OB menor + retesteo OB/OTE",last,z,stop,last["c"]+risk*2,"long"))
-    if bull_ob and last["c"]<bull_ob[0] and prev["c"]>=bull_ob[0]:
-        impulse_high=max(x["h"] for x in data[-12:-2]); impulse_low=min(x["l"] for x in data[-5:])
-        move=impulse_high-impulse_low
-        z=(impulse_low+move*.62,impulse_low+move*.705)
-        if move>0 and bear_reject(z):
-            stop=max(z[1],last["h"]); risk=stop-last["c"]
-            if risk>0: found.append(make(symbol,tf,"SHORT","Ruptura OB menor + retesteo OB/OTE",last,z,stop,last["c"]-risk*2,"short"))
+    # Pattern B: confirm a prior break, then wait for a later retest into
+    # the new impulse's own OB + OTE overlap.
+    if bear_ob:
+        broken=next((i for i in range(len(data)-9,len(data)-2) if i>0 and data[i]["c"]>bear_ob[1] and data[i-1]["c"]<=bear_ob[1]),None)
+        if broken is not None:
+            impulse=data[broken+1:-1]
+            opposite=[x for x in impulse if x["c"]<x["o"]]
+            if impulse and opposite:
+                impulse_low=min(x["l"] for x in data[broken+1:-1])
+                impulse_high=max(x["h"] for x in data[broken+1:-1])
+                move=impulse_high-impulse_low
+                retest_ob=(opposite[-1]["l"],opposite[-1]["o"])
+                ote=(impulse_high-move*.705,impulse_high-move*.62)
+                zone=(max(retest_ob[0],ote[0]),min(retest_ob[1],ote[1]))
+                if move>0 and zone[0]<=zone[1] and bull_reject(zone):
+                    stop=min(zone[0],last["l"]); risk=last["c"]-stop
+                    if risk>0: found.append(make(symbol,tf,"LONG","Ruptura OB menor + retesteo OB/OTE",last,zone,stop,last["c"]+risk*2,"long"))
+    if bull_ob:
+        broken=next((i for i in range(len(data)-9,len(data)-2) if i>0 and data[i]["c"]<bull_ob[0] and data[i-1]["c"]>=bull_ob[0]),None)
+        if broken is not None:
+            impulse=data[broken+1:-1]
+            opposite=[x for x in impulse if x["c"]>x["o"]]
+            if impulse and opposite:
+                impulse_high=max(x["h"] for x in data[broken+1:-1])
+                impulse_low=min(x["l"] for x in data[broken+1:-1])
+                move=impulse_high-impulse_low
+                retest_ob=(opposite[-1]["o"],opposite[-1]["h"])
+                ote=(impulse_low+move*.62,impulse_low+move*.705)
+                zone=(max(retest_ob[0],ote[0]),min(retest_ob[1],ote[1]))
+                if move>0 and zone[0]<=zone[1] and bear_reject(zone):
+                    stop=max(zone[1],last["h"]); risk=stop-last["c"]
+                    if risk>0: found.append(make(symbol,tf,"SHORT","Ruptura OB menor + retesteo OB/OTE",last,zone,stop,last["c"]-risk*2,"short"))
     return found
 
 def make(symbol,tf,side,pattern,last,zone,stop,target,kind):
