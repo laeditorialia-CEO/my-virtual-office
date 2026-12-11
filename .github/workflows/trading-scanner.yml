@@ -1,6 +1,11 @@
 name: Trading opportunity scanner
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "trading/scanner.py"
+      - ".github/workflows/trading-scanner.yml"
   schedule:
     - cron: "*/5 * * * *"
 permissions:
