@@ -56,8 +56,7 @@
       </div>
       <div class="panel" style="margin-top:12px"><h3>1 · Revisiones y entregables</h3><p class="muted">Contenido y tareas que requieren tu revisión. Los informes solicitados se guardan aparte en «Mi carpeta de informes».</p><div id="ownerReports" class="tasklist"><p class="muted">Inicia sesión y pulsa Actualizar.</p></div></div>
       <div class="panel" style="margin-top:12px"><h3>2 · Decisiones y aprobaciones</h3><p class="muted">Solicitudes que requieren una decisión tuya antes de continuar.</p><div id="ownerApprovals" class="tasklist"><p class="muted">Sin datos cargados.</p></div></div>
-      <div class="panel" style="margin-top:12px"><h3>3 · Fallos y automatizaciones detenidas</h3><p class="muted">Errores de ejecución, reintentos agotados y tareas bloqueadas.</p><div id="ownerFailures" class="tasklist"><p class="muted">Sin datos cargados.</p></div></div>
-      <div class="panel" style="margin-top:12px"><h3>4 · Automatizaciones y trabajos</h3><p class="muted">Verificación de ejecución: verde si funciona, amarillo/rojo si se detuvo por error.</p><div id="ownerAutomations" class="tasklist"><p class="muted">Sin datos cargados.</p></div></div><div class="panel" style="margin-top:12px"><h3>5 · Actividad reciente</h3><div id="ownerActivity" class="tasklist"><p class="muted">Sin datos cargados.</p></div></div>
+      <div class="panel" style="margin-top:12px"><h3>3 · Incidencias que requieren atención</h3><p class="muted">Solo bloqueos o errores que necesitan una decisión o intervención tuya.</p><div id="ownerFailures" class="tasklist"><p class="muted">Sin incidencias registradas.</p></div></div>
       <p class="muted" id="ownerInboxStatus" role="status" style="margin-top:12px">El panel muestra información real de Supabase; no inventa revisiones ni fallos.</p>
     </div>`;
   document.querySelector("main.shell").appendChild(view);
@@ -98,14 +97,12 @@
       return;
     }
     button.disabled = true;
-    status.textContent = "Consultando informes, aprobaciones y fallos…";
+    status.textContent = "Consultando solo tus revisiones, aprobaciones e incidencias…";
     try {
-      const [deliverables, approvals, jobs, tasks, activity] = await Promise.all([
+      const [deliverables, approvals, tasks] = await Promise.all([
         MVOBackend.list("deliverables", 100),
         MVOBackend.list("approvals", 100),
-        MVOBackend.list("agent_jobs", 100),
-        MVOBackend.list("tasks", 100),
-        MVOBackend.list("activity_logs", 100)
+        MVOBackend.list("tasks", 100)
       ]);
       const reportTaskIds = new Set(tasks.filter(t => /informe|auditor[ií]a|crecimiento|reporte/i.test(t.title || "")).map(t => t.id));
       const taskById = new Map(tasks.map(t => [t.id,t]));
@@ -114,18 +111,15 @@
       const reviewTasks = tasks.filter(x => x.status === "review" && !reportTaskIds.has(x.id) && (x.department_id !== "redes-comunidad" || publicationTaskIds.has(x.id))).map(x => ({title:x.title, detail:x.description || "El empleado ha enviado esta tarea a revisión.", meta:"Tarea · En revisión · "+when(x.updated_at || x.created_at),state:"yellow"}));
       const reviewItems = [...reports, ...reviewTasks];
       const pending = approvals.filter(x => x.status === "pending" && (x.category !== "publication" || x.payload?.publication_asset === true || x.payload?.approval_scope === "publish_this_exact_book_version"));
-      const failedJobs = jobs.filter(x => x.status === "failed");
       const blockedTasks = tasks.filter(x => x.status === "blocked");
-      const failures = [...failedJobs.map(x => ({title:"Trabajo automático fallido",detail:x.last_error || "El ejecutor registró un fallo sin mensaje.",meta:"Intentos: "+x.attempts+"/"+x.max_attempts+" · "+when(x.updated_at)})), ...blockedTasks.map(x => ({title:"Tarea bloqueada: "+x.title,detail:x.description || "Necesita diagnóstico.",meta:"Departamento: "+x.department_id+" · "+when(x.updated_at)}))];
+      const failures = blockedTasks.map(x => ({title:"Bloqueo que requiere atención: "+x.title,detail:x.description || "Necesita una decisión o intervención.",meta:"Departamento: "+x.department_id+" · "+when(x.updated_at)}));
       document.getElementById("ownerPendingCount").textContent = reviewItems.length;
       document.getElementById("ownerApprovalCount").textContent = pending.length;
       document.getElementById("ownerErrorCount").textContent = failures.length;
       document.getElementById("ownerReports").innerHTML = reviewItems.length ? reviewItems.map(x => item(x.title, x.detail, x.meta, x.state || "yellow")).join("") : '<p class="muted">No hay informes, entregables ni tareas pendientes de revisión.</p>';
       document.getElementById("ownerApprovals").innerHTML = pending.length ? pending.map(x => item(x.title, x.description, "Tipo: "+x.category+" · "+when(x.created_at), "yellow")).join("") : '<p class="muted">No hay decisiones pendientes.</p>';
       document.getElementById("ownerFailures").innerHTML = failures.length ? failures.map(x => item(x.title,x.detail,x.meta,"error")).join("") : '<p class="muted">No hay fallos ni tareas bloqueadas registrados.</p>';
-      const automationItems = jobs.slice(0,30).map(x => { const failed = x.status === "failed" || x.status === "blocked"; const needsReview = x.status === "review" || x.status === "awaiting_approval"; return item("Trabajo: " + (x.job_type || x.type || x.id), x.last_error || ("Estado registrado: " + x.status), "Actualizado: " + when(x.updated_at), failed ? "error" : needsReview ? "yellow" : "green"); });
-      document.getElementById("ownerAutomations").innerHTML = automationItems.length ? automationItems.join("") : '<p class="muted">No hay trabajos automáticos registrados.</p>';
-      document.getElementById("ownerActivity").innerHTML = activity.length ? activity.slice(0,15).map(x => { const raw = String(x.action || "") + " " + JSON.stringify(x.details || {}); const failed = /fail|error|bloque|detenid/i.test(raw); const review = /review|revisi[oó]n|aprobaci[oó]n|pending|pendiente/i.test(raw); return item(x.action, x.details ? JSON.stringify(x.details) : x.entity_type || "Actividad registrada", when(x.created_at), failed ? "error" : review ? "yellow" : "green"); }).join("") : '<p class="muted">Todavía no hay actividad registrada.</p>';
+
       status.textContent = "Actualizado: "+new Date().toLocaleString("es-ES")+". Los datos proceden de tu cuenta de My Virtual Office.";
     } catch (error) {
       status.textContent = "No se pudo cargar la bandeja: "+(error.message || String(error));
