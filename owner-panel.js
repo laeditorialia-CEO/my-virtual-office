@@ -56,7 +56,7 @@
       <div class="panel" style="margin-top:12px"><h3>1 · Revisiones y entregables</h3><p class="muted">Contenido y tareas que requieren tu revisión. Los informes solicitados se guardan aparte en «Mi carpeta de informes».</p><div id="ownerReports" class="tasklist"><p class="muted">Inicia sesión y pulsa Actualizar.</p></div></div>
       <div class="panel" style="margin-top:12px"><h3>2 · Decisiones y aprobaciones</h3><p class="muted">Solicitudes que requieren una decisión tuya antes de continuar.</p><div id="ownerApprovals" class="tasklist"><p class="muted">Sin datos cargados.</p></div></div>
       <div class="panel" style="margin-top:12px"><h3>3 · Fallos y automatizaciones detenidas</h3><p class="muted">Errores de ejecución, reintentos agotados y tareas bloqueadas.</p><div id="ownerFailures" class="tasklist"><p class="muted">Sin datos cargados.</p></div></div>
-      <div class="panel" style="margin-top:12px"><h3>4 · Actividad reciente</h3><div id="ownerActivity" class="tasklist"><p class="muted">Sin datos cargados.</p></div></div>
+      <div class="panel" style="margin-top:12px"><h3>4 · Automatizaciones y trabajos</h3><p class="muted">Verificación de ejecución: verde si funciona, amarillo/rojo si se detuvo por error.</p><div id="ownerAutomations" class="tasklist"><p class="muted">Sin datos cargados.</p></div></div><div class="panel" style="margin-top:12px"><h3>5 · Actividad reciente</h3><div id="ownerActivity" class="tasklist"><p class="muted">Sin datos cargados.</p></div></div>
       <p class="muted" id="ownerInboxStatus" role="status" style="margin-top:12px">El panel muestra información real de Supabase; no inventa revisiones ni fallos.</p>
     </div>`;
   document.querySelector("main.shell").appendChild(view);
@@ -69,8 +69,25 @@
     const d = new Date(value);
     return Number.isNaN(d.getTime()) ? esc(value) : d.toLocaleString("es-ES");
   }
-  function item(title, detail, meta) {
-    return `<article class="task"><div style="min-width:0;flex:1"><strong>${esc(title)}</strong><small>${esc(detail)}</small><small>${esc(meta)}</small></div></article>`;
+  const style = document.createElement("style");
+  style.textContent = `
+    .mvo-status-tag{display:inline-flex;align-items:center;gap:5px;width:max-content;max-width:100%;margin:0 0 7px;padding:4px 8px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.03em;border:1px solid transparent}
+    .mvo-status-green{color:#b8ffd0;background:#123b2b;border-color:#287c50}
+    .mvo-status-yellow{color:#ffe49a;background:#453719;border-color:#a47b27}
+    .mvo-status-error{color:#ffe49a;background:linear-gradient(110deg,#493b19 0 49%,#51202c 51% 100%);border-color:#b45c4a}
+  `;
+  document.head.appendChild(style);
+  function statusTag(state) {
+    const map = {
+      green: ["mvo-status-green", "🟢 CORRECTO"],
+      yellow: ["mvo-status-yellow", "🟡 REQUIERE TU REVISIÓN"],
+      error: ["mvo-status-error", "🟡🟥 ERROR / DETENIDO"]
+    };
+    const [cls,label] = map[state] || map.green;
+    return '<span class="mvo-status-tag ' + cls + '">' + label + '</span>';
+  }
+  function item(title, detail, meta, state = "green") {
+    return `<article class="task"><div style="min-width:0;flex:1">${statusTag(state)}<strong>${esc(title)}</strong><small>${esc(detail)}</small><small>${esc(meta)}</small></div></article>`;
   }
   async function refresh() {
     const status = document.getElementById("ownerInboxStatus");
@@ -90,8 +107,8 @@
         MVOBackend.list("activity_logs", 100)
       ]);
       const reportTaskIds = new Set(tasks.filter(t => /informe|auditor[ií]a|crecimiento|reporte/i.test(t.title || "")).map(t => t.id));
-      const reports = deliverables.filter(x => ["draft","in_review"].includes(x.status) && !reportTaskIds.has(x.task_id) && x.deliverable_type !== "report" && x.metadata?.report !== true && x.metadata?.category !== "report").map(x => ({title:x.title, detail:x.metadata?.content || x.metadata?.summary || "Entregable pendiente de revisión.", meta:"Entregable · "+x.status+" · "+when(x.created_at)}));
-      const reviewTasks = tasks.filter(x => x.status === "review" && !reportTaskIds.has(x.id)).map(x => ({title:x.title, detail:x.description || "El empleado ha enviado esta tarea a revisión.", meta:"Tarea · En revisión · "+when(x.updated_at || x.created_at)}));
+      const reports = deliverables.filter(x => ["draft","in_review"].includes(x.status) && !reportTaskIds.has(x.task_id) && x.deliverable_type !== "report" && x.metadata?.report !== true && x.metadata?.category !== "report").map(x => ({title:x.title, detail:x.metadata?.content || x.metadata?.summary || "Entregable pendiente de revisión.", meta:"Entregable · "+x.status+" · "+when(x.created_at),state:"yellow"}));
+      const reviewTasks = tasks.filter(x => x.status === "review" && !reportTaskIds.has(x.id)).map(x => ({title:x.title, detail:x.description || "El empleado ha enviado esta tarea a revisión.", meta:"Tarea · En revisión · "+when(x.updated_at || x.created_at),state:"yellow"}));
       const reviewItems = [...reports, ...reviewTasks];
       const pending = approvals.filter(x => x.status === "pending");
       const failedJobs = jobs.filter(x => x.status === "failed");
@@ -100,10 +117,10 @@
       document.getElementById("ownerPendingCount").textContent = reviewItems.length;
       document.getElementById("ownerApprovalCount").textContent = pending.length;
       document.getElementById("ownerErrorCount").textContent = failures.length;
-      document.getElementById("ownerReports").innerHTML = reviewItems.length ? reviewItems.map(x => item(x.title, x.detail, x.meta)).join("") : '<p class="muted">No hay informes, entregables ni tareas pendientes de revisión.</p>';
-      document.getElementById("ownerApprovals").innerHTML = pending.length ? pending.map(x => item(x.title, x.description, "Tipo: "+x.category+" · "+when(x.created_at))).join("") : '<p class="muted">No hay decisiones pendientes.</p>';
-      document.getElementById("ownerFailures").innerHTML = failures.length ? failures.map(x => item(x.title,x.detail,x.meta)).join("") : '<p class="muted">No hay fallos ni tareas bloqueadas registrados.</p>';
-      document.getElementById("ownerActivity").innerHTML = activity.length ? activity.slice(0,15).map(x => item(x.action, x.details ? JSON.stringify(x.details) : x.entity_type || "Actividad registrada", when(x.created_at))).join("") : '<p class="muted">Todavía no hay actividad registrada.</p>';
+      document.getElementById("ownerReports").innerHTML = reviewItems.length ? reviewItems.map(x => item(x.title, x.detail, x.meta, x.state || "yellow")).join("") : '<p class="muted">No hay informes, entregables ni tareas pendientes de revisión.</p>';
+      document.getElementById("ownerApprovals").innerHTML = pending.length ? pending.map(x => item(x.title, x.description, "Tipo: "+x.category+" · "+when(x.created_at), "yellow")).join("") : '<p class="muted">No hay decisiones pendientes.</p>';
+      document.getElementById("ownerFailures").innerHTML = failures.length ? failures.map(x => item(x.title,x.detail,x.meta,"error")).join("") : '<p class="muted">No hay fallos ni tareas bloqueadas registrados.</p>';
+      const automationItems = jobs.slice(0,30).map(x => { const failed = x.status === "failed" || x.status === "blocked"; const needsReview = x.status === "review" || x.status === "awaiting_approval"; return item("Trabajo: " + (x.job_type || x.type || x.id), x.last_error || ("Estado registrado: " + x.status), "Actualizado: " + when(x.updated_at), failed ? "error" : needsReview ? "yellow" : "green"); });\n      document.getElementById("ownerAutomations").innerHTML = automationItems.length ? automationItems.join("") : '<p class="muted">No hay trabajos automáticos registrados.</p>';\n      document.getElementById("ownerActivity").innerHTML = activity.length ? activity.slice(0,15).map(x => { const raw = String(x.action || "") + " " + JSON.stringify(x.details || {}); const failed = /fail|error|bloque|detenid/i.test(raw); const review = /review|revisi[oó]n|aprobaci[oó]n|pending|pendiente/i.test(raw); return item(x.action, x.details ? JSON.stringify(x.details) : x.entity_type || "Actividad registrada", when(x.created_at), failed ? "error" : review ? "yellow" : "green"); }).join("") : '<p class="muted">Todavía no hay actividad registrada.</p>';
       status.textContent = "Actualizado: "+new Date().toLocaleString("es-ES")+". Los datos proceden de tu cuenta de My Virtual Office.";
     } catch (error) {
       status.textContent = "No se pudo cargar la bandeja: "+(error.message || String(error));
@@ -142,7 +159,7 @@
         const task = taskById.get(d.task_id);
         const body = d.metadata?.content || d.metadata?.summary || d.metadata?.report_text || d.metadata?.body || "El documento está registrado, pero no contiene texto legible en los campos consultados.";
         const safeBody = esc(body);
-        return '<article class="task"><div style="min-width:0;flex:1"><strong>' + esc(d.title) + '</strong><small>' + esc(task?.title || "Informe") + ' · ' + esc(d.status) + ' · ' + esc(when(d.created_at)) + '</small><details style="margin-top:8px"><summary style="cursor:pointer;color:var(--cyan)">Abrir informe</summary><div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px;color:var(--ink)">' + safeBody + '</div></details></div></article>';
+        return '<article class="task"><div style="min-width:0;flex:1">' + statusTag("yellow") + '<strong>' + esc(d.title) + '</strong><small>' + esc(task?.title || "Informe") + ' · ' + esc(d.status) + ' · ' + esc(when(d.created_at)) + '</small><details style="margin-top:8px"><summary style="cursor:pointer;color:var(--cyan)">Abrir informe</summary><div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px;color:var(--ink)">' + safeBody + '</div></details></div></article>';
       }).join("") : '<p class="muted">Todavía no hay informes entregados. Las solicitudes aparecerán arriba y el documento se añadirá aquí cuando el agente lo guarde como entregable.</p>';
       document.getElementById("ownerReportRequests").innerHTML = requestHtml;
       document.getElementById("ownerReportFiles").innerHTML = filesHtml;
