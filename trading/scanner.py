@@ -32,7 +32,7 @@ def detect(symbol, tf, data):
     last=data[-1]; prev=data[-2]; prior=data[-61:-2]
     # Do not publish a setup from a candle that is no longer the latest closed candle.
     now=int(time.time()*1000)
-    if now-last["close_time"] > TF_MS[tf] + 120_000: return []
+    if now-last["close_time"] > 420_000: return []
     hi=max(x["h"] for x in prior); lo=min(x["l"] for x in prior)
     found=[]
     # Bullish and bearish OBs: last opposite candle before a close-through displacement.
@@ -122,7 +122,12 @@ def main():
         symbol=item["symbol"]
         for tf in FRAMES:
             try:
-                results.extend(detect(symbol,tf,bars(symbol,tf)))
+                candles=bars(symbol,tf)
+                # The five-minute cloud cadence can miss individual 1m closes.
+                # Re-evaluate the recent closed candles so short-lived activations are not skipped.
+                lookback=max(1,min(6,(300_000//TF_MS[tf])+1))
+                for end in range(max(70,len(candles)-lookback+1),len(candles)+1):
+                    results.extend(detect(symbol,tf,candles[:end]))
             except Exception as exc:
                 errors.append({"symbol":symbol,"timeframe":tf,"error":str(exc)[:180]})
             time.sleep(.035)
