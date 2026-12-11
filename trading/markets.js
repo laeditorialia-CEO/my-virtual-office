@@ -48,7 +48,7 @@
         fetchJson(API + "/tickers/?start=" + start + "&limit=100"),
         assets.length ? Promise.resolve(null) : fetchJson(API + "/assets/")
       ]);
-      if (directory) assets = directory;
+      if (directory) assets = Array.isArray(directory) ? directory : (directory.data || []);
       const global = globalRows[0] || {};
       const rows = page.data || [];
       tickers = reset ? rows : tickers.concat(rows);
