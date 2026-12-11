@@ -91,7 +91,7 @@
       ]);
       const reportTaskIds = new Set(tasks.filter(t => /informe|auditor[ií]a|crecimiento|reporte/i.test(t.title || "")).map(t => t.id));
       const reports = deliverables.filter(x => ["draft","in_review"].includes(x.status) && !reportTaskIds.has(x.task_id) && x.deliverable_type !== "report" && x.metadata?.report !== true && x.metadata?.category !== "report").map(x => ({title:x.title, detail:x.metadata?.content || x.metadata?.summary || "Entregable pendiente de revisión.", meta:"Entregable · "+x.status+" · "+when(x.created_at)}));
-      const reviewTasks = tasks.filter(x => x.status === "review").map(x => ({title:x.title, detail:x.description || "El empleado ha enviado esta tarea a revisión.", meta:"Tarea · En revisión · "+when(x.updated_at || x.created_at)}));
+      const reviewTasks = tasks.filter(x => x.status === "review" && !reportTaskIds.has(x.id)).map(x => ({title:x.title, detail:x.description || "El empleado ha enviado esta tarea a revisión.", meta:"Tarea · En revisión · "+when(x.updated_at || x.created_at)}));
       const reviewItems = [...reports, ...reviewTasks];
       const pending = approvals.filter(x => x.status === "pending");
       const failedJobs = jobs.filter(x => x.status === "failed");
