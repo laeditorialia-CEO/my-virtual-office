@@ -20,7 +20,7 @@
       <div class="panel" style="margin-top:12px">
         <h3>Equipo de Redes</h3>
         <p class="muted" style="margin:0 0 10px">Todos los empleados asignados a Redes y comunidad, con su estado actual.</p>
-        <div id="redesEmployees" class="agentlist"><p class="muted">Conecta la oficina para consultar el equipo.</p></div>
+        <div id="redesEmployees" class="redes-team"><p class="muted">Conecta la oficina para consultar el equipo.</p></div>
       </div>
       <div class="panel" style="margin-top:12px">
         <h3>Informes recibidos</h3>
@@ -46,7 +46,28 @@
     '<strong>' + esc(title) + '</strong><small>' + esc(detail) + '</small><small>' + esc(meta) + '</small></div></article>';
 
   const style = document.createElement("style");
-  style.textContent = '.mvo-status-tag{display:inline-flex;align-items:center;width:max-content;max-width:100%;margin:0 0 7px;padding:4px 8px;border-radius:999px;font-size:10px;font-weight:800;border:1px solid #b45c4a;color:#ffe49a;background:linear-gradient(110deg,#493b19 0 49%,#51202c 51% 100%)}body.mvo-redes-view .hero,body.mvo-redes-view .stats{display:none!important}';
+  style.textContent = `
+    .mvo-status-tag{display:inline-flex;align-items:center;width:max-content;max-width:100%;margin:0 0 7px;padding:4px 8px;border-radius:999px;font-size:10px;font-weight:800;border:1px solid #b45c4a;color:#ffe49a;background:linear-gradient(110deg,#493b19 0 49%,#51202c 51% 100%)}
+    .redes-team{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+    .redes-employee{position:relative;display:flex;flex-direction:column;gap:12px;min-height:145px;padding:16px;text-align:left;color:var(--ink);background:linear-gradient(145deg,#222d50,#171e39);border:1px solid #3b496e;border-radius:15px;cursor:pointer;transition:transform .18s,border-color .18s,box-shadow .18s}
+    .redes-employee:hover{transform:translateY(-2px);border-color:var(--cyan);box-shadow:0 10px 24px #050a1b66}
+    .redes-employee-top{display:flex;align-items:center;gap:11px}
+    .redes-employee-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:linear-gradient(145deg,#344775,#263455);font-size:20px}
+    .redes-employee-name{font-size:14px;font-weight:800;line-height:1.25}
+    .redes-employee-role{font-size:11px;color:var(--muted);margin-top:4px}
+    .redes-employee-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto}
+    .redes-employee-open{font-size:11px;color:var(--cyan);font-weight:700}
+    .redes-detail{background:linear-gradient(145deg,#202b4d,#171e39);border:1px solid #46577f;border-radius:16px;padding:18px}
+    .redes-back{border:1px solid #4a5687;background:#30385e;color:var(--ink);border-radius:9px;padding:8px 11px;font-weight:700;margin-bottom:16px}
+    .redes-detail-head{display:flex;align-items:center;gap:13px;margin-bottom:16px}
+    .redes-detail-icon{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(145deg,#344775,#263455);font-size:25px}
+    .redes-detail h4{margin:0;font-size:17px}
+    .redes-detail p{color:var(--muted);font-size:13px;line-height:1.6}
+    .redes-detail-block{padding:13px;margin-top:10px;border-radius:12px;background:#111a32;border:1px solid #303d60}
+    .redes-detail-block strong{font-size:11px;color:#8ce9e5;text-transform:uppercase;letter-spacing:.06em}
+    .redes-detail-block p{margin:7px 0 0;color:var(--ink);overflow-wrap:anywhere}
+    body.mvo-redes-view .hero,body.mvo-redes-view .stats{display:none!important}
+  `;
   document.head.appendChild(style);
 
   async function loadReportsAndIncidents() {
@@ -77,11 +98,35 @@
         if (a.status === "retired") return {cls:"mvo-status-yellow",label:"🟡 INACTIVO"};
         return {cls:"mvo-status-yellow",label:"🟡 "+esc(a.status || "SIN ESTADO").toUpperCase()};
       };
-      document.getElementById("redesEmployees").innerHTML = socialAgents.length ? socialAgents.map(a => {
+      const employeeHost = document.getElementById("redesEmployees");
+      const renderEmployeeCards = () => {
+        employeeHost.className = "redes-team";
+        employeeHost.innerHTML = socialAgents.length ? socialAgents.map((a,i) => {
+          const state = employeeState(a);
+          return '<button type="button" class="redes-employee" data-agent-id="' + esc(a.id) + '">' +
+            '<div class="redes-employee-top"><span class="redes-employee-icon">📣</span><div><div class="redes-employee-name">' + esc(a.name) + '</div><div class="redes-employee-role">' + esc(a.role || "Redes y comunidad") + '</div></div></div>' +
+            '<div class="redes-employee-foot"><span class="mvo-status-tag ' + state.cls + '">' + state.label + '</span><span class="redes-employee-open">Ver ficha →</span></div></button>';
+        }).join("") : '<p class="muted">No hay empleados registrados en Redes en la base de datos.</p>';
+      };
+      renderEmployeeCards();
+      employeeHost.onclick = event => {
+        const card = event.target.closest("[data-agent-id]");
+        if (!card) return;
+        const a = socialAgents.find(item => String(item.id) === card.dataset.agentId);
+        if (!a) return;
         const state = employeeState(a);
-        const lastError = socialJobs.find(j => j.agent_id === a.id && j.status === "failed" && j.last_error);
-        return '<article class="agent"><div class="avatar">IG</div><div style="min-width:0;flex:1"><b>' + esc(a.name) + '</b><small>' + esc(a.role || "Redes y comunidad") + '</small>' + (lastError ? '<small style="color:#ff8297;overflow-wrap:anywhere">Fallo: ' + esc(lastError.last_error) + '</small>' : '') + '</div><span class="mvo-status-tag ' + state.cls + '">' + state.label + '</span></article>';
-      }).join("") : '<p class="muted">No hay empleados registrados en Redes en la base de datos.</p>';
+        const related = socialJobs.filter(j => j.agent_id === a.id);
+        const lastError = related.find(j => j.status === "failed" && j.last_error);
+        const description = a.description || a.objective || a.instructions || a.mission || a.role_description || "Este puesto forma parte del departamento de Redes y comunidad. Su función es apoyar el crecimiento de Instagram, la atención de la comunidad y el seguimiento de resultados.";
+        employeeHost.className = "";
+        employeeHost.innerHTML = '<div class="redes-detail"><button type="button" class="redes-back" id="redesBack">← Volver al equipo</button>' +
+          '<div class="redes-detail-head"><span class="redes-detail-icon">📣</span><div><h4>' + esc(a.name) + '</h4><p style="margin:5px 0 0">' + esc(a.role || "Redes y comunidad") + '</p></div></div>' +
+          '<div class="redes-detail-block"><strong>Estado actual</strong><p><span class="mvo-status-tag ' + state.cls + '">' + state.label + '</span></p></div>' +
+          '<div class="redes-detail-block"><strong>Descripción del puesto</strong><p>' + esc(description) + '</p></div>' +
+          (lastError ? '<div class="redes-detail-block"><strong>Incidencia detectada</strong><p style="color:#ff9eae">' + esc(lastError.last_error) + '</p></div>' : '') +
+          '<div class="redes-detail-block"><strong>Actividad registrada</strong><p>' + related.length + ' trabajos asociados a este empleado.</p></div></div>';
+        document.getElementById("redesBack").onclick = renderEmployeeCards;
+      };
       const socialTasks = tasks.filter(t => t.department_id === "redes-comunidad");
       const socialTaskIds = new Set(socialTasks.map(t => t.id));
       const reportFiles = deliverables.filter(d =>
