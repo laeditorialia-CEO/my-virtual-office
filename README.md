@@ -53,3 +53,12 @@ Comprobación tras cambiar la configuración de Pages:
 1. Abrir la pestaña **Actions** y localizar el flujo de Pages.
 2. Confirmar que `Configure Pages`, `Upload artifact` y `Deploy` terminan correctamente.
 3. Abrir la URL publicada y probar la carga inicial, la navegación y la persistencia local.
+
+## Segunda empresa: Trading Intelligence
+
+La misma interfaz incorpora una segunda oficina en `/trading/`, accesible desde el selector de empresas de la portada. Trading Intelligence utiliza un proyecto Supabase independiente (`mvo-trading-intelligence`), autenticación propia, almacenamiento de sesión separado y tablas con RLS por propietario. No reutiliza las tablas ni la sesión de Editorial.
+
+- Editorial: `https://laeditorialia-ceo.github.io/my-virtual-office/`
+- Trading Intelligence: `https://laeditorialia-ceo.github.io/my-virtual-office/trading/`
+
+La oficina de Trading incluye catálogo de departamentos, puestos de analistas, tareas, watchlists, oportunidades y registro de eventos/resultados. La conexión de fuentes de mercado en tiempo real y la ejecución de análisis autónomos siguen siendo fases pendientes; no se muestran señales ficticias ni se ejecutan operaciones reales.
