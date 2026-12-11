@@ -122,7 +122,7 @@ button,input,select,textarea{font:inherit}button,a{cursor:pointer}a{color:var(--
   <div class="item"><strong class="good">Sesión independiente</strong><p>La autenticación utiliza una clave de almacenamiento exclusiva: mvo-trading-auth-v1.</p></div>
   <div class="item"><strong class="good">Acceso por propietario</strong><p>Las tablas operativas aplican políticas RLS vinculadas al usuario autenticado.</p></div>
   <div class="item"><strong class="good">Sin ejecución financiera</strong><p>Esta oficina no tiene permisos para operar con dinero real, transferir fondos ni cambiar cuentas.</p></div>
-  <div class="item"><strong class="warn">Datos de mercado pendientes</strong><p>La conexión de fuentes de cotizaciones y el motor de análisis automático son fases posteriores.</p></div>
+  <div class="item"><strong class="warn">Cobertura de mercado parcial</strong><p>El catálogo y las cotizaciones cripto ya están conectados. Faltan velas intradía, acciones, commodities y el motor autónomo de análisis.</p></div>
  </div><div class="row" style="margin-top:14px"><button id="signOut" class="btn secondary">Cerrar sesión de Trading</button><a class="btn ghost" href="../">Volver a Editorial</a></div></div></section>
 </section>
 <footer class="foot">MY VIRTUAL OFFICE · DOS EMPRESAS · DOS BASES DE DATOS · UNA INTERFAZ</footer>
@@ -177,7 +177,7 @@ function render(){
  $("sTrades").textContent=cache.trades.length;
  renderTradingFloor();
  $("departments").innerHTML=cache.departments.sort((a,b)=>a.sort_order-b.sort_order).map(d=>'<div class="card"><strong>'+esc(d.name)+'</strong><small>'+esc(d.mission)+'</small></div>').join("")||'<div class="empty">No se han cargado departamentos.</div>';
- $("health").innerHTML='<div class="item"><strong class="good">Base Trading conectada</strong><p>Sesión independiente verificada.</p></div><div class="item"><strong>'+cache.agents.length+' analistas configurados</strong><p>Los puestos aún necesitan proveedor de IA y tareas asignadas para trabajar.</p></div><div class="item"><strong>'+cache.opps.length+' oportunidades registradas</strong><p>El registro no implica que existan señales en directo.</p></div><div class="item"><strong>Datos de mercado</strong><p>Sin feed en tiempo real conectado.</p></div>';
+ $("health").innerHTML='<div class="item"><strong class="good">Base Trading conectada</strong><p>Sesión independiente verificada.</p></div><div class="item"><strong>'+cache.agents.length+' analistas configurados</strong><p>Los puestos aún necesitan proveedor de IA y tareas asignadas para trabajar.</p></div><div class="item"><strong>'+cache.opps.length+' oportunidades registradas</strong><p>El registro no implica que existan señales en directo.</p></div><div class="item"><strong>Datos de mercado</strong><p>Cripto: catálogo y cotizaciones CoinLore bajo demanda, con refresco mientras el escáner está abierto. Velas intradía y datos de acciones/commodities todavía pendientes.</p></div>';
  const recent=[...cache.opps].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,5);$("recentOpp").innerHTML=recent.length?recent.map(oppCard).join(""):'<div class="empty">Todavía no hay oportunidades. No se muestran señales inventadas.</div>';
  const sorted=[...cache.opps].sort((a,b)=>(order[a.timeframe]??9)-(order[b.timeframe]??9)||(Number(b.estimated_win_rate)||0)-(Number(a.estimated_win_rate)||0)||(Number(b.risk_reward)||0)-(Number(a.risk_reward)||0));
  $("opportunityList").innerHTML=sorted.length?sorted.map(oppCard).join(""):'<div class="empty">No hay oportunidades registradas.</div>';
