@@ -218,7 +218,7 @@ function renderTradingFloor(){
  floor.innerHTML=depts.map((d,i)=>'<button type="button" class="office3d-room '+(i===0?'hq ':'')+(i===0?'selected':'')+'" data-room="'+esc(d.code)+'"><strong>'+esc(d.name)+'</strong><small>Área operativa</small></button>').join("");
  floor.querySelectorAll("[data-room]").forEach(b=>b.onclick=()=>{
   const d=depts.find(x=>x.code===b.dataset.room);if(!d)return;
-  if(/mercad|an[aá]lisis|opportunit|oportunid/i.test(String(d.code||"")+" "+String(d.name||""))){openMarketAnalysis();return;}
+  if(/mercad|market|an[aá]lisis|analysis|opportunit|oportunid/i.test(String(d.code||"")+" "+String(d.name||""))){openMarketAnalysis();return;}
   floor.querySelectorAll(".office3d-room").forEach(x=>x.classList.toggle("selected",x===b));
   $("roomTitle").textContent=d.name;$("roomDesc").textContent=d.mission+" · "+d.scope;
   $("departmentWorkspaceTitle").textContent=d.name;$("departmentWorkspaceMission").textContent=(d.mission||"")+(d.scope?" · "+d.scope:"");
