@@ -23,6 +23,12 @@ self.addEventListener("fetch", event => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
+  // Trading scanner snapshots are live data: never retain one cache entry per refresh or serve a stale snapshot.
+  if (url.pathname.endsWith("/trading/data/opportunities.json")) {
+    event.respondWith(fetch(request, {cache:"no-store"}));
+    return;
+  }
+
   // Navigation: prefer the newest deployed page; use the cached shell offline.
   if (request.mode === "navigate") {
     const tradingRoute = url.pathname.endsWith("/trading/") || url.pathname.endsWith("/trading");
