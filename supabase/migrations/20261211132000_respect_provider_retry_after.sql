@@ -26,17 +26,17 @@ begin
     raise exception 'Job result must be a JSON object';
   end if;
 
-  v_retry_match := regexp_match(v_error, 'retry in ([0-9]+)h([0-9]+)m([0-9]+(?:\.[0-9]+)?)s', 'i');
+  v_retry_match := regexp_match(v_error, 'retry in ([0-9]+)h([0-9]+)m([0-9]+)', 'i');
   if v_retry_match is not null then
-    v_delay := least(86400, greatest(30, ceil(
-      v_retry_match[1]::numeric * 3600 +
-      v_retry_match[2]::numeric * 60 +
-      v_retry_match[3]::numeric
-    )::integer));
+    v_delay := least(86400, greatest(30,
+      v_retry_match[1]::integer * 3600 +
+      v_retry_match[2]::integer * 60 +
+      v_retry_match[3]::integer
+    ));
   else
-    v_retry_match := regexp_match(v_error, 'retry in ([0-9]+(?:\.[0-9]+)?)s', 'i');
+    v_retry_match := regexp_match(v_error, 'retry in ([0-9]+)s', 'i');
     if v_retry_match is not null then
-      v_delay := least(86400, greatest(30, ceil(v_retry_match[1]::numeric)::integer));
+      v_delay := least(86400, greatest(30, v_retry_match[1]::integer));
     else
       v_delay := (30 * power(2, least(greatest(attempts - 1, 0), 6)))::integer;
     end if;
