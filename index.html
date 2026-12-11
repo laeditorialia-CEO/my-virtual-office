@@ -491,11 +491,11 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
 // Register the app-shell service worker on HTTPS hosting (including GitHub Pages).
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=mvo28', { scope: './' })
+    navigator.serviceWorker.register('./sw.js?v=mvo29', { scope: './' })
       .catch(error => console.warn('My Virtual Office: service worker unavailable', error));
   }, { once: true });
 }
 </script>
-<script src="./owner-panel.js?v=12" defer></script>
+<script src="./owner-panel.js?v=13" defer></script>
 <script src="./metricool-connect.js?v=4" defer></script>
 </body></html>
