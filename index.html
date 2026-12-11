@@ -209,7 +209,7 @@ async function refreshCloudDeliverables(){
   ]);
   const taskMap=new Map(tasksRows.map(t=>[t.id,t]));
   const approvalMap=new Map();
-  approvalRows.filter(a=>a.category==="publication").forEach(a=>{
+  approvalRows.filter(a=>a.category==="publication"&&(a.payload?.publication_asset===true||a.payload?.approval_scope==="publish_this_exact_book_version")).forEach(a=>{
    const id=a.payload?.deliverable_id;
    if(id){const current=approvalMap.get(id)||[];current.push(a);approvalMap.set(id,current);}
   });
@@ -222,7 +222,7 @@ async function refreshCloudDeliverables(){
    const pending=linked.find(a=>a.status==="pending");
    const approved=linked.some(a=>a.status==="approved");
    let approvalControl="";
-   if(isSocial&&d.status!=="published"&&d.status!=="archived"){
+   if(isSocial&&d.metadata?.publication_asset===true&&(d.metadata?.media_url||d.metadata?.storage_path)&&d.status!=="published"&&d.status!=="archived"){
     if(pending)approvalControl='<span class="pill">APROBACIÓN PENDIENTE</span>';
     else if(approved||d.status==="approved")approvalControl='<span class="pill">APROBADO · SIN PUBLICAR</span>';
     else approvalControl='<button class="secondary" type="button" data-request-approval="'+esc(d.id)+'">Solicitar mi aprobación</button>';
@@ -245,15 +245,15 @@ async function refreshCloudDeliverables(){
     await MVOBackend.requestApproval({
      category:"publication",
      title:"Aprobación de contenido: "+d.title,
-     description:"Revisa el borrador asociado. Aprobarlo autoriza únicamente el siguiente paso; no se publicará automáticamente.",
-     payload:{deliverable_id:d.id,channel:"instagram",account_handle:"lapandillademedianoche",publication_executed:false}
+     description:"Revisa el archivo exacto. Tu aprobación autoriza únicamente esta publicación cuando la conexión oficial esté activa; no se publicará mientras siga desconectada.",
+     payload:{deliverable_id:d.id,channel:"instagram",account_handle:"lapandillademedianoche",publication_asset:true,media_url:d.metadata?.media_url||"",storage_path:d.metadata?.storage_path||"",required_user_approval:true,publication_executed:false}
     });
     await refreshCloudDeliverables();
    }catch(error){button.disabled=false;const m=document.getElementById("setupMessage");if(m){m.textContent="No se pudo solicitar la aprobación: "+(error.message||error);m.classList.add("error");}}
   });
   if(approvalsTarget)approvalsTarget.querySelectorAll("[data-approval-decision]").forEach(button=>button.onclick=async()=>{
    const decision=button.dataset.approvalDecision;
-   const label=decision==="approved"?"¿Confirmas que apruebas este contenido para continuar al siguiente paso? No se publicará automáticamente.":"¿Confirmas que rechazas este contenido?";
+   const label=decision==="approved"?"¿Confirmas que apruebas la publicación de este archivo exacto? Solo se ejecutará cuando la conexión oficial esté activa.":"¿Confirmas que rechazas este contenido?";
    if(!confirm(label))return;
    try{
     button.disabled=true;
