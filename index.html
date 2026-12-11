@@ -316,9 +316,10 @@ async function refreshCloudDeliverables(){
    const content=typeof d.metadata?.content==="string"?d.metadata.content:"Contenido no disponible.";
    const status=({draft:"BORRADOR",in_review:"EN REVISIÓN",approved:"APROBADO",published:"PUBLICADO",archived:"ARCHIVADO"})[d.status]||d.status;
    const task=taskMap.get(d.task_id),isSocial=task?.department_id==="redes-comunidad";
+   const publicationNeedsApproval=d.metadata?.publication_asset===true;
    const failed=["error","failed","blocked","rejected"].includes(String(d.status||"").toLowerCase());
    const visual=failed?"error":(["approved","published","archived"].includes(d.status)?"green":"yellow");
-   const visualLabel=failed?"ERROR · DETENIDO":(["approved","published","archived"].includes(d.status)?"CORRECTO":"EN PREPARACIÓN");
+   const visualLabel=failed?"ERROR · DETENIDO":(["approved","published","archived"].includes(d.status)?"CORRECTO":publicationNeedsApproval?"PENDIENTE DE AUTORIZACIÓN":"EN PREPARACIÓN");
    return '<article class="agent" style="display:block"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><b>'+esc(d.title)+'</b><span class="pill">'+esc(status)+'</span></div>'+statusTag(visual,visualLabel)+'<small>'+esc(d.created_at?new Date(d.created_at).toLocaleString("es-ES"):"")+' · '+esc(d.deliverable_type||"document")+(isSocial?' · Redes / @lapandillademedianoche':'')+'</small><details style="margin-top:10px"><summary>Leer contenido</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;max-height:520px;overflow:auto">'+esc(content)+'</pre></details></article>';
   }).join("")||'<p class="muted">Todavía no hay entregables.</p>';
  }catch(error){target.innerHTML='<p class="muted">No se pudo cargar el contenido: '+esc(error.message||String(error))+'</p>';}
