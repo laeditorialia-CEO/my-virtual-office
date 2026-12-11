@@ -344,6 +344,13 @@
     script.src = './owner-panel.js?v=4';
     script.defer = true;
     script.dataset.mvoOwnerPanel = 'true';
+    script.onload = () => {
+      const metricool = document.createElement("script");
+      metricool.src = "./metricool-panel.js?v=1";
+      metricool.defer = true;
+      metricool.dataset.mvoMetricoolPanel = "true";
+      document.head.appendChild(metricool);
+    };
     document.head.appendChild(script);
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadOwnerPanel, { once: true });
