@@ -22,21 +22,20 @@ a{color:#8ed4ff}
 <div style="font-size:12px;letter-spacing:.14em;color:#8ed4ff;font-weight:800">ÁREA INDEPENDIENTE</div>
 <h1>Trading Intelligence</h1>
 <p>Acceso directo a tu oficina de trading. Esta pantalla utiliza campos nativos sencillos para evitar interferencias visuales del panel principal.</p>
-<form id="login" autocomplete="on">
+<div id="login" autocomplete="on">
 <label for="email">Correo electrónico</label>
 <input id="email" name="email" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email" enterkeyhint="next" required>
 <label for="password">Contraseña</label>
 <input id="password" name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" required>
-<button id="submit" type="submit">Entrar</button>
-</form>
+<button id="submit" type="button">Entrar</button>
+</div>
 <div id="message" role="status">Usa la cuenta existente de Trading Intelligence.</div>
 </main>
 <script type="module">
 const PROJECT_URL="https://xolzrnviiborhbqzlgwe.supabase.co";
 const PUBLIC_KEY="sb_publishable_Qjiy32-RzMZYOK45xntGWg_JfTKL9_K";
 const form=document.getElementById("login"),button=document.getElementById("submit"),message=document.getElementById("message");
-form.addEventListener("submit",async e=>{
- e.preventDefault();button.disabled=true;button.textContent="Conectando…";message.textContent="Validando acceso…";
+async function signIn(){button.disabled=true;button.textContent="Conectando…";message.textContent="Validando acceso…";
  try{
   const {createClient}=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
   const client=createClient(PROJECT_URL,PUBLIC_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:"mvo-trading-auth-v1"}});
@@ -46,6 +45,8 @@ form.addEventListener("submit",async e=>{
   location.replace("./index.html?session=ready");
  }catch(err){message.textContent="No se pudo iniciar sesión: "+(err?.message||"Error desconocido");}
  finally{button.disabled=false;button.textContent="Entrar";}
-});
+}
+button.addEventListener("click",signIn);
+["email","password"].forEach(id=>document.getElementById(id).addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();signIn();}}));
 </script>
 </body></html>
