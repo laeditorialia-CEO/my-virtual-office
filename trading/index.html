@@ -60,7 +60,7 @@ button,input,select,textarea{font:inherit}button,a{cursor:pointer}a{color:var(--
   <div class="stat"><b id="sTrades">0</b><span>OPERACIONES SIMULADAS</span></div>
  </section>
  <nav class="tabs">
-  <button class="tab active" data-tab="home">Inicio</button><button class="tab" data-tab="opportunities">Oportunidades</button><button class="tab" data-tab="markets">Mercados</button><button class="tab" data-tab="team">Equipo</button><button class="tab" data-tab="work">Trabajo</button><button class="tab" data-tab="reports">Informes</button><button class="tab" data-tab="settings">Seguridad</button>
+  <button class="tab active" data-tab="home">Inicio</button><button class="tab" data-tab="opportunities">Oportunidades</button><button class="tab" data-tab="markets">Mercados</button><button class="tab" data-tab="team">Equipo</button><button class="tab" data-tab="work">Trabajo</button><button class="tab" data-tab="diary">Diario</button><button class="tab" data-tab="reports">Informes</button><button class="tab" data-tab="settings">Seguridad</button>
  </nav>
  <section id="home" class="view">
   <div class="office3d-wrap">
@@ -133,6 +133,19 @@ button,input,select,textarea{font:inherit}button,a{cursor:pointer}a{color:var(--
  </section>
  <section id="team" class="view hidden"><div class="panel"><div class="sectionhead"><div><h3>Equipo de analistas</h3><p class="muted small">Puestos independientes de Editorial. Configurado no significa que el motor IA esté conectado.</p></div><button id="createTeam" class="btn">Crear equipo inicial</button></div><div id="teamList" class="grid"></div></div></section>
  <section id="work" class="view hidden"><div class="panel"><div class="sectionhead"><h3>Trabajo de Trading</h3><button id="newTask" class="btn">＋ Nueva tarea</button></div><div id="taskList" class="list"></div></div></section>
+ <section id="diary" class="view hidden">
+  <div class="panel"><div class="sectionhead"><div><h3>Diario de trading</h3><p class="muted small">Registra operaciones simuladas, tesis, contexto y revisión. Sin conexión con exchanges.</p></div><span class="tag">PAPER TRADING</span></div>
+   <form id="diaryForm">
+    <div class="row"><input class="field" name="symbol" required placeholder="Activo · BTCUSDT"><select class="field" name="asset_class"><option value="crypto">Cripto</option><option value="equity">Acción</option><option value="etf">ETF</option><option value="commodity">Materia prima</option><option value="forex">Forex</option><option value="index">Índice</option><option value="other">Otro</option></select></div>
+    <div class="row"><select class="field" name="side"><option value="long">Long</option><option value="short">Short</option></select><input class="field" name="entry_price" type="number" min="0" step="any" required placeholder="Precio de entrada"><input class="field" name="quantity" type="number" min="0" step="any" required placeholder="Cantidad"></div>
+    <div class="row"><input class="field" name="stop_loss" type="number" min="0" step="any" placeholder="Stop loss (opcional)"><input class="field" name="fees" type="number" min="0" step="any" value="0" placeholder="Comisiones"></div>
+    <input class="field" name="setup" placeholder="Setup · sweep + MSS + OB / OTE"><textarea class="field" name="thesis" rows="3" placeholder="Tesis: contexto 4H/1H, confirmación 15M, ejecución 5M/1M, motivo de entrada…"></textarea>
+    <input class="field" name="screenshot_url" type="url" placeholder="Enlace a captura (opcional, URL https)"><button class="btn" type="submit">Guardar operación simulada</button>
+   </form><div id="diaryMessage" class="small muted" style="margin-top:8px"></div>
+  </div>
+  <div class="panel" style="margin-top:12px"><div class="sectionhead"><h3>Operaciones abiertas</h3><span id="diaryOpenCount" class="tag">0 abiertas</span></div><div id="diaryOpenList" class="list"></div></div>
+  <div class="panel" style="margin-top:12px"><h3>Historial cerrado</h3><div id="diaryClosedList" class="list"></div></div>
+ </section>
  <section id="reports" class="view hidden"><div class="panel"><h3>Rendimiento y aprendizaje</h3><div id="performanceSummary" class="list"><div class="empty">Las métricas aparecerán cuando se registren resultados.</div></div></div><div class="panel" style="margin-top:12px"><h3>Informes de Trading</h3><div id="reportList" class="list"></div></div><div class="panel" style="margin-top:12px"><h3>Historial de operaciones simuladas</h3><div id="tradeList" class="list"></div></div></section>
  <section id="settings" class="view hidden"><div class="panel"><h3>Barreras de seguridad</h3><div class="list">
   <div class="item"><strong class="good">Base de datos separada</strong><p>Trading Intelligence utiliza su propio proyecto Supabase. No consulta las tablas de Editorial.</p></div>
@@ -160,7 +173,7 @@ function setStatus(s,ok=false){$("connection").textContent=s;$("connection").sty
 async function startClient(){const {createClient}=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");client=createClient(PROJECT_URL,PUBLIC_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:"mvo-trading-auth-v1"}});return client;}
 async function loadData(){
  const tables=["trading_department_catalog","trading_agent_templates","trading_agents","trading_tasks","trading_reports","trading_watchlists","trading_opportunities","trading_paper_trades"];
- const results=await Promise.all(tables.map(t=>client.from(t).select("*").order((t==="trading_department_catalog"||t==="trading_agent_templates")?"sort_order":"created_at",{ascending:t==="trading_department_catalog"||t==="trading_agent_templates"}).limit(150)));
+ const results=await Promise.all(tables.map(t=>client.from(t).select("*").order((t==="trading_department_catalog"||t==="trading_agent_templates")?"sort_order":(t==="trading_paper_trades"?"opened_at":"created_at"),{ascending:t==="trading_department_catalog"||t==="trading_agent_templates"}).limit(150)));
  for(let i=0;i<tables.length;i++){if(results[i].error)throw results[i].error;}
  cache.departments=results[0].data||[];cache.templates=results[1].data||[];cache.agents=results[2].data||[];cache.tasks=results[3].data||[];cache.reports=results[4].data||[];cache.watch=results[5].data||[];cache.opps=results[6].data||[];cache.trades=results[7].data||[];
  render();
@@ -187,6 +200,17 @@ function renderPerformance(){
  const fmt=n=>Number(n).toFixed(2);
  $("performanceSummary").innerHTML='<div class="grid"><div class="card"><strong>'+done.length+'</strong><small>Resultados cuantificados</small></div><div class="card"><strong>'+fmt(winRate)+'%</strong><small>Porcentaje de acierto</small></div><div class="card"><strong class="'+(net>=0?'good':'bad')+'">'+(net>0?'+':'')+fmt(net)+'R</strong><small>Resultado neto acumulado</small></div><div class="card"><strong>'+(grossLoss?fmt(grossWin/grossLoss):(grossWin>0?"∞":"—"))+'</strong><small>Profit factor '+(grossLoss?'':'(sin pérdidas registradas)')+'</small></div><div class="card"><strong>'+fmt(avg)+'R</strong><small>Esperanza media por operación</small></div><div class="card"><strong>'+fmt(maxDd)+'R</strong><small>Drawdown máximo en R</small></div></div><div class="item"><strong>Resultados por temporalidad</strong><p>'+Object.entries(byTf).sort((a,b)=>(order[a[0]]??9)-(order[b[0]]??9)).map(([tf,items])=>tfLabel[tf]||tf).join(" · ")+'</p>'+Object.entries(byTf).sort((a,b)=>(order[a[0]]??9)-(order[b[0]]??9)).map(([tf,items])=>'<p>'+esc(tfLabel[tf]||tf)+': '+items.filter(x=>Number(x.outcome_r)>0).length+'/'+items.length+' aciertos · '+(items.reduce((s,x)=>s+Number(x.outcome_r),0)>0?'+':'')+fmt(items.reduce((s,x)=>s+Number(x.outcome_r),0))+'R</p>').join("")+'</div><p class="small muted">Métricas calculadas solo con resultados registrados y cuantificados. No representan una tasa futura ni garantizan rentabilidad. Revisa el tamaño de muestra antes de cambiar una estrategia.</p>';
 }
+function renderDiary(){
+ const open=cache.trades.filter(t=>t.status==="open").sort((a,b)=>new Date(b.opened_at)-new Date(a.opened_at));
+ const closed=cache.trades.filter(t=>t.status!=="open").sort((a,b)=>new Date(b.closed_at||b.opened_at)-new Date(a.closed_at||a.opened_at));
+ $("diaryOpenCount").textContent=open.length+" abiertas";
+ const card=t=>{
+  const thesis=t.thesis||{},url=typeof thesis.screenshot_url==="string"&&/^https:\/\//i.test(thesis.screenshot_url)?thesis.screenshot_url:null;
+  return '<article class="item"><div class="item-head"><strong>'+esc(t.symbol)+' · '+esc(t.side.toUpperCase())+'</strong><span class="tag">'+esc(t.status)+'</span></div><p>Entrada: '+esc(t.entry_price??"—")+' · Salida: '+esc(t.exit_price??"Pendiente")+' · Cantidad: '+esc(t.quantity??"—")+'</p><p>Setup: '+esc(thesis.setup||"No indicado")+' · Stop: '+esc(thesis.stop_loss??"—")+' · Comisiones: '+esc(t.fees??0)+'</p><p>'+esc(thesis.notes||"Sin tesis registrada.")+'</p>'+(url?'<p><a href="'+esc(url)+'" target="_blank" rel="noopener">Abrir captura</a></p>':"")+(t.status==="open"?'<button class="btn secondary" data-close-paper="'+esc(t.id)+'">Cerrar operación y calcular resultado</button>':'<p>Resultado neto registrado: '+esc(t.pnl??"—")+'</p>')+'</article>';
+ };
+ $("diaryOpenList").innerHTML=open.length?open.map(card).join(""):'<div class="empty">No hay operaciones abiertas en el diario.</div>';
+ $("diaryClosedList").innerHTML=closed.length?closed.map(card).join(""):'<div class="empty">Todavía no hay operaciones cerradas.</div>';
+}
 function render(){
  $("sOpp").textContent=cache.opps.filter(o=>["watching","triggered"].includes(o.status)).length;
  $("sAgents").textContent=cache.agents.length;
@@ -201,12 +225,33 @@ function render(){
  $("watchList").innerHTML=cache.watch.length?cache.watch.map(w=>'<div class="item"><div class="item-head"><strong>'+esc(w.symbol)+'</strong><span class="tag">'+esc(w.asset_class)+'</span></div><p>'+esc(w.venue||"Mercado no indicado")+'</p></div>').join(""):'<div class="empty">Tu lista de seguimiento está vacía.</div>';
  $("teamList").innerHTML=cache.agents.length?cache.agents.map(a=>{const t=cache.templates.find(x=>x.code===a.template_code);return '<div class="card"><strong>'+esc(a.display_name)+'</strong><small>'+esc(t?.name||a.template_code)+'</small><span class="tag">'+esc(a.status)+'</span><span class="tag">Sin ejecución real</span></div>'}).join(""):'<div class="empty">Todavía no has creado los puestos de analistas.</div>';
  $("taskList").innerHTML=cache.tasks.length?cache.tasks.map(t=>'<div class="item"><div class="item-head"><strong>'+esc(t.title)+'</strong><span class="tag">'+esc(t.status)+'</span></div><p>'+esc(t.description)+'</p></div>').join(""):'<div class="empty">No hay tareas de Trading.</div>';
- renderPerformance();
+ renderPerformance();\n renderDiary();
  $("reportList").innerHTML=cache.reports.length?cache.reports.map(r=>'<div class="item"><strong>'+esc(r.title)+'</strong><p>'+esc(JSON.stringify(r.content||{}))+'</p><span class="tag">'+esc(r.report_type)+'</span></div>').join(""):'<div class="empty">Todavía no hay informes.</div>';
  $("tradeList").innerHTML=cache.trades.length?cache.trades.map(t=>'<div class="item"><strong>'+esc(t.symbol)+' · '+esc(t.side)+'</strong><p>Estado: '+esc(t.status)+' · Resultado: '+esc(t.pnl??"Pendiente")+'</p></div>').join(""):'<div class="empty">Todavía no hay operaciones simuladas.</div>';
 }
 function oppCard(o){return '<article class="item"><div class="item-head"><div><strong>'+esc(o.symbol)+' · '+esc(o.side.toUpperCase())+'</strong><div><span class="tag">'+esc(tfLabel[o.timeframe]||o.timeframe)+'</span><span class="tag">'+esc(o.asset_class)+'</span><span class="tag">'+esc(o.status)+'</span></div></div><strong class="good">'+(o.risk_reward?'1:'+esc(o.risk_reward):"R:R n/d")+'</strong></div><p>Entrada: '+esc(o.entry_min??"—")+' – '+esc(o.entry_max??"—")+' · SL: '+esc(o.stop_loss)+' · TP1: '+esc(o.take_profit_1)+' · Probabilidad estimada: '+esc(o.estimated_win_rate??"n/d")+'%</p><p>'+esc(o.rationale||"Sin justificación añadida.")+'</p>'+(o.setup&&Object.values(o.setup).some(Boolean)?'<p>OB: '+esc(o.setup.order_block||"—")+' · OTE: '+esc(o.setup.ote_zone||"—")+' · Liquidez: '+esc(o.setup.liquidity||"—")+' · EMA20/50/200: '+esc([o.setup.ema20,o.setup.ema50,o.setup.ema200].map(x=>x??"—").join(" / "))+' · Riesgo: '+esc(o.setup.risk_percent??"n/d")+'% · Estado emocional: '+esc(o.setup.emotional_state||"n/d")+'</p>':"") +((o.status==="watching"||o.status==="triggered")?'<button class="btn secondary" data-close="'+o.id+'">Registrar resultado</button>':"")+'</article>';}
 $("opportunityList").addEventListener("click",async e=>{const b=e.target.closest("[data-close]");if(!b)return;const id=b.dataset.close;const choice=prompt("Resultado: escribe won, lost, invalidated o expired");if(!["won","lost","invalidated","expired"].includes(choice))return;const r=prompt("Resultado en R (ej. 3 para +3R o -1 para -1R). Déjalo vacío si no se conoce.");const value=r===""||r===null?null:Number(r);const update={status:choice,resolved_at:new Date().toISOString(),outcome_r:Number.isFinite(value)?value:null,updated_at:new Date().toISOString()};const {error}=await client.from("trading_opportunities").update(update).eq("id",id);if(error){alert(error.message);return;}const {error:eventError}=await client.from("trading_opportunity_events").insert({owner_id:user.id,opportunity_id:id,event_type:choice==="won"?"take_profit_1":choice==="lost"?"stop_loss":choice, outcome_r:update.outcome_r,details:{recorded_manually:true}});if(eventError)alert("Resultado guardado; no se pudo añadir el evento: "+eventError.message);await loadData();});
+$("diaryForm").onsubmit=async e=>{
+ e.preventDefault();const v=Object.fromEntries(new FormData(e.target).entries());
+ const entry=Number(v.entry_price),qty=Number(v.quantity),fees=Number(v.fees||0),stop=v.stop_loss?Number(v.stop_loss):null;
+ if(!(entry>0&&qty>0&&fees>=0)){ $("diaryMessage").textContent="Revisa entrada, cantidad y comisiones.";return;}
+ const thesis={setup:v.setup.trim(),notes:v.thesis.trim(),stop_loss:stop,screenshot_url:v.screenshot_url.trim()||null,source:"manual_paper_diary"};
+ const {error}=await client.from("trading_paper_trades").insert({owner_id:user.id,symbol:v.symbol.trim().toUpperCase(),asset_class:v.asset_class,side:v.side,entry_price:entry,quantity:qty,fees,thesis,status:"open"});
+ if(error){$("diaryMessage").textContent="No se pudo guardar: "+error.message;return;}
+ e.target.reset();e.target.elements.fees.value="0";$("diaryMessage").textContent="Operación simulada guardada.";await loadData();
+};
+$("diaryOpenList").addEventListener("click",async e=>{
+ const b=e.target.closest("[data-close-paper]");if(!b)return;
+ const trade=cache.trades.find(t=>t.id===b.dataset.closePaper);if(!trade)return;
+ const raw=prompt("Precio de salida de la operación simulada");if(raw===null)return;
+ const exit=Number(raw);if(!(exit>0)){alert("Introduce un precio de salida válido.");return;}
+ const feesRaw=prompt("Comisiones totales (entrada + salida)",String(trade.fees??0));if(feesRaw===null)return;
+ const fees=Number(feesRaw);if(!(fees>=0)){alert("Comisiones no válidas.");return;}
+ const direction=trade.side==="long"?1:-1,pnl=(exit-Number(trade.entry_price))*Number(trade.quantity)*direction-fees;
+ const {error}=await client.from("trading_paper_trades").update({exit_price:exit,fees,pnl,status:"closed",closed_at:new Date().toISOString()}).eq("id",trade.id);
+ if(error){alert("No se pudo cerrar: "+error.message);return;}
+ $("diaryMessage").textContent="Operación cerrada. Resultado neto: "+pnl.toFixed(2);await loadData();tab("diary");
+});
 $("newOppToggle").onclick=()=>$("oppForm").classList.toggle("hidden");$("cancelOpp").onclick=()=>$("oppForm").classList.add("hidden");
 $("oppForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),v=Object.fromEntries(f.entries());const row={owner_id:user.id,symbol:v.symbol.trim().toUpperCase(),asset_class:v.asset_class,timeframe:v.timeframe,side:v.side,entry_min:v.entry_min?Number(v.entry_min):null,entry_max:v.entry_max?Number(v.entry_max):null,stop_loss:Number(v.stop_loss),take_profit_1:Number(v.take_profit_1),take_profit_2:v.take_profit_2?Number(v.take_profit_2):null,take_profit_3:v.take_profit_3?Number(v.take_profit_3):null,risk_reward:v.risk_reward?Number(v.risk_reward):null,estimated_win_rate:v.estimated_win_rate?Number(v.estimated_win_rate):null,rationale:v.rationale,setup:{order_block:v.ob_zone||null,ote_zone:v.ote_zone||null,liquidity:v.liquidity||null,market_structure:v.market_structure||null,ema20:v.ema20?Number(v.ema20):null,ema50:v.ema50?Number(v.ema50):null,ema200:v.ema200?Number(v.ema200):null,risk_percent:v.risk_percent?Number(v.risk_percent):null,emotional_state:v.emotional_state||"neutral",execution_checklist:v.execution_checklist||null}};const {error}=await client.from("trading_opportunities").insert(row);if(error){alert(error.message);return;}e.target.reset();$("oppForm").classList.add("hidden");await loadData();};
 $("watchForm").onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target).entries());const {error}=await client.from("trading_watchlists").insert({owner_id:user.id,symbol:v.symbol.trim().toUpperCase(),asset_class:v.asset_class,venue:v.venue});if(error){alert(error.message);return;}e.target.reset();await loadData();};
