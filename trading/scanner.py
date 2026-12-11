@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Independent per-timeframe OB/OTE opportunity scanner. Public Binance Spot data only."""
+import json, os, time, urllib.request, urllib.parse
+from datetime import datetime, timezone
+
+BASE="https://data-api.binance.vision"
+FRAMES=("4h","1h","15m","5m","1m")
+LIMIT=180
+MAX_SYMBOLS=40
+EXCLUDED=("UPUSDT","DOWNUSDT","BULLUSDT","BEARUSDT")
+UA={"User-Agent":"MyVirtualOffice-TradingScanner/1.0"}
+
+def get(path, params=None):
+    url=BASE+path+("?"+urllib.parse.urlencode(params) if params else "")
+    req=urllib.request.Request(url,headers=UA)
+    with urllib.request.urlopen(req,timeout=18) as res:
+        return json.loads(res.read().decode())
+
+def bars(symbol, tf):
+    raw=get("/api/v3/klines",{"symbol":symbol,"interval":tf,"limit":LIMIT})
+    now=int(time.time()*1000)
+    return [{"t":int(x[0]),"o":float(x[1]),"h":float(x[2]),"l":float(x[3]),"c":float(x[4]),"v":float(x[5]),"close_time":int(x[6])}
+            for x in raw if int(x[6])<now]
+
+def overlap(a,b):
+    return max(a[0],b[0]) <= min(a[1],b[1])
+
+def detect(symbol, tf, data):
+    if len(data)<70: return []
+    last=data[-1]; prev=data[-2]; prior=data[-61:-2]
+    hi=max(x["h"] for x in prior); lo=min(x["l"] for x in prior)
+    found=[]
+    # Bullish and bearish OBs: last opposite candle before a close-through displacement.
+    bull_ob=None; bear_ob=None
+    for i in range(len(data)-5,max(2,len(data)-36),-1):
+        candle=data[i]
+        after=data[i+1:min(i+5,len(data))]
+        if candle["c"]<candle["o"] and after and max(x["c"] for x in after)>candle["h"] and max(x["c"] for x in after)>max(x["h"] for x in data[max(0,i-5):i] or [candle]):
+            bull_ob=(candle["l"],candle["o"]); break
+    for i in range(len(data)-5,max(2,len(data)-36),-1):
+        candle=data[i]
+        after=data[i+1:min(i+5,len(data))]
+        if candle["c"]>candle["o"] and after and min(x["c"] for x in after)<candle["l"] and min(x["c"] for x in after)<min(x["l"] for x in data[max(0,i-5):i] or [candle]):
+            bear_ob=(candle["o"],candle["h"]); break
+    # Current dealing range; retracement bands are calculated independently for each direction.
+    swing_hi=max(x["h"] for x in data[-61:-1]); swing_lo=min(x["l"] for x in data[-61:-1]); span=swing_hi-swing_lo
+    if span<=0:return []
+    ote_long=(swing_hi-span*.705,swing_hi-span*.62)
+    ote_short=(swing_lo+span*.62,swing_lo+span*.705)
+    # Rejection means wick into the zone and close back out in the intended direction.
+    def bull_reject(z):
+        return last["l"]<=z[1] and last["c"]>last["o"] and last["c"]>=z[0] and (last["c"]-last["l"])>=max((last["h"]-last["l"])*.55,1e-12)
+    def bear_reject(z):
+        return last["h"]>=z[0] and last["c"]<last["o"] and last["c"]<=z[1] and (last["h"]-last["c"])>=max((last["h"]-last["l"])*.55,1e-12)
+    # Pattern A: direct confluence of the directional OB and OTE zones.
+    if bull_ob and overlap(bull_ob,ote_long) and bull_reject((max(bull_ob[0],ote_long[0]),min(bull_ob[1],ote_long[1]))):
+        z=(max(bull_ob[0],ote_long[0]),min(bull_ob[1],ote_long[1]))
+        stop=min(bull_ob[0],last["l"]); risk=last["c"]-stop
+        if risk>0: found.append(make(symbol,tf,"LONG","OB + OTE directo",last,z,stop,last["c"]+risk*2, "long"))
+    if bear_ob and overlap(bear_ob,ote_short) and bear_reject((max(bear_ob[0],ote_short[0]),min(bear_ob[1],ote_short[1]))):
+        z=(max(bear_ob[0],ote_short[0]),min(bear_ob[1],ote_short[1]))
+        stop=max(bear_ob[1],last["h"]); risk=stop-last["c"]
+        if risk>0: found.append(make(symbol,tf,"SHORT","OB + OTE directo",last,z,stop,last["c"]-risk*2,"short"))
+    # Pattern B: break of a minor opposing OB, then its retest with OB/OTE confluence.
+    if bear_ob and last["c"]>bear_ob[1] and prev["c"]<=bear_ob[1]:
+        impulse_low=min(x["l"] for x in data[-12:-2]); impulse_high=max(x["h"] for x in data[-5:])
+        move=impulse_high-impulse_low
+        z=(impulse_high-move*.705,impulse_high-move*.62)
+        if move>0 and bull_reject(z):
+            stop=min(z[0],last["l"]); risk=last["c"]-stop
+            if risk>0: found.append(make(symbol,tf,"LONG","Ruptura OB menor + retesteo OB/OTE",last,z,stop,last["c"]+risk*2,"long"))
+    if bull_ob and last["c"]<bull_ob[0] and prev["c"]>=bull_ob[0]:
+        impulse_high=max(x["h"] for x in data[-12:-2]); impulse_low=min(x["l"] for x in data[-5:])
+        move=impulse_high-impulse_low
+        z=(impulse_low+move*.62,impulse_low+move*.705)
+        if move>0 and bear_reject(z):
+            stop=max(z[1],last["h"]); risk=stop-last["c"]
+            if risk>0: found.append(make(symbol,tf,"SHORT","Ruptura OB menor + retesteo OB/OTE",last,z,stop,last["c"]-risk*2,"short"))
+    return found
+
+def make(symbol,tf,side,pattern,last,zone,stop,target,kind):
+    return {"id":symbol+"-"+tf+"-"+side+"-"+str(last["t"])+"-"+pattern[:2],
+            "symbol":symbol,"timeframe":tf,"side":side,"pattern":pattern,"status":"ACTIVATED",
+            "activated_at":datetime.fromtimestamp(last["t"]/1000,timezone.utc).isoformat(),
+            "price":last["c"],"entry_zone":[round(zone[0],10),round(zone[1],10)],
+            "invalidation":round(stop,10),"target_2r":round(target,10),
+            "rr":2.0,"source":"Binance Spot","candle_close":last["t"]}
+
+def main():
+    tickers=get("/api/v3/ticker/24hr")
+    symbols=sorted([x for x in tickers if x["symbol"].endswith("USDT") and not any(x["symbol"].endswith(y) for y in EXCLUDED) and float(x.get("quoteVolume",0))>2_000_000],
+                   key=lambda x:float(x.get("quoteVolume",0)),reverse=True)[:MAX_SYMBOLS]
+    results=[]; errors=[]
+    for item in symbols:
+        symbol=item["symbol"]
+        for tf in FRAMES:
+            try:
+                results.extend(detect(symbol,tf,bars(symbol,tf)))
+            except Exception as exc:
+                errors.append({"symbol":symbol,"timeframe":tf,"error":str(exc)[:180]})
+            time.sleep(.035)
+    results.sort(key=lambda x:x["activated_at"],reverse=True)
+    payload={"updated_at":datetime.now(timezone.utc).isoformat(),"source":"Binance Spot public API",
+             "universe":"Top 40 USDT spot pairs by 24h quote volume (minimum 2M USDT)",
+             "timeframes":list(FRAMES),"symbols_scanned":len(symbols),"frames_scanned":len(symbols)*len(FRAMES),
+             "opportunities":results,"errors":errors[:30],
+             "limitations":["Each timeframe is analyzed independently; no higher-timeframe confirmation gate.",
+             "Both long and short setups are evaluated with equal priority; sorted by activation time.",
+             "Heuristic OB/OTE detection; requires human verification. No orders are sent.",
+             "GitHub Actions schedule is nominally every 5 minutes and is not guaranteed real-time."]}
+    os.makedirs("trading/data",exist_ok=True)
+    with open("trading/data/opportunities.json","w",encoding="utf-8") as f: json.dump(payload,f,ensure_ascii=False,separators=(",",":"))
+    print("Scanned",len(symbols),"symbols /",len(symbols)*len(FRAMES),"timeframes; activated:",len(results),"errors:",len(errors))
+if __name__=="__main__": main()
