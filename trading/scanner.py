@@ -33,9 +33,10 @@ def get(path, params=None):
     with urllib.request.urlopen(req,timeout=18) as res:
         return json.loads(res.read().decode())
 
-def yahoo_bars(symbol):
+def yahoo_bars(symbol, interval="1h", period="60d"):
     encoded=urllib.parse.quote(symbol,safe="")
-    url=YAHOO_BASE+"/v8/finance/chart/"+encoded+"?"+urllib.parse.urlencode({"range":"730d","interval":"1h","events":"div,splits"})
+    duration_ms={"1h":3_600_000,"1d":86_400_000}[interval]
+    url=YAHOO_BASE+"/v8/finance/chart/"+encoded+"?"+urllib.parse.urlencode({"range":period,"interval":interval,"events":"div,splits"})
     req=urllib.request.Request(url,headers=UA)
     with urllib.request.urlopen(req,timeout=18) as res:
         payload=json.loads(res.read().decode())
@@ -52,7 +53,7 @@ def yahoo_bars(symbol):
             start=int(stamp)*1000
             rows.append({"t":start,"o":float(o),"h":float(h),"l":float(l),"c":float(close),
                          "v":float((quote_data.get("volume") or [0]*len(stamps))[i] or 0),
-                         "close_time":start+3_600_000-1})
+                         "close_time":start+duration_ms-1})
         except (IndexError,TypeError,ValueError):
             continue
     return sorted([x for x in rows if x["close_time"]<int(time.time()*1000)],key=lambda x:x["t"])
@@ -264,10 +265,10 @@ def main():
     for asset_class, symbols_yf in YAHOO_UNIVERSE.items():
         for symbol in symbols_yf:
             try:
-                hourly=yahoo_bars(symbol)
+                hourly=yahoo_bars(symbol,"1h","60d")
+                daily=yahoo_bars(symbol,"1d","730d")
                 series={"1h":hourly,"4h":aggregate_bars(hourly,4*3_600_000),
-                        "1d":aggregate_bars(hourly,86_400_000),
-                        "1w":aggregate_bars(hourly,7*86_400_000,3*86_400_000)}
+                        "1d":daily,"1w":aggregate_bars(daily,7*86_400_000,3*86_400_000)}
                 for tf in yahoo_frames:
                     candles=series[tf]
                     if len(candles)<70: continue
