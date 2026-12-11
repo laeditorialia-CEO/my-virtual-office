@@ -200,7 +200,7 @@ async function executeAgentJob(job: Record<string, any>) {
     .update({ status: requiresPublicationApproval ? "review" : "done" }).eq("id", task.id).eq("owner_id", job.owner_id);
   if (taskUpdateError) throw new Error("Draft created but task status could not be updated");
 
-  await admin.from("agents").update({ status: "ready" }).eq("id", agent.id).eq("owner_id", job.owner_id);
+  await admin.from("agents").update({ status: "ready" }).eq("id", agent.id).eq("owner_id", job.owner_id).in("status", ["working", "queued"]);
   await admin.from("activity_logs").insert({
     owner_id: job.owner_id, actor_type: "agent", actor_id: agent.id,
     action: "draft_deliverable_created", entity_type: "deliverable", entity_id: deliverable.id,
@@ -286,7 +286,7 @@ Deno.serve(async (req: Request) => {
   if (!job) return Response.json({ ok: true, status: "idle" });
 
   if (job.job_type === "agent.execute") {
-    await admin.from("agents").update({ status: "working" }).eq("id", job.agent_id).eq("owner_id", job.owner_id);
+    await admin.from("agents").update({ status: "working" }).eq("id", job.agent_id).eq("owner_id", job.owner_id).in("status", ["ready", "queued", "working"]);
   }
 
   let succeeded = false;
@@ -322,12 +322,12 @@ Deno.serve(async (req: Request) => {
   }
   if (job.job_type === "agent.execute" && !succeeded && !terminalAgentFailure) {
     // Waiting for an automatic retry is queued, not working or stopped.
-    await admin.from("agents").update({ status: "queued" }).eq("id", job.agent_id).eq("owner_id", job.owner_id);
+    await admin.from("agents").update({ status: "queued" }).eq("id", job.agent_id).eq("owner_id", job.owner_id).in("status", ["working", "queued"]);
   }
   if (terminalAgentFailure && job.job_type === "agent.execute") {
     // A failed task is blocked and alerted, but the employee remains enabled.
     // The owner alone controls whether the agent is paused or reactivated.
-    await admin.from("agents").update({ status: "ready" }).eq("id", job.agent_id).eq("owner_id", job.owner_id);
+    await admin.from("agents").update({ status: "ready" }).eq("id", job.agent_id).eq("owner_id", job.owner_id).in("status", ["working", "queued"]);
     if (job.task_id) {
       await admin.from("tasks").update({ status: "blocked" }).eq("id", job.task_id).eq("owner_id", job.owner_id);
     }
