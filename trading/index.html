@@ -11,6 +11,21 @@
 button,input,select,textarea{font:inherit}button,a{cursor:pointer}a{color:var(--blue);text-decoration:none}.shell{max-width:1180px;margin:auto;padding:16px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}.brand{display:flex;gap:11px;align-items:center}.logo{width:44px;height:44px;border-radius:13px;background:linear-gradient(145deg,#1d6794,#17375e);display:grid;place-items:center;font-size:22px;border:1px solid #5baddb;box-shadow:0 0 24px #48b6ff33}.brand h1{font-size:16px;margin:0;letter-spacing:.04em}.brand small{color:var(--muted)}.switch{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.switch a,.switch button{border:1px solid var(--line);border-radius:9px;padding:8px 11px;background:#10213c;color:var(--ink);font-size:12px}.switch .active{border-color:var(--cyan);background:#173d59}.hero{padding:21px;border:1px solid #31577e;border-radius:17px;background:linear-gradient(120deg,#173e68,#10213c 75%);margin-bottom:13px}.eyebrow{font-size:10px;letter-spacing:.15em;color:var(--cyan);font-weight:800}.hero h2{font-size:clamp(23px,5vw,34px);margin:6px 0}.hero p{margin:0;color:#c2d4e9;max-width:760px}.status{font-size:11px;color:var(--amber);border:1px solid #765f36;background:#332b1c;padding:6px 10px;border-radius:20px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:12px 0}.stat,.panel,.card{background:var(--panel);border:1px solid var(--line);border-radius:13px}.stat{padding:12px}.stat b{display:block;font-size:23px;color:var(--blue)}.stat span{font-size:10px;color:var(--muted);font-weight:800;letter-spacing:.04em}.tabs{display:flex;gap:6px;overflow:auto;padding:4px 0 12px}.tab{white-space:nowrap;border:1px solid var(--line);background:#10213c;color:var(--muted);padding:9px 12px;border-radius:9px}.tab.active{background:#1b4778;color:white;border-color:var(--blue)}.view.hidden,.hidden{display:none!important}.layout{display:grid;grid-template-columns:1.15fr .85fr;gap:12px}.panel{padding:15px;min-width:0}.panel h3{margin:0 0 10px;font-size:15px}.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:9px}.card{padding:12px}.card strong{display:block}.card small{display:block;color:var(--muted);margin-top:4px}.tag{display:inline-block;font-size:10px;padding:3px 7px;border-radius:20px;background:#213b5d;color:#c7e5ff;margin:3px 4px 0 0}.good{color:var(--green)}.warn{color:var(--amber)}.bad{color:var(--red)}.field{width:100%;padding:10px;border:1px solid #355679;background:#0a1930;color:var(--ink);border-radius:9px;margin:4px 0 9px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1;min-width:0}.btn{border:1px solid transparent;border-radius:9px;padding:9px 12px;font-weight:700;background:#247fbd;color:white}.btn.secondary{background:#203a5d;border-color:#3a5b82;color:var(--ink)}.btn.ghost{background:transparent;border-color:var(--line);color:var(--ink)}.btn:disabled{opacity:.5;cursor:not-allowed}.list{display:grid;gap:8px}.item{padding:11px;border:1px solid var(--line);background:#142946;border-radius:10px}.item-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.item p{margin:6px 0;color:#c4d5e9;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}.auth{max-width:520px;margin:28px auto}.auth .panel{padding:20px}.notice{padding:10px;border-radius:9px;background:#332d20;border:1px solid #78633a;color:#ffdf9a;font-size:12px;margin-top:10px}.success{background:#123d2a;border-color:#258653;color:#aaffc8}.danger{background:#492638;border-color:#a94758;color:#ffc1cc}.small{font-size:11px}.sectionhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}.foot{text-align:center;color:#8398b5;font-size:10px;padding:20px 8px}.empty{padding:16px;text-align:center;border:1px dashed #3a587c;border-radius:10px;color:var(--muted);font-size:12px}
 @media(max-width:720px){.shell{padding:12px}.stats{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}.hero{padding:16px}.brand h1{font-size:14px}.switch{width:100%}.switch a{flex:1;text-align:center}.tabs{margin-right:-12px;padding-right:12px}.grid{grid-template-columns:1fr 1fr}.panel{padding:12px}}
 @media(max-width:430px){.grid{grid-template-columns:1fr}.item-head{display:block}}
+
+.office3d-wrap{margin-bottom:13px;padding:15px;border:1px solid #31577e;border-radius:17px;background:radial-gradient(ellipse at 50% 12%,#214d7c 0,#10213c 68%);overflow:hidden}
+.office3d-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.office3d-head h3{margin:4px 0;color:#f2f7ff}.office3d-head p{margin:3px 0;color:#b9cce5;font-size:12px}
+.office3d-stage{height:350px;min-height:300px;display:grid;place-items:center;overflow:hidden;perspective:1100px;border:1px solid #345779;border-radius:13px;background:radial-gradient(ellipse at 50% 30%,#29486b,#0a1427 78%)}
+.office3d-floor{width:min(760px,92%);display:grid;grid-template-columns:repeat(4,minmax(70px,1fr));gap:12px;transform:rotateX(52deg) rotateZ(-2deg);transform-style:preserve-3d;transform-origin:center}
+.office3d-room{position:relative;min-height:92px;border:1px solid #6288b2;border-radius:9px;background:linear-gradient(145deg,#31577d,#1b3150);color:#f2f7ff;box-shadow:0 10px 0 #0b1930,0 18px 22px #030a16aa;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:8px;cursor:pointer;transform-style:preserve-3d;transition:transform .2s,filter .2s}
+.office3d-room:before{content:"";position:absolute;inset:0 0 auto;height:7px;background:#69bdff;border-radius:8px 8px 0 0;transform:translateZ(3px)}
+.office3d-room:hover,.office3d-room.selected{filter:brightness(1.25);transform:translateZ(16px);outline:2px solid #69e0d5}
+.office3d-room.hq{grid-column:span 2;background:linear-gradient(145deg,#176c78,#17404e);border-color:#69e0d5}
+.office3d-room.hq:before{background:#69e0d5}
+.office3d-room strong{font-size:10px;line-height:1.2}.office3d-room small{font-size:9px;color:#c2d6ec;margin-top:5px}
+.office3d-details{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;padding:11px 12px;border:1px solid #345779;border-radius:10px;background:#0b1930}
+.office3d-details strong{display:block}.office3d-details span{font-size:11px;color:#b9cce5}
+@media(max-width:600px){.office3d-wrap{padding:11px}.office3d-stage{height:310px;min-height:290px}.office3d-floor{grid-template-columns:repeat(3,minmax(65px,1fr));gap:8px;width:96%}.office3d-room{min-height:82px;padding:5px}.office3d-room strong{font-size:9px}}
 </style>
 </head>
 <body>
@@ -45,6 +60,11 @@ button,input,select,textarea{font:inherit}button,a{cursor:pointer}a{color:var(--
   <button class="tab active" data-tab="home">Inicio</button><button class="tab" data-tab="opportunities">Oportunidades</button><button class="tab" data-tab="markets">Mercados</button><button class="tab" data-tab="team">Equipo</button><button class="tab" data-tab="work">Trabajo</button><button class="tab" data-tab="reports">Informes</button><button class="tab" data-tab="settings">Seguridad</button>
  </nav>
  <section id="home" class="view">
+  <div class="office3d-wrap">
+   <div class="office3d-head"><div><div class="eyebrow">MY VIRTUAL OFFICE · TRADING</div><h3>Oficina virtual de análisis</h3><p>Selecciona una sala para consultar su misión y especialidad.</p></div><span class="tag">ENTORNO 3D · EMPRESA 02</span></div>
+   <div class="office3d-stage"><div id="tradingFloor" class="office3d-floor"></div></div>
+   <div class="office3d-details"><div><strong id="roomTitle">Dirección General</strong><span id="roomDesc">Centro de coordinación de Trading Intelligence.</span></div><span class="small muted">Solo equipo de Trading</span></div>
+  </div>
   <div class="layout">
    <div class="panel"><div class="sectionhead"><h3>Departamentos</h3><span class="muted small">Trading Intelligence</span></div><div id="departments" class="grid"></div></div>
    <div class="panel"><h3>Estado operativo</h3><div id="health" class="list"></div><div class="notice">Los datos de mercado en directo todavía no están conectados. No se inventan cotizaciones ni señales. Esta oficina ya guarda sus datos en el proyecto Trading independiente.</div></div>
@@ -112,11 +132,23 @@ async function loadData(){
  cache.departments=results[0].data||[];cache.templates=results[1].data||[];cache.agents=results[2].data||[];cache.tasks=results[3].data||[];cache.reports=results[4].data||[];cache.watch=results[5].data||[];cache.opps=results[6].data||[];cache.trades=results[7].data||[];
  render();
 }
+function renderTradingFloor(){
+ const floor=$("tradingFloor");if(!floor)return;
+ const depts=[...cache.departments].sort((a,b)=>a.sort_order-b.sort_order);
+ floor.innerHTML=depts.map((d,i)=>'<button type="button" class="office3d-room '+(i===0?'hq ':'')+(i===0?'selected':'')+'" data-room="'+esc(d.code)+'"><strong>'+esc(d.name)+'</strong><small>Área operativa</small></button>').join("");
+ floor.querySelectorAll("[data-room]").forEach(b=>b.onclick=()=>{
+  const d=depts.find(x=>x.code===b.dataset.room);if(!d)return;
+  floor.querySelectorAll(".office3d-room").forEach(x=>x.classList.toggle("selected",x===b));
+  $("roomTitle").textContent=d.name;$("roomDesc").textContent=d.mission+" · "+d.scope;
+ });
+ const first=depts[0];if(first){$("roomTitle").textContent=first.name;$("roomDesc").textContent=first.mission+" · "+first.scope;}
+}
 function render(){
  $("sOpp").textContent=cache.opps.filter(o=>["watching","triggered"].includes(o.status)).length;
  $("sAgents").textContent=cache.agents.length;
  $("sTasks").textContent=cache.tasks.filter(t=>!["completed","cancelled","failed"].includes(t.status)).length;
  $("sTrades").textContent=cache.trades.length;
+ renderTradingFloor();
  $("departments").innerHTML=cache.departments.sort((a,b)=>a.sort_order-b.sort_order).map(d=>'<div class="card"><strong>'+esc(d.name)+'</strong><small>'+esc(d.mission)+'</small></div>').join("")||'<div class="empty">No se han cargado departamentos.</div>';
  $("health").innerHTML='<div class="item"><strong class="good">Base Trading conectada</strong><p>Sesión independiente verificada.</p></div><div class="item"><strong>'+cache.agents.length+' analistas configurados</strong><p>Los puestos aún necesitan proveedor de IA y tareas asignadas para trabajar.</p></div><div class="item"><strong>'+cache.opps.length+' oportunidades registradas</strong><p>El registro no implica que existan señales en directo.</p></div><div class="item"><strong>Datos de mercado</strong><p>Sin feed en tiempo real conectado.</p></div>';
  const recent=[...cache.opps].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,5);$("recentOpp").innerHTML=recent.length?recent.map(oppCard).join(""):'<div class="empty">Todavía no hay oportunidades. No se muestran señales inventadas.</div>';
