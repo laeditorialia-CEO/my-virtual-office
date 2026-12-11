@@ -102,6 +102,10 @@ body.redes-active .hero{display:none}
 .redes-profile p{margin:8px 0;color:#c5d3e9;font-size:13px}
 .redes-back{margin-bottom:5px}
 @media(max-width:600px){.redes-team{grid-template-columns:1fr 1fr}.redes-card{min-height:120px;padding:11px}}
+.office3d-scene{display:block;width:100%;height:100%;min-height:390px}
+.office3d-stage{height:clamp(390px,58vh,610px);min-height:390px;background:radial-gradient(ellipse at 50% 35%,#263d5d,#0a1223 78%)}
+@media(max-width:600px){.office3d-stage{height:420px;min-height:420px}.office3d-scene{min-height:420px}}
+.redes-card:focus .redes-card-inner{transform:rotateY(180deg)}
 /* Redes: tarjetas giratorias y escenario isométrico sin dependencias externas */
 .redes-card{padding:0;min-height:180px;perspective:1000px;overflow:visible;background:transparent;border:0;box-shadow:none}
 .redes-card:hover{filter:brightness(1.08)}
@@ -194,7 +198,64 @@ body.redes-active .hero{display:none}
 <div id="setupMessage" class="setup-message" role="status" aria-live="polite">Preparado para configurar la conexión.</div>
 </div></section>
 <section id="governance" class="view hidden"><div class="layout"><div class="panel"><h3>Reglas de autonomía</h3><div class="agent"><div class="avatar">DG</div><div><b>Dirección general</b><small>Autonomía alta en planificación y coordinación interna.</small></div><span class="pill">ACTIVA</span></div><p class="muted">La dirección puede organizar trabajo, priorizar, investigar y preparar entregables.</p><div class="notice">Requieren tu aprobación: cada publicación concreta, gastos, cambios de cuenta y compromisos externos. El trabajo interno y la gestión rutinaria de comunidad podrán ejecutarse automáticamente cuando la integración oficial y sus permisos estén verificados.</div></div><div class="panel"><h3>Estado de infraestructura</h3><div class="agent"><div class="avatar">GH</div><div><b>GitHub</b><small>Repositorio conectado</small></div><span class="pill">CONECTADO</span></div><div class="agent"><div class="avatar">CF</div><div><b>Cloudflare</b><small>Despliegue pendiente</small></div><span class="pill">PENDIENTE</span></div><div class="agent"><div class="avatar">DB</div><div><b>Supabase</b><small>Base de datos, autenticación y cola de trabajos</small></div><span class="pill">ACTIVO</span></div><div class="notice">Supabase y el ejecutor programado están activos. Los puestos se activan al conectar un proveedor de IA; los borradores quedan pendientes de revisión humana.</div></div></div></section>
-<section id="redes" class="view hidden"><div class="office3d-wrap"><div class="office3d-head"><div><div class="eyebrow">MY VIRTUAL OFFICE · REDES</div><h3 style="margin:5px 0">Oficina de Redes</h3><p>Espacio de trabajo del equipo de redes y comunidad.</p></div><div class="row" style="flex:0 0 auto;align-items:center"><span class="pill">ÁREA DE REDES · 3D</span><button class="secondary" id="office3dReset" type="button">Restablecer vista</button></div></div><div class="office3d-stage" id="office3dStage"><canvas id="office3dCanvas" aria-label="Plano 3D interactivo de la oficina"></canvas><div class="office3d-hint">Arrastra para girar · Pellizca o usa la rueda para acercar · Toca una sala para seleccionarla</div></div><div class="office3d-legend">Oficina 3D exclusiva del departamento de Redes.</div><div class="office3d-details"><div><strong id="office3dTitle">Redes y comunidad</strong><span id="office3dDesc">Oficina del equipo de crecimiento y comunidad.</span></div><span class="office3d-legend">Equipo de Redes</span></div></div><div class="panel redes-team-panel"><div class="sectionhead"><h3>Equipo</h3><span class="muted">Estado actual</span></div><div id="redesTeam" class="redes-team"></div><div id="redesProfile" class="redes-profile hidden"></div></div></section>
+<section id="redes" class="view hidden"><div class="office3d-wrap"><div class="office3d-head"><div><div class="eyebrow">MY VIRTUAL OFFICE · REDES</div><h3 style="margin:5px 0">Oficina de Redes</h3><p>Espacio de trabajo del equipo de redes y comunidad.</p></div><div class="row" style="flex:0 0 auto;align-items:center"><span class="pill">ÁREA DE REDES · 3D</span><button class="secondary" id="office3dReset" type="button">Restablecer vista</button></div></div><div class="office3d-stage" id="office3dStage"><svg class="office3d-scene" viewBox="0 0 900 520" role="img" aria-label="Vista isométrica 3D de una oficina moderna de redes con puestos de trabajo, monitores, sillas, recepción y plantas">
+<defs>
+ <linearGradient id="isoFloor" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#395477"/><stop offset="1" stop-color="#172943"/></linearGradient>
+ <linearGradient id="isoBack" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#6586a6"/><stop offset="1" stop-color="#304a6b"/></linearGradient>
+ <linearGradient id="isoSide" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#263d5a"/><stop offset="1" stop-color="#172941"/></linearGradient>
+ <linearGradient id="isoDesk" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c5a17a"/><stop offset="1" stop-color="#806044"/></linearGradient>
+ <linearGradient id="isoScreen" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9af8f0"/><stop offset="1" stop-color="#318d9d"/></linearGradient>
+ <filter id="isoShadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<ellipse cx="450" cy="435" rx="340" ry="44" fill="#020914" opacity=".55" filter="url(#isoShadow)"/>
+<!-- Floor and walls -->
+<polygon points="115,245 447,75 790,255 454,445" fill="url(#isoFloor)" stroke="#8ba9c4" stroke-width="3"/>
+<polygon points="115,245 447,75 447,225 115,397" fill="url(#isoBack)" stroke="#7896b3" stroke-width="2"/>
+<polygon points="447,75 790,255 790,408 447,225" fill="url(#isoSide)" stroke="#7896b3" stroke-width="2"/>
+<!-- glass windows and wall lights -->
+<polygon points="155,242 263,187 263,281 155,336" fill="#6de0e0" opacity=".25" stroke="#a0f4ed" stroke-width="3"/>
+<polygon points="282,177 390,122 390,215 282,270" fill="#6de0e0" opacity=".25" stroke="#a0f4ed" stroke-width="3"/>
+<path d="M209 214v94M336 150v94" stroke="#a0f4ed" stroke-width="3" opacity=".65"/>
+<polygon points="483,99 590,155 590,249 483,193" fill="#68d9df" opacity=".22" stroke="#a0f4ed" stroke-width="3"/>
+<polygon points="610,166 718,222 718,315 610,259" fill="#68d9df" opacity=".22" stroke="#a0f4ed" stroke-width="3"/>
+<!-- floor markings -->
+<path d="M155 346L450 497M215 315L510 466M275 284L570 435" stroke="#6b8cac" opacity=".18" stroke-width="2"/>
+<!-- Desks, six stations -->
+<g stroke="#d7b48b" stroke-width="2">
+ <polygon points="210,300 275,266 340,300 275,336" fill="url(#isoDesk)"/><polygon points="210,300 275,336 275,350 210,315" fill="#74563d"/><polygon points="275,336 340,300 340,314 275,350" fill="#8a6849"/>
+ <polygon points="360,222 425,188 490,222 425,257" fill="url(#isoDesk)"/><polygon points="360,222 425,257 425,271 360,237" fill="#74563d"/><polygon points="425,257 490,222 490,236 425,271" fill="#8a6849"/>
+ <polygon points="510,300 575,266 640,300 575,336" fill="url(#isoDesk)"/><polygon points="510,300 575,336 575,350 510,315" fill="#74563d"/><polygon points="575,336 640,300 640,314 575,350" fill="#8a6849"/>
+ <polygon points="275,385 340,351 405,385 340,420" fill="url(#isoDesk)"/><polygon points="275,385 340,420 340,434 275,400" fill="#74563d"/><polygon points="340,420 405,385 405,399 340,434" fill="#8a6849"/>
+ <polygon points="425,307 490,273 555,307 490,342" fill="url(#isoDesk)"/><polygon points="425,307 490,342 490,356 425,322" fill="#74563d"/><polygon points="490,342 555,307 555,321 490,356" fill="#8a6849"/>
+</g>
+<!-- monitors -->
+<g stroke="#9af8f0" stroke-width="2">
+ <polygon points="250,251 282,234 314,251 282,268" fill="#1b344c"/><polygon points="250,251 282,268 282,290 250,273" fill="#203b56"/><polygon points="282,268 314,251 314,273 282,290" fill="#142b42"/><polygon points="257,253 282,240 306,253 282,266" fill="url(#isoScreen)"/>
+ <polygon points="400,173 432,156 464,173 432,190" fill="#1b344c"/><polygon points="400,173 432,190 432,212 400,195" fill="#203b56"/><polygon points="432,190 464,173 464,195 432,212" fill="#142b42"/><polygon points="407,175 432,162 457,175 432,188" fill="url(#isoScreen)"/>
+ <polygon points="550,251 582,234 614,251 582,268" fill="#1b344c"/><polygon points="550,251 582,268 582,290 550,273" fill="#203b56"/><polygon points="582,268 614,251 614,273 582,290" fill="#142b42"/><polygon points="557,253 582,240 607,253 582,266" fill="url(#isoScreen)"/>
+</g>
+<!-- chairs -->
+<g fill="#657fa6" stroke="#a6c1df" stroke-width="2">
+ <path d="M270 354l23-12 22 12v24l-23 13-22-13z"/><path d="M270 354l23 13v25l-23-13z" fill="#405979"/>
+ <path d="M420 276l23-12 22 12v24l-23 13-22-13z"/><path d="M420 276l23 13v25l-23-13z" fill="#405979"/>
+ <path d="M570 354l23-12 22 12v24l-23 13-22-13z"/><path d="M570 354l23 13v25l-23-13z" fill="#405979"/>
+</g>
+<!-- staff figures -->
+<g stroke="#e5c1a4" stroke-width="3" stroke-linecap="round">
+ <circle cx="293" cy="324" r="10" fill="#e7bc9a"/><path d="M293 335v18" stroke="#65d9d4" stroke-width="10"/>
+ <circle cx="443" cy="246" r="10" fill="#e7bc9a"/><path d="M443 257v18" stroke="#a58bff" stroke-width="10"/>
+ <circle cx="593" cy="324" r="10" fill="#e7bc9a"/><path d="M593 335v18" stroke="#65d9d4" stroke-width="10"/>
+</g>
+<!-- reception and meeting table -->
+<polygon points="355,420 415,389 475,420 415,451" fill="#4a9b9e" stroke="#9af8f0" stroke-width="2"/>
+<polygon points="355,420 415,451 415,465 355,434" fill="#28636c"/><polygon points="415,451 475,420 475,434 415,465" fill="#347c83"/>
+<polygon points="650,365 685,347 720,365 685,384" fill="#a88a6a" stroke="#e0c29e" stroke-width="2"/>
+<!-- plants -->
+<g fill="#43c98d" stroke="#8af0bc" stroke-width="2"><path d="M145 364q-35-42-9-56q28 21 9 56m0 0q-8-45 19-49q14 29-19 49m0 0q-38-16-30-39q28-5 30 39"/><path d="M705 402q-35-42-9-56q28 21 9 56m0 0q-8-45 19-49q14 29-19 49m0 0q-38-16-30-39q28-5 30 39"/></g>
+<g fill="#244c42"><path d="M129 365h34l-5 24h-24zM689 403h34l-5 24h-24z"/></g>
+<!-- labels -->
+<g font-family="system-ui,sans-serif" font-weight="700" text-anchor="middle"><text x="450" y="52" font-size="21" fill="#a4fff2" letter-spacing="3">MY VIRTUAL OFFICE</text><text x="450" y="78" font-size="13" fill="#e8f2ff" letter-spacing="2">REDES · ESTUDIO DE CRECIMIENTO</text></g>
+</svg><div class="office3d-hint">Arrastra para girar · Pellizca o usa la rueda para acercar · Toca una sala para seleccionarla</div></div><div class="office3d-legend">Oficina 3D exclusiva del departamento de Redes.</div><div class="office3d-details"><div><strong id="office3dTitle">Redes y comunidad</strong><span id="office3dDesc">Oficina del equipo de crecimiento y comunidad.</span></div><span class="office3d-legend">Equipo de Redes</span></div></div><div class="panel redes-team-panel"><div class="sectionhead"><h3>Equipo</h3><span class="muted">Estado actual</span></div><div id="redesTeam" class="redes-team"></div><div id="redesProfile" class="redes-profile hidden"></div></div></section>
 <footer class="foot">MY VIRTUAL OFFICE · BUILD 0.1 · PROTOTIPO FUNCIONAL · USA EXPORTAR COPIA PARA CONSERVAR O TRASLADAR TUS TAREAS</footer>
 </main>
 <script>
@@ -483,70 +544,10 @@ function renderOffice3D(){
 renderDepts();allAgents();renderTasks();stats();renderOffice3D();
 </script>
 <script>
-/* Oficina isométrica dibujada en Canvas 2D: no usa WebGL, Three.js ni descargas externas. */
-(()=>{
- const host=document.getElementById('office3dStage'),canvas=document.getElementById('office3dCanvas');
- if(!host||!canvas)return;
- const ctx=canvas.getContext('2d'); if(!ctx)return;
- let width=0,height=0,angle=-.18,drag=null;
- const colors={floor:'#263a55',edge:'#14243a',wall:'#536b88',glass:'#4dcbd0',desk:'#b18b63',deskSide:'#775b43',screen:'#62dce1',chair:'#7487a9',person:'#8c9fd0'};
- const P=(x,y,z)=>{const cs=Math.cos(angle),sn=Math.sin(angle),rx=x*cs-z*sn,rz=x*sn+z*cs,s=Math.min(width/19,height/13);return [width*.5+(rx-rz)*s*.72,height*.56+(rx+rz)*s*.31-y*s]};
- function poly(points,fill,stroke){ctx.beginPath();points.forEach((p,i)=>{const q=P(...p);i?ctx.lineTo(...q):ctx.moveTo(...q)});ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1.2;ctx.stroke()}}
- function block(x,z,w,d,h,top,front,side){
-  poly([[x,0,z],[x+w,0,z],[x+w,0,z+d],[x,0,z+d]],colors.edge);
-  poly([[x,0,z],[x+w,0,z],[x+w,h,z],[x,h,z]],front);
-  poly([[x+w,0,z],[x+w,0,z+d],[x+w,h,z+d],[x+w,h,z]],side);
-  poly([[x,h,z],[x+w,h,z],[x+w,h,z+d],[x,h,z+d]],top);
- }
- function line(a,b,color='#a6c2d9',lw=2){const p=P(...a),q=P(...b);ctx.beginPath();ctx.moveTo(...p);ctx.lineTo(...q);ctx.strokeStyle=color;ctx.lineWidth=lw;ctx.stroke()}
- function label(t,x,y,z,size=12,color='#eef8ff'){const p=P(x,y,z);ctx.font='700 '+size+'px system-ui';ctx.textAlign='center';ctx.fillStyle='#071426bb';ctx.fillText(t,p[0]+1,p[1]+1);ctx.fillStyle=color;ctx.fillText(t,p[0],p[1])}
- function draw(){
-  const dpr=Math.min(window.devicePixelRatio||1,2),w=host.clientWidth,h=host.clientHeight;
-  if(!w||!h)return;
-  if(width!==w*dpr||height!==h*dpr){width=w*dpr;height=h*dpr;canvas.width=width;canvas.height=height;canvas.style.width=w+'px';canvas.style.height=h+'px'}
-  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,width,height);
-  const bg=ctx.createRadialGradient(width*.5,height*.35,5,width*.5,height*.5,width*.8);bg.addColorStop(0,'#263f61');bg.addColorStop(1,'#0a1223');ctx.fillStyle=bg;ctx.fillRect(0,0,width,height);
-  // Sombra y suelo elevado
-  poly([[-6,0,-5],[6,0,-5],[6,0,5],[-6,0,5]],'#101d31');
-  poly([[-5.7,0,-4.8],[5.7,0,-4.8],[5.7,0,4.8],[-5.7,0,4.8]],colors.floor,'#7892ad');
-  // Paredes trasera y lateral, con ventanales
-  poly([[-5.5,0,-4.6],[5.5,0,-4.6],[5.5,3,-4.6],[-5.5,3,-4.6]],colors.wall,'#8ba4c0');
-  poly([[-5.5,0,-4.6],[-5.5,0,4.6],[-5.5,3,4.6],[-5.5,3,-4.6]],'#354d6c','#8ba4c0');
-  poly([[-4.7,1,-4.57],[-1.2,1,-4.57],[-1.2,2.55,-4.57],[-4.7,2.55,-4.57]],'#5bc6d455','#8ce9e9');
-  poly([[.2,1,-4.57],[4.5,1,-4.57],[4.5,2.55,-4.57],[.2,2.55,-4.57]],'#5bc6d455','#8ce9e9');
-  // Puestos de trabajo: escritorios, monitores y sillas
-  const desks=[[-3,-2.5],[0,-2.5],[3,-2.5],[-3,1],[0,1],[3,1]];
-  desks.forEach((a,i)=>{
-   const [x,z]=a;block(x,z,1.55,1,.22,colors.desk,colors.deskSide,'#86694e');
-   block(x+.2,z-.18,1.15,.12,.8,colors.screen,'#24465d','#19364e');
-   block(x+.42,z+.8,.72,.72,.18,colors.chair,'#536889','#3c4f70');
-   // figura estilizada sentada
-   const head=P(x+.78,1.08,z+1.12);ctx.beginPath();ctx.arc(head[0],head[1],Math.max(4,width/180),0,Math.PI*2);ctx.fillStyle=i%2?'#e7bd9c':'#d9b08f';ctx.fill();
-   line([x+.78,.82,z+1.12],[x+.78,.28,z+1.12],colors.person,Math.max(3,width/230));
-  });
-  // Recepción, planta decorativa y mesa de reunión
-  block(-1.5,3.15,3,1.15,.55,'#397b86','#24505d','#1b3d4b');
-  block(-.9,-.35,1.8,1.25,.25,'#8e765d','#65523f','#514333');
-  for(const [x,z] of [[4,3],[-4,3]]){const p=P(x,.6,z);ctx.fillStyle='#3bc18a';for(let k=0;k<5;k++){ctx.beginPath();ctx.ellipse(p[0]+Math.cos(k*1.25)*8,p[1]-k*3,5,11,k*.4,0,Math.PI*2);ctx.fill()}}
-  label('REDES Y COMUNIDAD',0,3.5,-4.5,Math.max(10,width/85),'#9af4ee');
-  label('DIRECCIÓN · CONTENIDO · COMUNIDAD',0,2.2,4.1,Math.max(8,width/115),'#e7efff');
-  // Brillos de contorno y guía visual
-  line([-5.7,.05,4.8],[5.7,.05,4.8],'#5ed8dc',2);
- }
- const resize=new ResizeObserver(draw);resize.observe(host);
- canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,angle};canvas.setPointerCapture?.(e.pointerId)});
- canvas.addEventListener('pointermove',e=>{if(!drag)return;angle=drag.angle+(e.clientX-drag.x)*.008;draw()});
- const stop=()=>{drag=null};canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);
- const reset=document.getElementById('office3dReset');if(reset)reset.addEventListener('click',()=>{angle=-.18;draw()});
- document.querySelector('[data-tab="redes"]')?.addEventListener('click',()=>requestAnimationFrame(draw));
- draw();
-})();
-</script>
-<script>
 // Register the app-shell service worker on HTTPS hosting (including GitHub Pages).
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=mvo38', { scope: './' })
+    navigator.serviceWorker.register('./sw.js?v=mvo39', { scope: './' })
       .catch(error => console.warn('My Virtual Office: service worker unavailable', error));
   }, { once: true });
 }
