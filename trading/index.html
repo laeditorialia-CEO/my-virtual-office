@@ -41,13 +41,13 @@ button,input,select,textarea{font:inherit}button,a{cursor:pointer}a{color:var(--
  <h2>Trading Intelligence</h2>
  <p>Centro de análisis de criptomonedas, acciones, índices y materias primas. Equipo, oportunidades, riesgo, seguimiento y aprendizaje en un espacio separado de Editorial.</p>
 </section>
-<section id="authView" class="auth">
- <div class="panel">
+<section id="authView" class="auth" style="position:relative;z-index:20;pointer-events:auto;isolation:isolate">
+ <div class="panel" style="position:relative;z-index:21;pointer-events:auto">
   <div class="eyebrow">ACCESO EXCLUSIVO DE TRADING</div><h3>Iniciar sesión en Trading Intelligence</h3>
   <p class="muted small">Accede con el correo y la contraseña de tu cuenta de Trading Intelligence.</p>
   <form id="loginForm" novalidate>
-   <label class="small muted" for="email">Correo electrónico</label><input id="email" class="field" type="email" autocomplete="username" placeholder="Tu correo" required>
-   <label class="small muted" for="password">Contraseña</label><input id="password" class="field" type="password" autocomplete="current-password" placeholder="Tu contraseña" required>
+   <label class="small muted" for="email">Correo electrónico</label><input id="email" class="field" type="email" name="email" autocomplete="email" autocapitalize="none" spellcheck="false" inputmode="email" enterkeyhint="next" tabindex="0" placeholder="Escribe tu correo electrónico" required style="display:block;position:relative;z-index:22;pointer-events:auto;touch-action:manipulation;user-select:text;-webkit-user-select:text">
+   <label class="small muted" for="password">Contraseña</label><input id="password" class="field" type="password" name="password" autocomplete="current-password" enterkeyhint="go" tabindex="0" placeholder="Escribe tu contraseña" required style="display:block;position:relative;z-index:22;pointer-events:auto;touch-action:manipulation;user-select:text;-webkit-user-select:text">
    <div class="row"><button id="signIn" class="btn" type="submit">Entrar</button></div>
   </form>
   <div id="authMessage" class="notice">Introduce tus credenciales y pulsa «Entrar».</div>
