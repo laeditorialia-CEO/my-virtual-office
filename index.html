@@ -102,6 +102,25 @@ body.redes-active .hero{display:none}
 .redes-profile p{margin:8px 0;color:#c5d3e9;font-size:13px}
 .redes-back{margin-bottom:5px}
 @media(max-width:600px){.redes-team{grid-template-columns:1fr 1fr}.redes-card{min-height:120px;padding:11px}}
+/* Redes: tarjetas giratorias y escenario isométrico sin dependencias externas */
+.redes-card{padding:0;min-height:180px;perspective:1000px;overflow:visible;background:transparent;border:0;box-shadow:none}
+.redes-card:hover{filter:brightness(1.08)}
+.redes-card:focus-visible{outline:2px solid #78e8e8;outline-offset:4px}
+.redes-card-inner{position:relative;display:block;width:100%;height:180px;transform-style:preserve-3d;transition:transform .65s cubic-bezier(.2,.75,.2,1)}
+.redes-card.is-flipped .redes-card-inner{transform:rotateY(180deg)}
+.redes-card-front,.redes-card-back{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:9px;padding:18px;border:1px solid #41658f;border-radius:16px;background:linear-gradient(145deg,#1d3b61,#101e38);color:#eef6ff;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 12px 26px #050b1a66}
+.redes-card-front{align-items:flex-start}
+.redes-card-front strong{font-size:15px;line-height:1.35;padding-right:15px}
+.redes-card-front small{font-size:11px;color:#a9bad8}
+.redes-card-back{transform:rotateY(180deg);align-items:flex-start;justify-content:flex-start;background:linear-gradient(145deg,#193c50,#101e38);overflow:auto}
+.redes-card-back strong{font-size:13px}
+.redes-card-back p{font-size:11px;line-height:1.45;color:#d0def0;margin:0}
+.redes-card-back .flip-hint{margin-top:auto;color:#80e7df;font-weight:800;font-size:10px}
+.office3d-stage{height:clamp(390px,58vh,610px);min-height:390px;background:radial-gradient(ellipse at 50% 35%,#263d5d,#0a1223 78%);touch-action:none}
+.office3d-stage canvas{width:100%;height:100%;display:block;touch-action:none}
+.office3d-hint{z-index:2}
+@media(max-width:600px){.redes-team{grid-template-columns:1fr 1fr}.redes-card{min-height:175px}.redes-card-inner{height:175px}.redes-card-front,.redes-card-back{padding:12px}.office3d-stage{height:420px;min-height:420px}}
+
 </style></head>
 <body><main class="shell">
 <header class="top"><div class="brand"><div class="logo">▦</div><div><h1>MY VIRTUAL OFFICE</h1><small>Centro de operaciones · Editorial</small></div></div><div class="status">● MODO LOCAL · SIN BACKEND</div></header>
@@ -342,14 +361,12 @@ function renderRedesTeam(){
  const labelOf=a=>a.status==="working"?"Trabajando":a.status==="error"?"Error":a.status==="ready"?"Preparado":a.status==="paused"?"Pausado":"Pendiente de activación";
  target.innerHTML='<div class="redes-team-summary"><strong>'+people.length+' puestos de Redes</strong><span>Estado de cada empleado</span></div>'+people.map((a,i)=>{
   const st=stateOf(a);
-  return '<button class="redes-card" data-person="'+i+'"><span class="redes-dot '+st+'"></span><strong>'+safe(a.name||"Puesto de Redes")+'</strong><small>'+safe(a.role||"Responsable de Redes")+'</small><span class="redes-state '+st+'">'+labelOf(a)+'</span></button>';
+  const activity=a.status==="working"?"Trabajando ahora.":a.status==="ready"?"Preparado para recibir tareas.":"No hay actividad en ejecución confirmada.";
+  const incidence=a.last_error||(a.status==="error"?"El puesto comunica un error.":"Sin incidencias registradas.");
+  return '<button type="button" class="redes-card" data-person="'+i+'" aria-label="Ver ficha de '+safe(a.name||"puesto de Redes")+'"><span class="redes-card-inner"><span class="redes-card-front"><span class="redes-dot '+st+'"></span><strong>'+safe(a.name||"Puesto de Redes")+'</strong><small>'+safe(a.role||"Responsable de Redes")+'</small><span class="redes-state '+st+'">'+labelOf(a)+'</span><small>↻ Toca para ver la ficha</small></span><span class="redes-card-back"><strong>'+safe(a.name||"Puesto de Redes")+'</strong><p><b>Descripción:</b> '+safe(a.description||"Funciones asignadas al departamento de Redes.")+'</p><p><b>Actividad:</b> '+safe(activity)+'</p><p><b>Incidencias:</b> '+safe(incidence)+'</p><span class="flip-hint">Toca para volver</span></span></span></button>';
  }).join("");
- target.querySelectorAll("[data-person]").forEach(b=>b.onclick=()=>{
-  const i=Number(b.dataset.person),a=people[i],st=stateOf(a);
-  profile.classList.remove("hidden");
-  profile.innerHTML='<button class="secondary redes-back" id="redesBack">← Volver al equipo</button><h3>'+safe(a.name||"Puesto de Redes")+'</h3><p><b>Puesto:</b> '+safe(a.role||"Responsable de Redes")+'</p><p><b>Estado:</b> <span class="redes-state '+st+'">'+labelOf(a)+'</span></p><p><b>Descripción:</b> '+safe(a.description||"Funciones asignadas al departamento de Redes.")+'</p><p><b>Actividad:</b> '+safe(a.status==="working"?"Trabajando ahora.":a.status==="ready"?"Preparado para recibir tareas.":"No hay actividad en ejecución confirmada.")+'</p><p><b>Incidencias:</b> '+safe(a.last_error||(a.status==="error"?"El puesto comunica un error.":"Sin incidencias registradas."))+'</p>';
-  document.getElementById("redesBack").onclick=()=>profile.classList.add("hidden");
- });
+ profile.classList.add("hidden");
+ target.querySelectorAll("[data-person]").forEach(b=>b.onclick=()=>b.classList.toggle("is-flipped"));
 }
 function allAgents(){allAgentsEl.innerHTML=depts.flatMap(d=>d[4].map((a,i)=>'<div class="agent"><div class="avatar">'+d[0]+'</div><div><b>'+a+'</b><small>'+d[2]+'</small></div><span class="pill">SIN CONECTAR</span></div>')).join("")}
 function renderTasks(){
@@ -465,68 +482,71 @@ function renderOffice3D(){
 }
 renderDepts();allAgents();renderTasks();stats();renderOffice3D();
 </script>
-<script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
-</script>
-<script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+<script>
+/* Oficina isométrica dibujada en Canvas 2D: no usa WebGL, Three.js ni descargas externas. */
 (()=>{
  const host=document.getElementById('office3dStage'),canvas=document.getElementById('office3dCanvas');
  if(!host||!canvas)return;
- const scene=new THREE.Scene();scene.background=new THREE.Color(0x0d1327);scene.fog=new THREE.Fog(0x0d1327,34,75);
- const camera=new THREE.PerspectiveCamera(42,1,.1,120);camera.position.set(10,12,16);
- const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;
- const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.06;controls.target.set(0,0,0);controls.minDistance=12;controls.maxDistance=42;controls.maxPolarAngle=Math.PI*.48;controls.touches.ONE=THREE.TOUCH.ROTATE;controls.touches.TWO=THREE.TOUCH.DOLLY_ROTATE;
- scene.add(new THREE.HemisphereLight(0xb9d3ff,0x1b2440,2));
- const key=new THREE.DirectionalLight(0xffffff,2.4);key.position.set(-10,22,12);key.castShadow=true;key.shadow.mapSize.set(2048,2048);scene.add(key);
- const floor=new THREE.Mesh(new THREE.BoxGeometry(16,.5,14),new THREE.MeshStandardMaterial({color:0x263452,roughness:.8}));floor.position.y=-.35;floor.receiveShadow=true;scene.add(floor);
- const grid=new THREE.GridHelper(16,16,0x50658d,0x354361);grid.position.y=-.08;scene.add(grid);
- const mat=(color,roughness=.65)=>new THREE.MeshStandardMaterial({color,roughness});
- const wallMat=mat(0x435579),glass= new THREE.MeshStandardMaterial({color:0x68dbe2,transparent:true,opacity:.22,roughness:.15});
- const roomGroups=[],pickables=[];
- const deskMat=mat(0x9b805f),dark=mat(0x202c48),screenMat=mat(0x5de5e0,.25),chairMat=mat(0x6577a8);
- function box(parent,w,h,d,x,y,z,m){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
- function label(text,x,y,z,color='#f4f7ff'){
-  const c=document.createElement('canvas'),ctx=c.getContext('2d');c.width=512;c.height=128;ctx.fillStyle='rgba(12,19,39,.88)';ctx.roundRect(5,5,502,118,20);ctx.fill();ctx.font='bold 34px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=color;ctx.fillText(text,256,64);
-  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));sp.position.set(x,y,z);sp.scale.set(5.2,1.3,1);scene.add(sp);
+ const ctx=canvas.getContext('2d'); if(!ctx)return;
+ let width=0,height=0,angle=-.18,drag=null;
+ const colors={floor:'#263a55',edge:'#14243a',wall:'#536b88',glass:'#4dcbd0',desk:'#b18b63',deskSide:'#775b43',screen:'#62dce1',chair:'#7487a9',person:'#8c9fd0'};
+ const P=(x,y,z)=>{const cs=Math.cos(angle),sn=Math.sin(angle),rx=x*cs-z*sn,rz=x*sn+z*cs,s=Math.min(width/19,height/13);return [width*.5+(rx-rz)*s*.72,height*.56+(rx+rz)*s*.31-y*s]};
+ function poly(points,fill,stroke){ctx.beginPath();points.forEach((p,i)=>{const q=P(...p);i?ctx.lineTo(...q):ctx.moveTo(...q)});ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1.2;ctx.stroke()}}
+ function block(x,z,w,d,h,top,front,side){
+  poly([[x,0,z],[x+w,0,z],[x+w,0,z+d],[x,0,z+d]],colors.edge);
+  poly([[x,0,z],[x+w,0,z],[x+w,h,z],[x,h,z]],front);
+  poly([[x+w,0,z],[x+w,0,z+d],[x+w,h,z+d],[x+w,h,z]],side);
+  poly([[x,h,z],[x+w,h,z],[x+w,h,z+d],[x,h,z+d]],top);
  }
- depts.forEach((d,i)=>{
-  if(i!==6)return;
-  const col=0,row=0,x=0,z=0;
-  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);roomGroups.push(g);
-  const base=box(g,7.5,.28,8.5,0,.05,0,mat(i===0?0x176c78:0x35466b));base.userData.deptIndex=i;pickables.push(base);
-  // Tres paredes abiertas al frente para conservar la lectura de la sala.
-  box(g,7.5,2.5,.18,0,1.3,-4.16,wallMat);box(g,.18,2.5,8.3,-3.66,1.3,0,wallMat);box(g,.18,2.5,8.3,3.66,1.3,0,wallMat);
-  box(g,7.5,.12,.18,0,2.58,-4.16,glass);
-  // Mesa de trabajo, pantalla, silla y figura representativa del puesto.
-  const positions=[[-1.65,-1.1],[1.65,-1.1],[-1.65,1.5],[1.65,1.5]];
-  positions.slice(0,Math.min(d[4].length,4)).forEach((p,j)=>{
-   box(g,1.45,.16,.85,p[0],.72,p[1],deskMat);box(g,.9,.55,.08,p[0],1.12,p[1]-.31,screenMat);
-   const seat=box(g,.62,.18,.62,p[0],.38,p[1]+.85,chairMat);seat.rotation.y=.1;
-   const avatar=new THREE.Mesh(new THREE.CylinderGeometry(.18,.22,.85,12),mat(j===0?0x66d9d4:0xa58bff));avatar.position.set(p[0],.52,p[1]+1.45);avatar.castShadow=true;g.add(avatar);
-   const head=new THREE.Mesh(new THREE.SphereGeometry(.19,12,10),mat(0xf0c7a2));head.position.set(p[0],1.05,p[1]+1.45);g.add(head);
+ function line(a,b,color='#a6c2d9',lw=2){const p=P(...a),q=P(...b);ctx.beginPath();ctx.moveTo(...p);ctx.lineTo(...q);ctx.strokeStyle=color;ctx.lineWidth=lw;ctx.stroke()}
+ function label(t,x,y,z,size=12,color='#eef8ff'){const p=P(x,y,z);ctx.font='700 '+size+'px system-ui';ctx.textAlign='center';ctx.fillStyle='#071426bb';ctx.fillText(t,p[0]+1,p[1]+1);ctx.fillStyle=color;ctx.fillText(t,p[0],p[1])}
+ function draw(){
+  const dpr=Math.min(window.devicePixelRatio||1,2),w=host.clientWidth,h=host.clientHeight;
+  if(!w||!h)return;
+  if(width!==w*dpr||height!==h*dpr){width=w*dpr;height=h*dpr;canvas.width=width;canvas.height=height;canvas.style.width=w+'px';canvas.style.height=h+'px'}
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,width,height);
+  const bg=ctx.createRadialGradient(width*.5,height*.35,5,width*.5,height*.5,width*.8);bg.addColorStop(0,'#263f61');bg.addColorStop(1,'#0a1223');ctx.fillStyle=bg;ctx.fillRect(0,0,width,height);
+  // Sombra y suelo elevado
+  poly([[-6,0,-5],[6,0,-5],[6,0,5],[-6,0,5]],'#101d31');
+  poly([[-5.7,0,-4.8],[5.7,0,-4.8],[5.7,0,4.8],[-5.7,0,4.8]],colors.floor,'#7892ad');
+  // Paredes trasera y lateral, con ventanales
+  poly([[-5.5,0,-4.6],[5.5,0,-4.6],[5.5,3,-4.6],[-5.5,3,-4.6]],colors.wall,'#8ba4c0');
+  poly([[-5.5,0,-4.6],[-5.5,0,4.6],[-5.5,3,4.6],[-5.5,3,-4.6]],'#354d6c','#8ba4c0');
+  poly([[-4.7,1,-4.57],[-1.2,1,-4.57],[-1.2,2.55,-4.57],[-4.7,2.55,-4.57]],'#5bc6d455','#8ce9e9');
+  poly([[.2,1,-4.57],[4.5,1,-4.57],[4.5,2.55,-4.57],[.2,2.55,-4.57]],'#5bc6d455','#8ce9e9');
+  // Puestos de trabajo: escritorios, monitores y sillas
+  const desks=[[-3,-2.5],[0,-2.5],[3,-2.5],[-3,1],[0,1],[3,1]];
+  desks.forEach((a,i)=>{
+   const [x,z]=a;block(x,z,1.55,1,.22,colors.desk,colors.deskSide,'#86694e');
+   block(x+.2,z-.18,1.15,.12,.8,colors.screen,'#24465d','#19364e');
+   block(x+.42,z+.8,.72,.72,.18,colors.chair,'#536889','#3c4f70');
+   // figura estilizada sentada
+   const head=P(x+.78,1.08,z+1.12);ctx.beginPath();ctx.arc(head[0],head[1],Math.max(4,width/180),0,Math.PI*2);ctx.fillStyle=i%2?'#e7bd9c':'#d9b08f';ctx.fill();
+   line([x+.78,.82,z+1.12],[x+.78,.28,z+1.12],colors.person,Math.max(3,width/230));
   });
-  label(d[2],x,3.35,z-2.45,i===0?'#8ff5ef':'#f4f7ff');
- });
- // Entrada, recepción y sala de reuniones central.
- box(scene,3.6,.35,1.5,0,.1,10.1,mat(0x176c78));box(scene,2.4,1.1,.35,0,.8,10.1,deskMat);label('REDES Y COMUNIDAD',0,3.5,-3.2,'#8ff5ef');
- const ring=new THREE.Mesh(new THREE.TorusGeometry(2.2,.09,10,64),mat(0x5de5e0));ring.rotation.x=Math.PI/2;ring.position.set(0,.12,0);scene.add(ring);
- label('MY VIRTUAL OFFICE · REDES',0,4.8,0,'#8ff5ef');
- const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
- function selectRoom(i){selected=i;const d=depts[i];document.getElementById('office3dTitle').textContent=d[1]+' '+d[2];document.getElementById('office3dDesc').textContent=d[3]+' · '+d[4].join(' / ');roomGroups.forEach((g,j)=>{const m=g.children[0].material;m.emissive=new THREE.Color(j===0?0x174d58:0x000000);m.emissiveIntensity=j===0?.7:0});}
- let pressStart=null;renderer.domElement.addEventListener('pointerdown',e=>{pressStart={x:e.clientX,y:e.clientY,id:e.pointerId};});renderer.domElement.addEventListener('pointerup',e=>{if(!pressStart||pressStart.id!==e.pointerId)return;const moved=Math.hypot(e.clientX-pressStart.x,e.clientY-pressStart.y);pressStart=null;if(moved>7)return;const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;ray.setFromCamera(pointer,camera);const hit=ray.intersectObjects(pickables,false)[0];if(hit&&hit.object.userData.deptIndex!==undefined)selectRoom(hit.object.userData.deptIndex)});renderer.domElement.addEventListener('pointercancel',()=>{pressStart=null});
- 
- const homeCamera=new THREE.Vector3(10,12,16);const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)};new ResizeObserver(resize).observe(host);resize();selectRoom(6);document.getElementById('office3dReset').addEventListener('click',()=>{camera.position.copy(homeCamera);controls.target.set(0,0,0);controls.update();});
- let frame;const animate=()=>{frame=requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)};animate();
- document.querySelector('[data-tab="redes"]').addEventListener('click',()=>{resize();});
+  // Recepción, planta decorativa y mesa de reunión
+  block(-1.5,3.15,3,1.15,.55,'#397b86','#24505d','#1b3d4b');
+  block(-.9,-.35,1.8,1.25,.25,'#8e765d','#65523f','#514333');
+  for(const [x,z] of [[4,3],[-4,3]]){const p=P(x,.6,z);ctx.fillStyle='#3bc18a';for(let k=0;k<5;k++){ctx.beginPath();ctx.ellipse(p[0]+Math.cos(k*1.25)*8,p[1]-k*3,5,11,k*.4,0,Math.PI*2);ctx.fill()}}
+  label('REDES Y COMUNIDAD',0,3.5,-4.5,Math.max(10,width/85),'#9af4ee');
+  label('DIRECCIÓN · CONTENIDO · COMUNIDAD',0,2.2,4.1,Math.max(8,width/115),'#e7efff');
+  // Brillos de contorno y guía visual
+  line([-5.7,.05,4.8],[5.7,.05,4.8],'#5ed8dc',2);
+ }
+ const resize=new ResizeObserver(draw);resize.observe(host);
+ canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,angle};canvas.setPointerCapture?.(e.pointerId)});
+ canvas.addEventListener('pointermove',e=>{if(!drag)return;angle=drag.angle+(e.clientX-drag.x)*.008;draw()});
+ const stop=()=>{drag=null};canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);
+ const reset=document.getElementById('office3dReset');if(reset)reset.addEventListener('click',()=>{angle=-.18;draw()});
+ document.querySelector('[data-tab="redes"]')?.addEventListener('click',()=>requestAnimationFrame(draw));
+ draw();
 })();
 </script>
 <script>
 // Register the app-shell service worker on HTTPS hosting (including GitHub Pages).
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=mvo37', { scope: './' })
+    navigator.serviceWorker.register('./sw.js?v=mvo38', { scope: './' })
       .catch(error => console.warn('My Virtual Office: service worker unavailable', error));
   }, { once: true });
 }
