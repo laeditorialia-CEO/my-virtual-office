@@ -18,13 +18,56 @@ EXCLUDED_SUFFIXES=("UP","DOWN","BULL","BEAR")
 TF_MS={"1m":60_000,"5m":300_000,"15m":900_000,"1h":3_600_000,"4h":14_400_000,"1d":86_400_000,"1w":604_800_000}
 REPLAY_WINDOW_MS=20*60_000
 MAX_SIGNAL_AGE_MS=30*60_000
-UA={"User-Agent":"MyVirtualOffice-TradingScanner/1.0"}
+UA={"User-Agent":"Mozilla/5.0 MyVirtualOffice-TradingScanner/1.0"}
+YAHOO_BASE="https://query1.finance.yahoo.com"
+YAHOO_UNIVERSE={
+    "equity":["AAPL","MSFT","NVDA","AMZN","GOOGL","META","TSLA","JPM","BRK-B","SPY","QQQ"],
+    "commodity":["GC=F","SI=F","CL=F","NG=F","HG=F"],
+    "forex":["EURUSD=X","GBPUSD=X","USDJPY=X"],
+    "index":["^GSPC","^NDX","^DJI"]
+}
 
 def get(path, params=None):
     url=BASE+path+("?"+urllib.parse.urlencode(params) if params else "")
     req=urllib.request.Request(url,headers=UA)
     with urllib.request.urlopen(req,timeout=18) as res:
         return json.loads(res.read().decode())
+
+def yahoo_bars(symbol):
+    encoded=urllib.parse.quote(symbol,safe="")
+    url=YAHOO_BASE+"/v8/finance/chart/"+encoded+"?"+urllib.parse.urlencode({"range":"730d","interval":"1h","events":"div,splits"})
+    req=urllib.request.Request(url,headers=UA)
+    with urllib.request.urlopen(req,timeout=18) as res:
+        payload=json.loads(res.read().decode())
+    result=payload.get("chart",{}).get("result") or []
+    if not result: raise RuntimeError("Yahoo Finance sin datos para el símbolo")
+    item=result[0]
+    stamps=item.get("timestamp") or []
+    quote_data=(item.get("indicators",{}).get("quote") or [{}])[0]
+    rows=[]
+    for i,stamp in enumerate(stamps):
+        try:
+            o=quote_data["open"][i]; h=quote_data["high"][i]; l=quote_data["low"][i]; close=quote_data["close"][i]
+            if None in (o,h,l,close): continue
+            start=int(stamp)*1000
+            rows.append({"t":start,"o":float(o),"h":float(h),"l":float(l),"c":float(close),
+                         "v":float((quote_data.get("volume") or [0]*len(stamps))[i] or 0),
+                         "close_time":start+3_600_000-1})
+        except (IndexError,TypeError,ValueError):
+            continue
+    return sorted([x for x in rows if x["close_time"]<int(time.time()*1000)],key=lambda x:x["t"])
+
+def aggregate_bars(data, duration_ms):
+    groups={}
+    for bar in data:
+        bucket=(bar["t"]//duration_ms)*duration_ms
+        if bucket not in groups:
+            groups[bucket]={"t":bucket,"o":bar["o"],"h":bar["h"],"l":bar["l"],"c":bar["c"],"v":bar["v"]}
+        else:
+            g=groups[bucket]; g["h"]=max(g["h"],bar["h"]); g["l"]=min(g["l"],bar["l"])
+            g["c"]=bar["c"]; g["v"]+=bar["v"]
+    now=int(time.time()*1000)
+    return [{"t":t,**g,"close_time":t+duration_ms-1} for t,g in sorted(groups.items()) if t+duration_ms<=now]
 
 def phemex_get(path, params=None):
     url=PHEMEX_BASE+path+("?"+urllib.parse.urlencode(params) if params else "")
@@ -214,21 +257,46 @@ def main():
             except Exception as exc:
                 errors.append({"source":"Phemex Perpetual Futures","symbol":symbol,"timeframe":tf,"error":str(exc)[:180]})
             time.sleep(.035)
+    # Broad non-crypto coverage through Yahoo Finance public chart data.
+    yahoo_counts={k:0 for k in YAHOO_UNIVERSE}
+    yahoo_frames=("1h","4h","1d","1w")
+    for asset_class, symbols_yf in YAHOO_UNIVERSE.items():
+        for symbol in symbols_yf:
+            try:
+                hourly=yahoo_bars(symbol)
+                series={"1h":hourly,"4h":aggregate_bars(hourly,4*3_600_000),
+                        "1d":aggregate_bars(hourly,86_400_000),
+                        "1w":aggregate_bars(hourly,7*86_400_000)}
+                for tf in yahoo_frames:
+                    candles=series[tf]
+                    if len(candles)<70: continue
+                    lookback=max(2,min(30,(REPLAY_WINDOW_MS//TF_MS[tf])+1))
+                    for end in range(max(70,len(candles)-lookback+1),len(candles)+1):
+                        found=[x for x in detect(symbol,tf,candles[:end]) if x.get("id")]
+                        for item in found:
+                            item["id"]="YF-"+item["id"]
+                            item["source"]="Yahoo Finance · "+asset_class
+                            item["asset_class"]=asset_class
+                        results.extend(found)
+                yahoo_counts[asset_class]+=1
+            except Exception as exc:
+                errors.append({"source":"Yahoo Finance","asset_class":asset_class,"symbol":symbol,"error":str(exc)[:180]})
+            time.sleep(.06)
     # Replayed candles can rediscover the same setup; keep one record per stable signal ID.
     results=list({x["id"]:x for x in results if x.get("id")}.values())
     results.sort(key=lambda x:x["activated_at"],reverse=True)
     total_symbols=binance_count+len(phemex_symbols)
-    payload={"updated_at":datetime.now(timezone.utc).isoformat(),"source":"Binance Spot + Phemex Perpetual Futures public APIs",
+    payload={"updated_at":datetime.now(timezone.utc).isoformat(),"source":"Binance Spot + Phemex Perpetual Futures + Yahoo Finance public chart data",
              "universe":"Top 40 non-stablecoin Binance USDT spot pairs by quote volume + top 25 active Phemex USDT perpetuals by 24h turnover",
-             "timeframes":{"Binance Spot":list(BINANCE_FRAMES),"Phemex Perpetual Futures":list(FRAMES)},"symbols_scanned":total_symbols,"frames_scanned":binance_count*len(BINANCE_FRAMES)+len(phemex_symbols)*len(FRAMES),
-             "binance_symbols_scanned":binance_count,"phemex_symbols_scanned":len(phemex_symbols),
+             "timeframes":{"Binance Spot":list(BINANCE_FRAMES),"Phemex Perpetual Futures":list(FRAMES)},"symbols_scanned":total_symbols+sum(yahoo_counts.values()),"frames_scanned":binance_count*len(BINANCE_FRAMES)+len(phemex_symbols)*len(FRAMES)+sum(yahoo_counts.values())*len(yahoo_frames),
+             "binance_symbols_scanned":binance_count,"phemex_symbols_scanned":len(phemex_symbols),"yahoo_symbols_scanned":yahoo_counts,
              "opportunities":results,"errors":errors[:50],
              "limitations":["Each timeframe is analyzed independently; no higher-timeframe confirmation gate.",
-             "Daily and weekly candles are currently scanned on Binance Spot; Phemex remains on 1m through 4h until its longer-interval API mapping is verified.",
+             "Yahoo Finance adds equities, ETFs, commodities, forex and indices on 1h, 4h, 1d and 1w. Its public chart endpoint is unofficial and may be delayed, rate-limited or unavailable; failures are reported per symbol.",
              "Both long and short setups are evaluated with equal priority; sorted by activation time.",
              "Heuristic OB/OTE detection; recent closed candles are checked to reduce missed short-timeframe activations. Human verification required; no orders are sent.",
              "GitHub Actions schedule is nominally every 5 minutes and is not guaranteed real-time."]}
     os.makedirs("trading/data",exist_ok=True)
     with open("trading/data/opportunities.json","w",encoding="utf-8") as f: json.dump(payload,f,ensure_ascii=False,separators=(",",":"))
-    print("Scanned",binance_count,"Binance spot +",len(phemex_symbols),"Phemex perpetual symbols /",binance_count*len(BINANCE_FRAMES)+len(phemex_symbols)*len(FRAMES),"symbol-timeframe combinations; activated:",len(results),"errors:",len(errors))
+    print("Scanned",binance_count,"Binance spot +",len(phemex_symbols),"Phemex perpetual +",sum(yahoo_counts.values()),"Yahoo Finance symbols; activated:",len(results),"errors:",len(errors))
 if __name__=="__main__": main()
