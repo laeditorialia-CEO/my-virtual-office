@@ -11,15 +11,16 @@ test("la página registra el service worker solo en HTTPS", () => {
   assert.match(page, /navigator\.serviceWorker\.register\('\.\/sw\.js(?:\?v=[^']+)?'/);
 });
 
-test("el service worker precachea una carcasa mínima de la aplicación", () => {
+test("el service worker precachea la carcasa de editorial y trading", () => {
   assert.match(sw, /const CACHE_NAME = "mvo-shell-v\d+"/);
-  assert.match(sw, /const CORE_FILES = \["\.\/", "\.\/index\.html", "\.\/manifest\.webmanifest", "\.\/icon\.svg"\]/);
+  assert.match(sw, /const CORE_FILES = \["\.\/", "\.\/index\.html", "\.\/trading\/", "\.\/manifest\.webmanifest", "\.\/icon\.svg"\]/);
   assert.match(sw, /cache\.addAll\(CORE_FILES\)/);
 });
 
-test("la navegación vuelve a index.html cuando no hay conexión", () => {
+test("la navegación conserva la ruta de trading sin conexión", () => {
   assert.match(sw, /request\.mode === "navigate"/);
-  assert.match(sw, /\.catch\(\(\) => caches\.match\("\.\/index\.html"\)\)/);
+  assert.match(sw, /const offlineFallback = tradingRoute \? "\.\/trading\/" : "\.\/index\.html"/);
+  assert.match(sw, /caches\.match\(offlineFallback\)/);
 });
 
 test("el service worker limita su caché dinámica a GET del mismo origen", () => {
