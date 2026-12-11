@@ -207,7 +207,24 @@ def detect(symbol, tf, data):
 def make(symbol,tf,side,pattern,last,zone,stop,target,kind,ob_zone,ote_zone,chart_candles):
     closed=last["close_time"]
     entry=(zone[0]+zone[1])/2
-    risk=(entry-stop) if side=="LONG" else (stop-entry)
+    # Anchor invalidation beyond the local minor structure, not merely the
+    # signal candle or a fixed distance. Use the latest eight closed candles.
+    minor_window=chart_candles[-8:] if chart_candles else []
+    if not minor_window: return {"id":None}
+    minor_low=min(float(c["l"]) for c in minor_window)
+    minor_high=max(float(c["h"]) for c in minor_window)
+    minor_range=max(minor_high-minor_low,abs(entry)*1e-8)
+    buffer=max(minor_range*0.02,abs(entry)*1e-8)
+    if side=="LONG":
+        structure_reference=minor_low
+        stop=min(float(stop),minor_low)-buffer
+        stop_basis="Por debajo del mínimo de estructura menor (8 velas)"
+        risk=entry-stop
+    else:
+        structure_reference=minor_high
+        stop=max(float(stop),minor_high)+buffer
+        stop_basis="Por encima del máximo de estructura menor (8 velas)"
+        risk=stop-entry
     if risk<=0: return {"id":None}
     targets={str(r)+"R":round(entry+(risk*r if side=="LONG" else -risk*r),10) for r in (2,3,4,5,10)}
     target=targets["2R"]
@@ -219,6 +236,7 @@ def make(symbol,tf,side,pattern,last,zone,stop,target,kind,ob_zone,ote_zone,char
             "ob_zone":[round(ob_zone[0],10),round(ob_zone[1],10)],
             "ote_zone":[round(ote_zone[0],10),round(ote_zone[1],10)],
             "chart_candles":[{"t":int(c["t"]),"o":round(c["o"],10),"h":round(c["h"],10),"l":round(c["l"],10),"c":round(c["c"],10)} for c in chart_candles],
+            "structure_reference":round(structure_reference,10),"stop_basis":stop_basis,
             "invalidation":round(stop,10),"target_2r":round(target,10),"targets_r":targets,
             "rr":2.0,"source":"Binance Spot","candle_close":closed}
 
