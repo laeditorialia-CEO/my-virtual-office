@@ -25,7 +25,7 @@ self.addEventListener("fetch", event => {
 
   // Navigation: prefer the newest deployed page; use the cached shell offline.
   if (request.mode === "navigate") {
-    const tradingRoute = /\\/trading\\/?$/.test(url.pathname);
+    const tradingRoute = url.pathname.endsWith("/trading/") || url.pathname.endsWith("/trading");
     const offlineFallback = tradingRoute ? "./trading/" : "./index.html";
     event.respondWith(
       fetch(request)
