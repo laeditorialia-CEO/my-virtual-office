@@ -5,12 +5,12 @@ from datetime import datetime, timezone
 
 BASE="https://data-api.binance.vision"
 PHEMEX_BASE="https://api.phemex.com"
-FRAMES=("4h","1h","15m","5m","1m")
+FRAMES=("4h","1h","15m","5m","1m","1d","1w")
 BINANCE_FRAMES=FRAMES+("1d","1w")
-PHEMEX_RES={"1m":60,"5m":300,"15m":900,"1h":3600,"4h":14400}
+PHEMEX_RES={"1m":60,"5m":300,"15m":900,"1h":3600,"4h":14400,"1d":86400,"1w":604800}
 PHEMEX_MAX_SYMBOLS=15
 PHEMEX_MAX_TICKER_CHECKS=25
-PHEMEX_KLINE_LIMIT=80
+PHEMEX_KLINE_LIMIT=100
 LIMIT=120
 MAX_SYMBOLS=25
 EXCLUDED_BASES={"USDC","USDT","FDUSD","TUSD","USDP","DAI","USDE","PYUSD","BUSD","EUR","AEUR","USTC","USDD","FRAX","USD1"}
