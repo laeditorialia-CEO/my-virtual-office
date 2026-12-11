@@ -117,6 +117,8 @@
     loadReportsAndIncidents();
   }
   tab.addEventListener("click", showRedes);
-  showRedes();
+  // Espera a que index.html configure Supabase antes de consultar los informes.
+  // El listener de inicialización principal se registró antes que este script.
+  window.addEventListener("DOMContentLoaded", showRedes, { once: true });
   window.addEventListener("mvo:session-ready", loadReportsAndIncidents);
 })();
