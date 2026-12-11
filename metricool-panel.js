@@ -1,17 +1,51 @@
-/* Metricool integration panel — read verification only; never publishes. */
+/* Compact Metricool connection card inside Settings. */
 (() => {
-  const tabs=document.querySelector(".tabs"), main=document.querySelector("main.shell");
-  if(!tabs||!main||document.getElementById("mvoMetricoolTab"))return;
-  const tab=document.createElement("button");tab.className="tab";tab.id="mvoMetricoolTab";tab.dataset.tab="mvoMetricool";tab.textContent="Metricool";tabs.appendChild(tab);
-  const view=document.createElement("section");view.id="mvoMetricool";view.className="view hidden";
-  view.innerHTML = '<div class="panel"><div class="sectionhead"><div><h3>Conexión segura con Metricool</h3><small class="muted">Integración propia de My Virtual Office · separada de Instagram OAuth.</small></div></div><div id="mvoMetricoolBadge" class="notice">🟡 Pendiente de autorización</div><p class="muted">Conecta tu cuenta Metricool para consultar marca, planificador y analíticas mediante el servidor MCP oficial. La autorización se realiza en Metricool; las credenciales se guardan cifradas en Supabase Vault y no en el navegador.</p><div class="panel" style="margin-top:12px"><h3>Permisos solicitados</h3><p class="muted">Metricool puede conceder acceso de lectura y escritura a las marcas y redes conectadas a tu cuenta. La conexión no publica nada por sí sola. MVO mantendrá bloqueado cualquier envío hasta verificar la aprobación expresa del archivo concreto.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="primary" id="mvoMetricoolConnect">Conectar / autorizar Metricool</button><button class="secondary" id="mvoMetricoolProbe">Verificar herramientas</button></div><p id="mvoMetricoolMessage" class="muted" role="status" style="margin-top:12px">La conexión aún no se ha verificado.</p><div class="panel" style="margin-top:12px"><h3>Herramientas detectadas</h3><div id="mvoMetricoolTools" class="tasklist"><p class="muted">Todavía no se ha consultado el servidor MCP.</p></div></div><div class="notice" style="margin-top:12px">🟡🟥 La publicación automática permanece desactivada durante esta fase de conexión y pruebas.</div></div>';
-  main.appendChild(view);
-  const $=id=>document.getElementById(id);
-  const esc=s=>String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-  const setStatus=(kind,msg)=>{const b=$("mvoMetricoolBadge");b.textContent=msg;b.style.borderColor=kind==="green"?"#287c50":kind==="error"?"#b45c4a":"#a47b27";b.style.color=kind==="green"?"#b8ffd0":"#ffe49a";};
-  async function status(){if(!window.MVOBackend||!MVOBackend.status().configured){setStatus("yellow","🟡 Backend pendiente");return;}try{const r=await MVOBackend.metricoolAction("status");setStatus(r.connected?"green":r.status==="error"?"error":"yellow",r.connected?"🟢 Metricool conectado":r.status==="error"?"🟡🟥 Error de conexión":"🟡 Pendiente de autorización");}catch(e){setStatus("error","🟡🟥 No se pudo consultar la conexión");$("mvoMetricoolMessage").textContent=e.message||String(e);}}
-  tab.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===tab));document.querySelectorAll(".view").forEach(x=>x.classList.toggle("hidden",x===view));status();});
-  $("mvoMetricoolConnect").addEventListener("click",async()=>{const button=$("mvoMetricoolConnect");button.disabled=true;const popup=window.open("about:blank","_blank");$("mvoMetricoolMessage").textContent="Preparando autorización segura…";try{const r=await MVOBackend.metricoolAction("start");if(popup)popup.location.href=r.authorization_url;else window.location.assign(r.authorization_url);$("mvoMetricoolMessage").textContent="Concede el acceso en Metricool. Después vuelve aquí y pulsa «Verificar herramientas».";}catch(e){if(popup)popup.close();$("mvoMetricoolMessage").textContent="No se pudo iniciar la autorización: "+(e.message||String(e));setStatus("error","🟡🟥 Error al iniciar OAuth");}finally{button.disabled=false;}});
-  $("mvoMetricoolProbe").addEventListener("click",async()=>{const button=$("mvoMetricoolProbe");button.disabled=true;$("mvoMetricoolMessage").textContent="Consultando el servidor MCP de Metricool…";try{const r=await MVOBackend.metricoolAction("probe");$("mvoMetricoolMessage").textContent="Conexión verificada. Herramientas detectadas: "+r.tool_count+". No se ha publicado ni programado nada.";setStatus("green","🟢 MCP operativo · prueba de lectura");$("mvoMetricoolTools").innerHTML=(r.tools||[]).map(x=>'<article class="task"><strong>'+esc(x.name)+'</strong><small>'+esc(x.description)+'</small></article>').join("")||'<p class="muted">El servidor no ha devuelto herramientas.</p>';}catch(e){$("mvoMetricoolMessage").textContent="No se pudo verificar el MCP: "+(e.message||String(e));setStatus("error","🟡🟥 Verificación fallida");}finally{button.disabled=false;}});
-  window.addEventListener("mvo:session-ready",status);
+  const setup = document.getElementById("setup");
+  const anchor = document.getElementById("connectInstagram");
+  if (!setup || !anchor || document.getElementById("connectMetricool")) return;
+  const card = document.createElement("div");
+  card.className = "panel";
+  card.style.marginTop = "14px";
+  card.innerHTML = '<div class="sectionhead"><div><h3>5 · Conectar Metricool</h3><small class="muted">Vincula la cuenta para consultar estadísticas y planificador.</small></div><span class="pill" id="metricoolState">PENDIENTE</span></div><div class="setup-actions"><button class="primary" id="connectMetricool" type="button">Conectar Metricool</button><button class="secondary" id="verifyMetricool" type="button" hidden>Verificar conexión</button></div><p class="muted" id="metricoolStatus" role="status" aria-live="polite">Aún no está conectado. No se publicará nada al vincular la cuenta.</p>';
+  const instagramCard = anchor.closest(".panel");
+  if (instagramCard) instagramCard.insertAdjacentElement("afterend", card);
+  else setup.querySelector(".panel").appendChild(card);
+  const connect = document.getElementById("connectMetricool");
+  const verify = document.getElementById("verifyMetricool");
+  const state = document.getElementById("metricoolState");
+  const message = document.getElementById("metricoolStatus");
+  function paint(status, label) { state.textContent = label; state.style.color = status === "ok" ? "#8de0a9" : status === "error" ? "#ffb2a7" : ""; }
+  async function refresh() {
+    try {
+      const r = await window.MVOBackend.metricoolAction("status");
+      if (r.connected) { paint("ok", "CONECTADO"); message.textContent = "Metricool vinculado. Comprueba la conexión para habilitar las consultas."; verify.hidden = false; connect.textContent = "Volver a conectar"; }
+      else { paint(r.status === "error" ? "error" : "pending", r.status === "error" ? "ERROR" : "PENDIENTE"); message.textContent = r.last_error || "Aún no está conectado. No se publicará nada al vincular la cuenta."; }
+    } catch (e) { paint("error", "REVISAR"); message.textContent = e.message || String(e); }
+  }
+  connect.addEventListener("click", async () => {
+    connect.disabled = true; message.textContent = "Preparando conexión segura con Metricool…";
+    const popup = window.open("about:blank", "_blank");
+    try {
+      const r = await window.MVOBackend.metricoolAction("start");
+      if (popup) popup.location.href = r.authorization_url;
+      else window.location.assign(r.authorization_url);
+      message.textContent = "Autoriza My Virtual Office en Metricool. Después vuelve a esta pantalla.";
+    } catch (e) {
+      if (popup) popup.close();
+      message.textContent = e.message || String(e); paint("error", "ERROR");
+    } finally { connect.disabled = false; }
+  });
+  verify.addEventListener("click", async () => {
+    verify.disabled = true; message.textContent = "Comprobando conexión…";
+    try {
+      const r = await window.MVOBackend.metricoolAction("probe");
+      paint("ok", "VERIFICADO");
+      message.textContent = "Conexión comprobada. Se han detectado " + r.tool_count + " herramientas. No se ha publicado ni programado nada.";
+    } catch (e) {
+      paint("error", "ERROR");
+      message.textContent = e.message || String(e);
+    } finally { verify.disabled = false; }
+  });
+  refresh();
+  window.addEventListener("mvo:session-ready", refresh);
 })();
