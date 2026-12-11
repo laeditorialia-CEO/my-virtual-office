@@ -538,11 +538,25 @@ renderDepts();allAgents();renderTasks();stats();renderOffice3D();
 // Register the app-shell service worker on HTTPS hosting (including GitHub Pages).
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=mvo41', { scope: './' })
+    navigator.serviceWorker.register('./sw.js?v=mvo42', { scope: './' })
       .catch(error => console.warn('My Virtual Office: service worker unavailable', error));
   }, { once: true });
 }
 </script>
-<script src="./owner-panel.js?v=20" defer></script>
+<script src="./owner-panel.js?v=21" defer></script>
 <script src="./metricool-connect.js?v=4" defer></script>
+
+<script>
+// Evita vistas duplicadas antiguas de Redes que puedan quedar en cachés del navegador.
+window.addEventListener('load', () => {
+  const redesTabs = [...document.querySelectorAll('.tabs .tab')].filter(el => el.textContent.trim() === 'Redes');
+  redesTabs.slice(1).forEach(el => el.remove());
+  document.querySelectorAll('#redesView').forEach(el => el.remove());
+  document.querySelectorAll('.tabs .tab').forEach(el => {
+    if (el.dataset.tab === 'redes') el.addEventListener('click', () => {
+      document.body.classList.remove('mvo-redes-view');
+    });
+  });
+});
+</script>
 </body></html>
