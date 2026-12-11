@@ -50,7 +50,7 @@
     '<strong>' + esc(title) + '</strong><small>' + esc(detail) + '</small><small>' + esc(meta) + '</small></div></article>';
 
   const style = document.createElement("style");
-  style.textContent = '.mvo-status-tag{display:inline-flex;align-items:center;width:max-content;max-width:100%;margin:0 0 7px;padding:4px 8px;border-radius:999px;font-size:10px;font-weight:800;border:1px solid #b45c4a;color:#ffe49a;background:linear-gradient(110deg,#493b19 0 49%,#51202c 51% 100%)}';
+  style.textContent = '.mvo-status-tag{display:inline-flex;align-items:center;width:max-content;max-width:100%;margin:0 0 7px;padding:4px 8px;border-radius:999px;font-size:10px;font-weight:800;border:1px solid #b45c4a;color:#ffe49a;background:linear-gradient(110deg,#493b19 0 49%,#51202c 51% 100%)}body.mvo-redes-view .hero,body.mvo-redes-view .stats{display:none!important}';
   document.head.appendChild(style);
 
   async function loadReportsAndIncidents() {
@@ -147,10 +147,14 @@
   }
 
   tab.addEventListener("click", () => {
+    document.body.classList.add("mvo-redes-view");
     document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x === tab));
-    document.querySelectorAll(".view").forEach(x => x.classList.toggle("hidden", x === view));
+    document.querySelectorAll(".view").forEach(x => x.classList.toggle("hidden", x !== view));
     loadReportsAndIncidents();
   });
+  tabs.querySelectorAll(".tab:not(#redesTab)").forEach(otherTab => otherTab.addEventListener("click", () => {
+    document.body.classList.remove("mvo-redes-view");
+  }));
   document.getElementById("redesRefresh").addEventListener("click", loadReportsAndIncidents);
   document.getElementById("redesMetricoolRefresh").addEventListener("click", refreshMetricool);
   window.addEventListener("mvo:session-ready", loadReportsAndIncidents);
