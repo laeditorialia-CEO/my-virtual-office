@@ -18,6 +18,11 @@
     <div class="panel">
       <div class="sectionhead"><div><h3>Redes · Instagram</h3><small class="muted">@lapandillademedianoche · Informes recibidos e incidencias que requieren tu atención.</small></div></div>
       <div class="panel" style="margin-top:12px">
+        <h3>Equipo de Redes</h3>
+        <p class="muted" style="margin:0 0 10px">Todos los empleados asignados a Redes y comunidad, con su estado actual.</p>
+        <div id="redesEmployees" class="agentlist"><p class="muted">Conecta la oficina para consultar el equipo.</p></div>
+      </div>
+      <div class="panel" style="margin-top:12px">
         <h3>Informes recibidos</h3>
         <div id="redesReportFiles" class="tasklist"><p class="muted">Todavía no se han cargado informes.</p></div>
       </div>
@@ -48,15 +53,35 @@
     const status = document.getElementById("redesStatus");
     const button = null;
     if (!window.MVOBackend || !MVOBackend.status().configured) {
-      status.textContent = "Conecta Supabase e inicia sesión para consultar los informes.";
+      status.textContent = "Conecta la oficina para consultar el equipo y los informes.";
+      document.getElementById("redesEmployees").innerHTML = '<p class="muted">Equipo pendiente de conexión.</p>';
       return;
     }
     status.textContent = "Consultando informes e incidencias de Redes…";
     try {
-      const [tasks, deliverables] = await Promise.all([
+      const [tasks, deliverables, agents, jobs] = await Promise.all([
         MVOBackend.list("tasks", 100),
-        MVOBackend.list("deliverables", 100)
+        MVOBackend.list("deliverables", 100),
+        MVOBackend.list("agents", 100),
+        MVOBackend.list("agent_jobs", 100)
       ]);
+      const socialAgents = agents.filter(a => a.department_id === "redes-comunidad");
+      const socialJobs = jobs.filter(j => socialAgents.some(a => a.id === j.agent_id));
+      const employeeState = a => {
+        const related = socialJobs.filter(j => j.agent_id === a.id);
+        if (a.status === "error" || related.some(j => j.status === "failed")) return {cls:"mvo-status-error",label:"🟡🟥 ERROR"};
+        if (a.status === "working" || related.some(j => j.status === "running")) return {cls:"mvo-status-green",label:"🟢 TRABAJANDO"};
+        if (a.status === "paused") return {cls:"mvo-status-yellow",label:"🟡 PAUSADO"};
+        if (a.status === "ready") return {cls:"mvo-status-green",label:"🟢 ACTIVO · DISPONIBLE"};
+        if (a.status === "planned") return {cls:"mvo-status-yellow",label:"🟡 PENDIENTE DE ACTIVAR"};
+        if (a.status === "retired") return {cls:"mvo-status-yellow",label:"🟡 INACTIVO"};
+        return {cls:"mvo-status-yellow",label:"🟡 "+esc(a.status || "SIN ESTADO").toUpperCase()};
+      };
+      document.getElementById("redesEmployees").innerHTML = socialAgents.length ? socialAgents.map(a => {
+        const state = employeeState(a);
+        const lastError = socialJobs.find(j => j.agent_id === a.id && j.status === "failed" && j.last_error);
+        return '<article class="agent"><div class="avatar">IG</div><div style="min-width:0;flex:1"><b>' + esc(a.name) + '</b><small>' + esc(a.role || "Redes y comunidad") + '</small>' + (lastError ? '<small style="color:#ff8297;overflow-wrap:anywhere">Fallo: ' + esc(lastError.last_error) + '</small>' : '') + '</div><span class="mvo-status-tag ' + state.cls + '">' + state.label + '</span></article>';
+      }).join("") : '<p class="muted">No hay empleados registrados en Redes en la base de datos.</p>';
       const socialTasks = tasks.filter(t => t.department_id === "redes-comunidad");
       const socialTaskIds = new Set(socialTasks.map(t => t.id));
       const reportFiles = deliverables.filter(d =>
