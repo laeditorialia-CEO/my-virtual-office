@@ -24,6 +24,7 @@
     <div class="panel">
       <div class="sectionhead"><div><h3>Mi carpeta de informes</h3><small class="muted">Espacio privado para los informes que solicitas y sus entregas. Separado de tu panel de decisiones e incidencias.</small></div><button class="primary" id="ownerReportsRefresh">Actualizar informes</button></div>
       <div class="notice">El informe de crecimiento de @lapandillademedianoche debe distinguir datos comprobados, hipótesis y datos no disponibles. No se inventarán métricas ni resultados.</div>
+      <div class="panel" style="margin-top:12px"><div class="sectionhead"><div><h3>Metricool · crecimiento de Instagram</h3><small class="muted">Lectura directa de estadísticas y mejores horarios. Solo consulta; no publica ni programa.</small></div><button class="primary" id="ownerMetricoolRefresh" type="button">Actualizar métricas</button></div><div id="ownerMetricoolData"><p class="muted">Pulsa «Actualizar métricas» para consultar los últimos 7 días.</p></div><p class="muted" id="ownerMetricoolStatus" role="status">Conexión Metricool disponible para consultas de solo lectura.</p></div>
       <div class="panel" style="margin-top:12px"><h3>Qué debe incluir el informe de crecimiento</h3>
         <ul class="muted">
           <li>Acciones realizadas y horarios; separar actividad ejecutada de trabajo interno.</li>
@@ -131,6 +132,36 @@
     } finally { button.disabled = false; }
   }
 
+  async function refreshMetricoolAnalytics() {
+    const button = document.getElementById("ownerMetricoolRefresh");
+    const status = document.getElementById("ownerMetricoolStatus");
+    const host = document.getElementById("ownerMetricoolData");
+    if (!window.MVOBackend || !MVOBackend.status().configured) { status.textContent = "Conecta Supabase e inicia sesión para consultar Metricool."; return; }
+    button.disabled = true;
+    status.textContent = "Consultando estadísticas reales de Instagram en Metricool…";
+    host.innerHTML = '<p class="muted">Obteniendo datos del periodo…</p>';
+    try {
+      const to = new Date();
+      const from = new Date(to.getTime() - 7 * 86400000);
+      const result = await MVOBackend.metricoolAction("analytics", { from: from.toISOString(), to: to.toISOString() });
+      const payload = typeof result.analytics === "string" ? JSON.parse(result.analytics) : result.analytics;
+      const rows = Array.isArray(payload?.rows) ? payload.rows : [];
+      const ids = result.metrics || ["IGEV01","IGEV05","IGEV06","IGEV37","IGEV38","IGEV43","IGEV44","IGEV22","IGEV23","IGEV16","IGEV04"];
+      const labels = {IGEV01:"Seguidores",IGEV05:"Visualizaciones",IGEV06:"Alcance",IGEV37:"Contenido total",IGEV38:"Interacciones",IGEV43:"Seguidores ganados",IGEV44:"Seguidores perdidos",IGEV22:"Reels",IGEV23:"Visualizaciones de reels",IGEV16:"Historias",IGEV04:"Posts del feed"};
+      const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+      const sum = id => rows.reduce((a,row) => a + num(row[ids.indexOf(id)]), 0);
+      const latest = id => { for (let i=rows.length-1;i>=0;i--) if (rows[i][ids.indexOf(id)] !== null && rows[i][ids.indexOf(id)] !== undefined) return num(rows[i][ids.indexOf(id)]); return null; };
+      const cards = [["Seguidores actuales",latest("IGEV01")],["Visualizaciones",sum("IGEV05")],["Alcance",sum("IGEV06")],["Interacciones",sum("IGEV38")],["Seguidores ganados",sum("IGEV43")],["Seguidores perdidos",sum("IGEV44")],["Contenido total",sum("IGEV37")],["Reels publicados",sum("IGEV22")]];
+      const fmt = v => v === null ? "—" : Math.round(v).toLocaleString("es-ES");
+      const cardsHtml = '<div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))">' + cards.map(([label,value]) => '<div class="stat"><b style="font-size:20px">' + fmt(value) + '</b><span>' + esc(label) + '</span></div>').join("") + '</div>';
+      const tableRows = rows.map(row => { const rawDate=String(row[ids.length] ?? ""); const date=/^\\d{8}$/.test(rawDate)?rawDate.slice(6,8)+"/"+rawDate.slice(4,6)+"/"+rawDate.slice(0,4):rawDate; return '<tr><td>'+esc(date)+'</td>'+ids.map(id=>'<td style="text-align:right">'+(row[ids.indexOf(id)]==null?"—":fmt(num(row[ids.indexOf(id)])))+'</td>').join("")+'</tr>'; }).join("");
+      const table = rows.length ? '<details style="overflow:auto;margin-top:10px"><summary style="cursor:pointer">Ver desglose diario</summary><div style="overflow:auto"><table style="border-collapse:collapse;min-width:760px;font-size:11px"><thead><tr><th>Fecha</th>'+ids.map(id=>'<th>'+esc(labels[id]||id)+'</th>').join("")+'</tr></thead><tbody>'+tableRows+'</tbody></table></div></details>' : '<p class="muted">Metricool no ha devuelto filas para este periodo. No se interpreta como cero actividad.</p>';
+      const best = result.best_times?.unavailable ? '<p class="muted">Mejores horarios: no disponibles en esta consulta.</p>' : '<details style="margin-top:8px"><summary style="cursor:pointer">Consultar mejores horarios</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px">'+esc(JSON.stringify(result.best_times,null,2))+'</pre></details>';
+      host.innerHTML = cardsHtml + table + best;
+      status.textContent = "Datos recibidos de Metricool · " + new Date(result.to).toLocaleString("es-ES") + " · " + (result.brand?.name||"Instagram") + ". Solo lectura; no se ha publicado ni programado nada.";
+    } catch (error) { host.innerHTML = '<p class="muted">No se han podido recuperar las estadísticas.</p>'; status.textContent = "🟡🟥 Error de consulta: " + (error.message || String(error)); }
+    finally { button.disabled = false; }
+  }
   async function refreshReports() {
     const status = document.getElementById("ownerReportsStatus");
     const button = document.getElementById("ownerReportsRefresh");
@@ -180,6 +211,7 @@
     refreshReports();
   });
   document.getElementById("ownerReportsRefresh").addEventListener("click", refreshReports);
+  document.getElementById("ownerMetricoolRefresh").addEventListener("click", refreshMetricoolAnalytics);
   window.addEventListener("mvo:session-ready", refreshReports);
 
   tab.addEventListener("click", () => {
