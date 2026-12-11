@@ -39,7 +39,7 @@ button,input,select,textarea{font:inherit}button,a{cursor:pointer}a{color:var(--
 <section class="hero">
  <div class="eyebrow">EMPRESA INDEPENDIENTE · INTELIGENCIA FINANCIERA</div>
  <h2>Trading Intelligence</h2>
- <p>Centro de análisis de criptomonedas, acciones, índices y materias primas. Equipo, oportunidades, riesgo, seguimiento y aprendizaje en un espacio separado de Editorial.</p>
+ <p>Centro de análisis técnico independiente. Escáner automático de cripto en Binance Spot y Phemex Perpetual; acciones, índices y materias primas aún no están integrados en el motor de señales.</p>
 </section>
 <section id="authView" class="auth" style="position:relative;z-index:20;pointer-events:auto;isolation:isolate">
  <div class="panel" style="position:relative;z-index:21;pointer-events:auto">
@@ -71,7 +71,7 @@ button,input,select,textarea{font:inherit}button,a{cursor:pointer}a{color:var(--
   </div>
   <div class="layout">
    <div class="panel"><div class="sectionhead"><h3>Departamentos</h3><span class="muted small">Trading Intelligence</span></div><div id="departments" class="grid"></div></div>
-   <div class="panel"><h3>Estado operativo</h3><div id="health" class="list"></div><div class="notice">El escáner de criptomonedas consulta cotizaciones y el catálogo global. Las velas intradía y los feeds de acciones y commodities siguen pendientes; no se inventan señales. Esta oficina usa una base de datos independiente.</div></div>
+   <div class="panel"><h3>Estado operativo</h3><div id="health" class="list"></div><div class="notice">El escáner automático analiza Binance Spot y Phemex Perpetual en 1m–4h, y Binance también en diario y semanal. Acciones, índices, forex y materias primas aún no tienen escáner conectado. No se inventan señales. Base de datos independiente.</div></div>
   </div>
   <div class="panel" style="margin-top:12px"><div class="sectionhead"><h3>Oportunidades recientes</h3><button class="btn secondary" data-go="opportunities">Ver oportunidades</button></div><div id="recentOpp" class="list"></div></div>
  </section>
@@ -116,18 +116,18 @@ button,input,select,textarea{font:inherit}button,a{cursor:pointer}a{color:var(--
    <p class="small muted">Las EMA y la lectura de tendencia son cálculos técnicos descriptivos, no señales de compra/venta ni probabilidades de éxito. Comprueba liquidez, spread, noticias y contexto antes de tomar decisiones.</p>
   </div>
   <div class="panel" style="margin-top:12px" id="globalMarketPanel">
-   <div class="sectionhead"><div><h3>Acciones, divisas, índices y materias primas</h3><p class="muted small">Feed público BiQuote · catálogo dinámico de instrumentos activos y velas OHLC.</p></div><span class="pill warn">Datos indicativos · CFDs</span></div>
+   <div class="sectionhead"><div><h3>Acciones, divisas, índices y materias primas</h3><p class="muted small">Integración de acciones, divisas, índices y materias primas todavía pendiente.</p></div><span class="pill warn">Datos indicativos · CFDs</span></div>
    <form id="globalMarketForm" class="market-toolbar"><input id="globalSymbol" class="field" list="globalSymbols" value="EURUSD" maxlength="40" placeholder="Símbolo, por ejemplo EURUSD o XAUUSD" required><datalist id="globalSymbols"></datalist><select id="globalInterval" class="field"><option value="1m">1 minuto</option><option value="5m">5 minutos</option><option value="15m">15 minutos</option><option value="30m">30 minutos</option><option value="1h" selected>1 hora</option><option value="4h">4 horas</option><option value="1d">1 día</option></select><button class="btn" type="submit">Consultar mercado</button></form>
    <div id="globalMarketStatus" class="small muted">Cargando catálogo de instrumentos disponibles…</div>
    <div id="globalMarketSummary" class="market-metric"></div>
    <div class="market-scroll"><div id="globalMarketTable" class="empty">Selecciona un instrumento para consultar sus velas.</div></div>
-   <p class="small muted">La fuente indica que son cotizaciones orientativas procedentes de feeds MT5, no precios oficiales de una bolsa. En acciones e índices pueden ser CFDs; comprueba símbolo, proveedor, estado del mercado y antigüedad de la cotización. Este feed no sustituye a Binance Spot ni amplía sus pares.</p>
+   <p class="small muted">Este módulo aún no consulta datos. No se mostrarán precios ni velas hasta integrar y validar un proveedor de datos.</p>
   </div>
   <div class="layout" style="margin-top:12px">
    <div class="panel"><h3>Otros mercados</h3><div class="grid">
-    <div class="card"><strong>Acciones globales</strong><small>Cotizaciones indicativas y velas disponibles para los instrumentos que publique BiQuote.</small></div>
-    <div class="card"><strong>Materias primas y commodities</strong><small>Metales y energía según el catálogo activo; cobertura variable.</small></div>
-    <div class="card"><strong>Índices y divisas</strong><small>Forex e índices CFD cuando estén activos en el proveedor.</small></div>
+    <div class="card"><strong>Acciones globales</strong><small>Pendiente de integrar y validar una fuente de cotizaciones y velas.</small></div>
+    <div class="card"><strong>Materias primas y commodities</strong><small>Pendiente de integrar y validar una fuente de cotizaciones y velas.</small></div>
+    <div class="card"><strong>Índices y divisas</strong><small>Pendiente de integrar y validar una fuente de cotizaciones y velas.</small></div>
    </div></div>
    <div class="panel"><h3>Lista de seguimiento</h3><form id="watchForm"><input class="field" name="symbol" required placeholder="Símbolo o contrato"><div class="row"><select class="field" name="asset_class"><option value="crypto">Cripto</option><option value="equity">Acción</option><option value="commodity">Commodity</option><option value="index">Índice</option><option value="forex">Forex</option><option value="other">Otro</option></select><input class="field" name="venue" placeholder="Mercado / plataforma"></div><button class="btn" type="submit">Añadir a seguimiento</button></form><div id="watchList" class="list"></div></div>
   </div>
@@ -153,7 +153,7 @@ button,input,select,textarea{font:inherit}button,a{cursor:pointer}a{color:var(--
   <div class="item"><strong class="good">Sesión independiente</strong><p>La autenticación utiliza una clave de almacenamiento exclusiva: mvo-trading-auth-v1.</p></div>
   <div class="item"><strong class="good">Acceso por propietario</strong><p>Las tablas operativas aplican políticas RLS vinculadas al usuario autenticado.</p></div>
   <div class="item"><strong class="good">Sin ejecución financiera</strong><p>Esta oficina no tiene permisos para operar con dinero real, transferir fondos ni cambiar cuentas.</p></div>
-  <div class="item"><strong class="warn">Cobertura de mercado parcial</strong><p>El catálogo y las cotizaciones cripto ya están conectados. Faltan velas intradía, acciones, commodities y el motor autónomo de análisis.</p></div>
+  <div class="item"><strong class="warn">Cobertura de mercado parcial</strong><p>El escáner automático cubre Binance Spot y Phemex Perpetual; las acciones, forex, índices y materias primas siguen pendientes.</p></div>
  </div><div class="row" style="margin-top:14px"><button id="signOut" class="btn secondary">Cerrar sesión de Trading</button><a class="btn ghost" href="https://laeditorialia-ceo.github.io/my-virtual-office/?office=editorial">Volver a Editorial</a></div></div></section>
 </section>
 <footer class="foot">MY VIRTUAL OFFICE · DOS EMPRESAS · DOS BASES DE DATOS · UNA INTERFAZ</footer>
@@ -219,7 +219,7 @@ function render(){
  $("sTrades").textContent=cache.trades.length;
  renderTradingFloor();
  $("departments").innerHTML=cache.departments.sort((a,b)=>a.sort_order-b.sort_order).map(d=>'<div class="card"><strong>'+esc(d.name)+'</strong><small>'+esc(d.mission)+'</small></div>').join("")||'<div class="empty">No se han cargado departamentos.</div>';
- $("health").innerHTML='<div class="item"><strong class="good">Base Trading conectada</strong><p>Sesión independiente verificada.</p></div><div class="item"><strong>'+cache.agents.length+' analistas configurados</strong><p>Los puestos aún necesitan proveedor de IA y tareas asignadas para trabajar.</p></div><div class="item"><strong>'+cache.opps.length+' oportunidades registradas</strong><p>El registro no implica que existan señales en directo.</p></div><div class="item"><strong>Datos de mercado</strong><p>Cripto: catálogo y cotizaciones CoinLore bajo demanda, con refresco mientras el escáner está abierto. Velas intradía y datos de acciones/commodities todavía pendientes.</p></div>';
+ $("health").innerHTML='<div class="item"><strong class="good">Base Trading conectada</strong><p>Sesión independiente verificada.</p></div><div class="item"><strong>'+cache.agents.length+' analistas configurados</strong><p>Los puestos aún necesitan proveedor de IA y tareas asignadas para trabajar.</p></div><div class="item"><strong>'+cache.opps.length+' oportunidades registradas</strong><p>El registro no implica que existan señales en directo.</p></div><div class="item"><strong>Datos de mercado</strong><p>El motor de señales analiza velas cerradas de Binance Spot y Phemex Perpetual. No hay todavía un motor conectado para acciones, forex, índices o materias primas.</p></div>';
  const recent=[...cache.opps].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,5);$("recentOpp").innerHTML=recent.length?recent.map(oppCard).join(""):'<div class="empty">Todavía no hay oportunidades. No se muestran señales inventadas.</div>';
  const sorted=[...cache.opps].sort((a,b)=>(order[a.timeframe]??9)-(order[b.timeframe]??9)||(Number(b.estimated_win_rate)||0)-(Number(a.estimated_win_rate)||0)||(Number(b.risk_reward)||0)-(Number(a.risk_reward)||0));
  $("opportunityList").innerHTML=sorted.length?sorted.map(oppCard).join(""):'<div class="empty">No hay oportunidades registradas.</div>';
