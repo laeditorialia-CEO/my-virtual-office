@@ -30,7 +30,7 @@
     skills.map(([a,b])=>'<div class="card"><strong>'+esc(a)+'</strong><small>'+esc(b)+'</small></div>').join("") +
     '</div></details><p class="small muted" style="margin-top:10px">Las puntuaciones son confluencias heurísticas, no probabilidades ni recomendaciones. Binance Spot no equivale a futuros Phemex. No se envían órdenes, no se conecta a cuentas de exchange y no se ejecutan operaciones.</p>';
   const anchor = document.querySelector("#runMtf")?.closest(".panel") || document.querySelector("#candleForm");
-  if (anchor) anchor.insertAdjacentElement("afterend", panel);
+  if (anchor) { anchor.insertAdjacentElement("afterend", panel); if (anchor.querySelector("#runMtf")) anchor.hidden = true; }
   else document.querySelector("#markets")?.prepend(panel);
 
   const fmt = n => Number.isFinite(n) ? n.toLocaleString("es-ES",{maximumFractionDigits:n<1?6:2}) : "—";
