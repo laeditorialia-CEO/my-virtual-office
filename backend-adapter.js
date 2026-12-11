@@ -227,8 +227,8 @@
     return data;
   }
 
-  async function metricoolAction(action) {
-    if (!["start", "status", "probe"].includes(action)) throw new TypeError("Acción de Metricool no permitida.");
+  async function metricoolAction(action, params = {}) {
+    if (!["start", "status", "probe", "analytics"].includes(action)) throw new TypeError("Acción de Metricool no permitida.");
     const client = await getClient();
     await currentUser(client);
     const { data: sessionData, error: sessionError } = await client.auth.getSession();
@@ -236,7 +236,7 @@
     const token = sessionData.session?.access_token;
     if (!token) throw new Error("Inicia sesión en My Virtual Office antes de conectar Metricool.");
     const { data, error } = await client.functions.invoke("mvo-metricool", {
-      body: { action },
+      body: { ...(params && typeof params === "object" ? params : {}), action },
       headers: { Authorization: "Bearer " + token }
     });
     if (error) throw error;
