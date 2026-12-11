@@ -1,5 +1,5 @@
-const CACHE_NAME = "mvo-shell-v54";
-const CORE_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
+const CACHE_NAME = "mvo-shell-v55";
+const CORE_FILES = ["./", "./index.html", "./trading/", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", event => {
   event.waitUntil(
@@ -25,16 +25,25 @@ self.addEventListener("fetch", event => {
 
   // Navigation: prefer the newest deployed page; use the cached shell offline.
   if (request.mode === "navigate") {
+    const tradingRoute = /\\/trading\\/?$/.test(url.pathname);
+    const offlineFallback = tradingRoute ? "./trading/" : "./index.html";
     event.respondWith(
       fetch(request)
         .then(response => {
           if (response.ok) {
             const copy = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put("./index.html", copy));
+            caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
           }
           return response;
         })
-        .catch(() => caches.match("./index.html"))
+        .catch(async () => {
+          const exact = await caches.match(request);
+          if (exact) return exact;
+          const fallback = await caches.match(offlineFallback);
+          if (fallback) return fallback;
+          if (tradingRoute) return new Response("Trading Intelligence no está disponible sin conexión en este dispositivo todavía.", {status:503,headers:{"Content-Type":"text/plain; charset=utf-8"}});
+          return caches.match("./index.html");
+        })
     );
     return;
   }
