@@ -125,6 +125,24 @@ body.redes-active .hero{display:none}
 .office3d-hint{z-index:2}
 @media(max-width:600px){.redes-team{grid-template-columns:1fr 1fr}.redes-card{min-height:175px}.redes-card-inner{height:175px}.redes-card-front,.redes-card-back{padding:12px}.office3d-stage{height:420px;min-height:420px}}
 
+
+/* Redes: rediseño móvil y escena 3D CSS realmente giratoria */
+.office3d-wrap{padding:14px;background:linear-gradient(145deg,#10213b,#0b172b);border:1px solid #315987;border-radius:18px}
+.office3d-stage{height:clamp(390px,58vh,540px);min-height:390px;position:relative;overflow:hidden;border:1px solid #365477;border-radius:15px;background:radial-gradient(ellipse at 50% 35%,#29486b 0,#101d32 72%);touch-action:pan-y}
+.mvo3d-toolbar{position:absolute;z-index:5;top:10px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;color:#c5e5ff;font-size:10px;font-weight:800;letter-spacing:.1em}.mvo3d-toolbar .secondary{flex:0 0 auto;padding:7px 10px;font-size:11px}
+.mvo3d-viewport{position:absolute;inset:48px 0 34px;display:grid;place-items:center;perspective:900px;overflow:hidden;touch-action:none;cursor:grab}.mvo3d-viewport:active{cursor:grabbing}
+.mvo3d-world{position:relative;width:470px;height:330px;transform-style:preserve-3d;transform:rotateX(-24deg) rotateY(-32deg) scale(.82);transition:transform .12s ease-out;flex:none}
+.mvo3d-floor{position:absolute;width:470px;height:330px;left:0;top:0;transform:rotateX(90deg) translateZ(-145px);transform-origin:center;background:linear-gradient(135deg,#607b91,#263e58);border:5px solid #9ab2c6;box-shadow:inset 0 0 0 2px #314d68,0 25px 35px #02081499;display:flex;align-items:flex-end;justify-content:center;padding:18px;color:#c7f7ff;font-size:11px;letter-spacing:.2em;font-weight:900}
+.mvo3d-wall{position:absolute;background:linear-gradient(145deg,#456783,#243c56);border:4px solid #8daac1;box-shadow:inset 0 0 0 3px #29455f}.mvo3d-back{width:470px;height:285px;left:0;top:0;transform:translateZ(-145px) translateY(-142px);transform-origin:bottom}.mvo3d-side{width:290px;height:285px;left:90px;top:0;transform:rotateY(90deg) translateZ(235px) translateY(-142px);transform-origin:center}
+.mvo3d-window{position:absolute;left:12%;top:16%;width:30%;height:48%;border:5px solid #a8e7ed;background:linear-gradient(145deg,#72c7d6aa,#b8f5ff22);box-shadow:inset 0 0 20px #9ff7ff66}.mvo3d-window:after{content:"";position:absolute;left:50%;height:100%;border-left:3px solid #a8e7ed}.mvo3d-shelf{position:absolute;right:8%;bottom:18%;padding:10px;background:#1a3045;color:#b9e8ef;font-size:9px;letter-spacing:.1em;border:2px solid #8ba9bd}
+.mvo3d-desk{position:absolute;width:115px;height:75px;transform-style:preserve-3d}.desk-a{left:58px;top:92px}.desk-b{left:260px;top:90px}.desk-c{left:160px;top:205px}.desk-top{position:absolute;inset:0;background:linear-gradient(145deg,#d9b78c,#8b674b);border:3px solid #f0d1a7;transform:translateZ(42px);box-shadow:0 5px 12px #1119}.desk-leg{position:absolute;width:7px;height:43px;background:#634a38;top:36px}.desk-leg.l1{left:8px}.desk-leg.l2{right:8px}.desk-leg.l3{left:8px;transform:translateZ(62px)}.desk-leg.l4{right:8px;transform:translateZ(62px)}
+.monitor{position:absolute;left:34px;top:-20px;width:48px;height:33px;background:#10273c;border:4px solid #a5e8ed;transform:translateZ(62px) rotateX(-5deg);box-shadow:0 0 14px #61dbe477}.monitor i{display:block;margin:4px;width:32px;height:18px;background:linear-gradient(135deg,#6de1dc,#477bb0)}.keyboard{position:absolute;left:36px;top:43px;width:43px;height:15px;background:#33495c;border:1px solid #9eb4c3;transform:translateZ(44px)}
+.mvo3d-counter{position:absolute;left:350px;top:205px;width:80px;height:42px;background:#277f86;border:3px solid #9af4e9;transform:translateZ(50px) rotateZ(-8deg);display:grid;place-items:center;color:#e4ffff;font-size:8px;font-weight:900;box-shadow:0 8px 0 #174b58}.mvo3d-chair{position:absolute;width:42px;height:40px;border-radius:10px 10px 5px 5px;background:#466d91;border:3px solid #9dbbd2;transform:translateZ(28px);box-shadow:0 5px 0 #233b55}.chair-a{left:90px;top:170px}.chair-b{left:292px;top:168px}.chair-c{left:190px;top:275px}
+.mvo3d-plant{position:absolute;width:24px;height:28px;bottom:34px;background:#986e4e;border:2px solid #d5b28a;transform:translateZ(36px);border-radius:3px}.plant-a{left:15px}.plant-b{right:18px}.mvo3d-plant i{position:absolute;bottom:22px;left:8px;width:10px;height:28px;border-radius:100% 0 100% 0;background:#52c88b;transform-origin:bottom}.mvo3d-plant i:nth-child(2){transform:rotate(40deg)}.mvo3d-plant i:nth-child(3){transform:rotate(-40deg)}
+.mvo3d-hint{position:absolute;bottom:10px;left:0;right:0;text-align:center;color:#d4e8f7;font-size:11px}
+.redes-team-panel{margin-top:14px}.redes-team{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.redes-team-summary{grid-column:1/-1}.redes-card{min-height:128px;padding:13px;text-align:left;border:1px solid #345078;border-radius:13px;background:linear-gradient(145deg,#1b3554,#10213a);color:#eef4ff;display:flex;flex-direction:column;justify-content:space-between;gap:7px;box-shadow:0 5px 15px #030b18aa}.redes-card:active{transform:scale(.98)}.redes-card .emoji{font-size:23px}.redes-card strong{font-size:13px;line-height:1.3}.redes-card small{font-size:10px;color:#a9bad8}.redes-card .redes-state{font-size:10px;font-weight:800}.redes-card .redes-dot{position:static;display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}.redes-card .redes-dot.green{background:#55df91}.redes-card .redes-dot.yellow{background:#ffd477}.redes-card .redes-dot.red{background:#ff8297}
+.redes-profile{margin-top:12px;padding:16px;border:1px solid #41658f;border-radius:14px;background:linear-gradient(145deg,#18334f,#0d1932);color:#edf6ff}.redes-profile h3{margin:0 0 8px}.redes-profile p{font-size:12px;line-height:1.5;color:#c5d3e9}.redes-profile .secondary{margin-top:8px}
+@media(max-width:600px){.office3d-wrap{padding:10px}.office3d-stage{height:420px;min-height:420px}.mvo3d-world{transform:rotateX(-24deg) rotateY(-32deg) scale(.65)}.redes-team{grid-template-columns:repeat(2,minmax(0,1fr))}.redes-card{min-height:132px;padding:11px}}
 </style></head>
 <body><main class="shell">
 <header class="top"><div class="brand"><div class="logo">▦</div><div><h1>MY VIRTUAL OFFICE</h1><small>Centro de operaciones · Editorial</small></div></div><div class="status">● MODO LOCAL · SIN BACKEND</div></header>
@@ -198,64 +216,19 @@ body.redes-active .hero{display:none}
 <div id="setupMessage" class="setup-message" role="status" aria-live="polite">Preparado para configurar la conexión.</div>
 </div></section>
 <section id="governance" class="view hidden"><div class="layout"><div class="panel"><h3>Reglas de autonomía</h3><div class="agent"><div class="avatar">DG</div><div><b>Dirección general</b><small>Autonomía alta en planificación y coordinación interna.</small></div><span class="pill">ACTIVA</span></div><p class="muted">La dirección puede organizar trabajo, priorizar, investigar y preparar entregables.</p><div class="notice">Requieren tu aprobación: cada publicación concreta, gastos, cambios de cuenta y compromisos externos. El trabajo interno y la gestión rutinaria de comunidad podrán ejecutarse automáticamente cuando la integración oficial y sus permisos estén verificados.</div></div><div class="panel"><h3>Estado de infraestructura</h3><div class="agent"><div class="avatar">GH</div><div><b>GitHub</b><small>Repositorio conectado</small></div><span class="pill">CONECTADO</span></div><div class="agent"><div class="avatar">CF</div><div><b>Cloudflare</b><small>Despliegue pendiente</small></div><span class="pill">PENDIENTE</span></div><div class="agent"><div class="avatar">DB</div><div><b>Supabase</b><small>Base de datos, autenticación y cola de trabajos</small></div><span class="pill">ACTIVO</span></div><div class="notice">Supabase y el ejecutor programado están activos. Los puestos se activan al conectar un proveedor de IA; los borradores quedan pendientes de revisión humana.</div></div></div></section>
-<section id="redes" class="view hidden"><div class="office3d-wrap"><div class="office3d-head"><div><div class="eyebrow">MY VIRTUAL OFFICE · REDES</div><h3 style="margin:5px 0">Oficina de Redes</h3><p>Espacio de trabajo del equipo de redes y comunidad.</p></div><div class="row" style="flex:0 0 auto;align-items:center"><span class="pill">ÁREA DE REDES · 3D</span><button class="secondary" id="office3dReset" type="button">Restablecer vista</button></div></div><div class="office3d-stage" id="office3dStage"><svg class="office3d-scene" viewBox="0 0 900 520" role="img" aria-label="Vista isométrica 3D de una oficina moderna de redes con puestos de trabajo, monitores, sillas, recepción y plantas">
-<defs>
- <linearGradient id="isoFloor" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#395477"/><stop offset="1" stop-color="#172943"/></linearGradient>
- <linearGradient id="isoBack" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#6586a6"/><stop offset="1" stop-color="#304a6b"/></linearGradient>
- <linearGradient id="isoSide" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#263d5a"/><stop offset="1" stop-color="#172941"/></linearGradient>
- <linearGradient id="isoDesk" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c5a17a"/><stop offset="1" stop-color="#806044"/></linearGradient>
- <linearGradient id="isoScreen" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9af8f0"/><stop offset="1" stop-color="#318d9d"/></linearGradient>
- <filter id="isoShadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="9"/></filter>
-</defs>
-<ellipse cx="450" cy="435" rx="340" ry="44" fill="#020914" opacity=".55" filter="url(#isoShadow)"/>
-<!-- Floor and walls -->
-<polygon points="115,245 447,75 790,255 454,445" fill="url(#isoFloor)" stroke="#8ba9c4" stroke-width="3"/>
-<polygon points="115,245 447,75 447,225 115,397" fill="url(#isoBack)" stroke="#7896b3" stroke-width="2"/>
-<polygon points="447,75 790,255 790,408 447,225" fill="url(#isoSide)" stroke="#7896b3" stroke-width="2"/>
-<!-- glass windows and wall lights -->
-<polygon points="155,242 263,187 263,281 155,336" fill="#6de0e0" opacity=".25" stroke="#a0f4ed" stroke-width="3"/>
-<polygon points="282,177 390,122 390,215 282,270" fill="#6de0e0" opacity=".25" stroke="#a0f4ed" stroke-width="3"/>
-<path d="M209 214v94M336 150v94" stroke="#a0f4ed" stroke-width="3" opacity=".65"/>
-<polygon points="483,99 590,155 590,249 483,193" fill="#68d9df" opacity=".22" stroke="#a0f4ed" stroke-width="3"/>
-<polygon points="610,166 718,222 718,315 610,259" fill="#68d9df" opacity=".22" stroke="#a0f4ed" stroke-width="3"/>
-<!-- floor markings -->
-<path d="M155 346L450 497M215 315L510 466M275 284L570 435" stroke="#6b8cac" opacity=".18" stroke-width="2"/>
-<!-- Desks, six stations -->
-<g stroke="#d7b48b" stroke-width="2">
- <polygon points="210,300 275,266 340,300 275,336" fill="url(#isoDesk)"/><polygon points="210,300 275,336 275,350 210,315" fill="#74563d"/><polygon points="275,336 340,300 340,314 275,350" fill="#8a6849"/>
- <polygon points="360,222 425,188 490,222 425,257" fill="url(#isoDesk)"/><polygon points="360,222 425,257 425,271 360,237" fill="#74563d"/><polygon points="425,257 490,222 490,236 425,271" fill="#8a6849"/>
- <polygon points="510,300 575,266 640,300 575,336" fill="url(#isoDesk)"/><polygon points="510,300 575,336 575,350 510,315" fill="#74563d"/><polygon points="575,336 640,300 640,314 575,350" fill="#8a6849"/>
- <polygon points="275,385 340,351 405,385 340,420" fill="url(#isoDesk)"/><polygon points="275,385 340,420 340,434 275,400" fill="#74563d"/><polygon points="340,420 405,385 405,399 340,434" fill="#8a6849"/>
- <polygon points="425,307 490,273 555,307 490,342" fill="url(#isoDesk)"/><polygon points="425,307 490,342 490,356 425,322" fill="#74563d"/><polygon points="490,342 555,307 555,321 490,356" fill="#8a6849"/>
-</g>
-<!-- monitors -->
-<g stroke="#9af8f0" stroke-width="2">
- <polygon points="250,251 282,234 314,251 282,268" fill="#1b344c"/><polygon points="250,251 282,268 282,290 250,273" fill="#203b56"/><polygon points="282,268 314,251 314,273 282,290" fill="#142b42"/><polygon points="257,253 282,240 306,253 282,266" fill="url(#isoScreen)"/>
- <polygon points="400,173 432,156 464,173 432,190" fill="#1b344c"/><polygon points="400,173 432,190 432,212 400,195" fill="#203b56"/><polygon points="432,190 464,173 464,195 432,212" fill="#142b42"/><polygon points="407,175 432,162 457,175 432,188" fill="url(#isoScreen)"/>
- <polygon points="550,251 582,234 614,251 582,268" fill="#1b344c"/><polygon points="550,251 582,268 582,290 550,273" fill="#203b56"/><polygon points="582,268 614,251 614,273 582,290" fill="#142b42"/><polygon points="557,253 582,240 607,253 582,266" fill="url(#isoScreen)"/>
-</g>
-<!-- chairs -->
-<g fill="#657fa6" stroke="#a6c1df" stroke-width="2">
- <path d="M270 354l23-12 22 12v24l-23 13-22-13z"/><path d="M270 354l23 13v25l-23-13z" fill="#405979"/>
- <path d="M420 276l23-12 22 12v24l-23 13-22-13z"/><path d="M420 276l23 13v25l-23-13z" fill="#405979"/>
- <path d="M570 354l23-12 22 12v24l-23 13-22-13z"/><path d="M570 354l23 13v25l-23-13z" fill="#405979"/>
-</g>
-<!-- staff figures -->
-<g stroke="#e5c1a4" stroke-width="3" stroke-linecap="round">
- <circle cx="293" cy="324" r="10" fill="#e7bc9a"/><path d="M293 335v18" stroke="#65d9d4" stroke-width="10"/>
- <circle cx="443" cy="246" r="10" fill="#e7bc9a"/><path d="M443 257v18" stroke="#a58bff" stroke-width="10"/>
- <circle cx="593" cy="324" r="10" fill="#e7bc9a"/><path d="M593 335v18" stroke="#65d9d4" stroke-width="10"/>
-</g>
-<!-- reception and meeting table -->
-<polygon points="355,420 415,389 475,420 415,451" fill="#4a9b9e" stroke="#9af8f0" stroke-width="2"/>
-<polygon points="355,420 415,451 415,465 355,434" fill="#28636c"/><polygon points="415,451 475,420 475,434 415,465" fill="#347c83"/>
-<polygon points="650,365 685,347 720,365 685,384" fill="#a88a6a" stroke="#e0c29e" stroke-width="2"/>
-<!-- plants -->
-<g fill="#43c98d" stroke="#8af0bc" stroke-width="2"><path d="M145 364q-35-42-9-56q28 21 9 56m0 0q-8-45 19-49q14 29-19 49m0 0q-38-16-30-39q28-5 30 39"/><path d="M705 402q-35-42-9-56q28 21 9 56m0 0q-8-45 19-49q14 29-19 49m0 0q-38-16-30-39q28-5 30 39"/></g>
-<g fill="#244c42"><path d="M129 365h34l-5 24h-24zM689 403h34l-5 24h-24z"/></g>
-<!-- labels -->
-<g font-family="system-ui,sans-serif" font-weight="700" text-anchor="middle"><text x="450" y="52" font-size="21" fill="#a4fff2" letter-spacing="3">MY VIRTUAL OFFICE</text><text x="450" y="78" font-size="13" fill="#e8f2ff" letter-spacing="2">REDES · ESTUDIO DE CRECIMIENTO</text></g>
-</svg><div class="office3d-hint">Arrastra para girar · Pellizca o usa la rueda para acercar · Toca una sala para seleccionarla</div></div><div class="office3d-legend">Oficina 3D exclusiva del departamento de Redes.</div><div class="office3d-details"><div><strong id="office3dTitle">Redes y comunidad</strong><span id="office3dDesc">Oficina del equipo de crecimiento y comunidad.</span></div><span class="office3d-legend">Equipo de Redes</span></div></div><div class="panel redes-team-panel"><div class="sectionhead"><h3>Equipo</h3><span class="muted">Estado actual</span></div><div id="redesTeam" class="redes-team"></div><div id="redesProfile" class="redes-profile hidden"></div></div></section>
+<section id="redes" class="view hidden"><div class="office3d-wrap"><div class="office3d-head"><div><div class="eyebrow">MY VIRTUAL OFFICE · REDES</div><h3 style="margin:5px 0">Oficina de Redes</h3><p>Espacio de trabajo del equipo de redes y comunidad.</p></div><div class="row" style="flex:0 0 auto;align-items:center"><span class="pill">ÁREA DE REDES · 3D</span><button class="secondary" id="office3dReset" type="button">Restablecer vista</button></div></div><div class="office3d-stage" id="office3dStage" aria-label="Oficina tridimensional interactiva. Arrastra para girar.">
+<div class="mvo3d-toolbar"><span>VISTA 3D INTERACTIVA</span><button class="secondary" id="office3dReset" type="button">Restablecer</button></div>
+<div class="mvo3d-viewport"><div class="mvo3d-world" id="mvo3dWorld">
+<div class="mvo3d-floor"><span>MY VIRTUAL OFFICE · REDES</span></div>
+<div class="mvo3d-wall mvo3d-back"><div class="mvo3d-window"></div><div class="mvo3d-shelf">ESTUDIO DE CONTENIDOS</div></div>
+<div class="mvo3d-wall mvo3d-side"><div class="mvo3d-window"></div></div>
+<div class="mvo3d-desk desk-a"><div class="desk-top"></div><div class="desk-leg l1"></div><div class="desk-leg l2"></div><div class="desk-leg l3"></div><div class="desk-leg l4"></div><div class="monitor"><i></i></div><div class="keyboard"></div></div>
+<div class="mvo3d-desk desk-b"><div class="desk-top"></div><div class="desk-leg l1"></div><div class="desk-leg l2"></div><div class="desk-leg l3"></div><div class="desk-leg l4"></div><div class="monitor"><i></i></div><div class="keyboard"></div></div>
+<div class="mvo3d-desk desk-c"><div class="desk-top"></div><div class="desk-leg l1"></div><div class="desk-leg l2"></div><div class="desk-leg l3"></div><div class="desk-leg l4"></div><div class="monitor"><i></i></div><div class="keyboard"></div></div>
+<div class="mvo3d-counter"><span>RECEPCIÓN</span></div>
+<div class="mvo3d-chair chair-a"></div><div class="mvo3d-chair chair-b"></div><div class="mvo3d-chair chair-c"></div>
+<div class="mvo3d-plant plant-a"><i></i><i></i><i></i></div><div class="mvo3d-plant plant-b"><i></i><i></i><i></i></div>
+</div></div><div class="mvo3d-hint">Desliza con un dedo para girar la oficina</div></div><div class="office3d-legend">Modelo 3D construido con elementos tridimensionales interactivos, sin imágenes ni dependencias externas.</div><div class="office3d-details"><div><strong id="office3dTitle">Redes y comunidad</strong><span id="office3dDesc">Oficina del equipo de crecimiento y comunidad.</span></div><span class="office3d-legend">Equipo de Redes</span></div></div><div class="panel redes-team-panel"><div class="sectionhead"><h3>Equipo</h3><span class="muted">Estado actual</span></div><div id="redesTeam" class="redes-team"></div><div id="redesProfile" class="redes-profile hidden"></div></div></section>
 <footer class="foot">MY VIRTUAL OFFICE · BUILD 0.1 · PROTOTIPO FUNCIONAL · USA EXPORTAR COPIA PARA CONSERVAR O TRASLADAR TUS TAREAS</footer>
 </main>
 <script>
@@ -416,18 +389,36 @@ function renderRedesTeam(){
  const target=document.getElementById("redesTeam"),profile=document.getElementById("redesProfile");
  if(!target||!profile)return;
  const d=depts[6],live=cloudAgents.filter(a=>a.department_id===deptSlug(d[2]));
- const people=live.length?live:d[4].map((name,i)=>({name,role:i===0?"Director de crecimiento Instagram":"Community manager",status:"planned",description:"Responsable de "+(i===0?"estrategia y crecimiento de Instagram":"comunidad, interacción y seguimiento"),last_error:""}));
+ const people=live.length?live:d[4].map((name,i)=>({name,role:i===0?"Director de crecimiento Instagram":"Community manager",status:"planned",description:i===0?"Diseña la estrategia de crecimiento, analiza resultados y define acciones para aumentar el alcance de @lapandillademedianoche.":"Gestiona la comunidad, revisa interacciones y prepara respuestas para su validación.",last_error:""}));
  const safe=v=>esc(String(v??""));
  const stateOf=a=>a.status==="error"?"red":a.status==="working"?"green":"yellow";
  const labelOf=a=>a.status==="working"?"Trabajando":a.status==="error"?"Error":a.status==="ready"?"Preparado":a.status==="paused"?"Pausado":"Pendiente de activación";
- target.innerHTML='<div class="redes-team-summary"><strong>'+people.length+' puestos de Redes</strong><span>Estado de cada empleado</span></div>'+people.map((a,i)=>{
-  const st=stateOf(a);
-  const activity=a.status==="working"?"Trabajando ahora.":a.status==="ready"?"Preparado para recibir tareas.":"No hay actividad en ejecución confirmada.";
-  const incidence=a.last_error||(a.status==="error"?"El puesto comunica un error.":"Sin incidencias registradas.");
-  return '<button type="button" class="redes-card" data-person="'+i+'" aria-label="Ver ficha de '+safe(a.name||"puesto de Redes")+'"><span class="redes-card-inner"><span class="redes-card-front"><span class="redes-dot '+st+'"></span><strong>'+safe(a.name||"Puesto de Redes")+'</strong><small>'+safe(a.role||"Responsable de Redes")+'</small><span class="redes-state '+st+'">'+labelOf(a)+'</span><small>↻ Toca para ver la ficha</small></span><span class="redes-card-back"><strong>'+safe(a.name||"Puesto de Redes")+'</strong><p><b>Descripción:</b> '+safe(a.description||"Funciones asignadas al departamento de Redes.")+'</p><p><b>Actividad:</b> '+safe(activity)+'</p><p><b>Incidencias:</b> '+safe(incidence)+'</p><span class="flip-hint">Toca para volver</span></span></span></button>';
+ target.innerHTML='<div class="redes-team-summary"><strong>'+people.length+' puestos de Redes</strong><span>Selecciona un puesto para abrir su ficha</span></div>'+people.map((a,i)=>{
+  const st=stateOf(a),label=labelOf(a);
+  return '<button type="button" class="redes-card" data-person="'+i+'" aria-label="Abrir ficha de '+safe(a.name)+'"><span class="emoji">'+(i===0?'📈':'💬')+'</span><strong>'+safe(a.name)+'</strong><small>'+safe(a.role||"Equipo de Redes")+'</small><span class="redes-state '+st+'"><i class="redes-dot '+st+'"></i>'+label+'</span><small>Ver ficha y funciones →</small></button>';
  }).join("");
- profile.classList.add("hidden");
- target.querySelectorAll("[data-person]").forEach(b=>b.onclick=()=>b.classList.toggle("is-flipped"));
+ target.querySelectorAll("[data-person]").forEach(button=>button.onclick=()=>{
+  const a=people[Number(button.dataset.person)];if(!a)return;
+  const st=stateOf(a),label=labelOf(a);
+  const activity=a.status==="working"?"Tiene una tarea marcada como activa.":a.status==="ready"?"Está preparado para recibir tareas.":"No hay actividad en ejecución confirmada.";
+  const incidence=a.last_error||(a.status==="error"?"El puesto comunica un error.":"Sin incidencias registradas.");
+  profile.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3>'+safe(a.name)+'</h3><span class="redes-state '+st+'">'+label+'</span></div><p><b>Descripción</b><br>'+safe(a.description||"Funciones asignadas al departamento de Redes.")+'</p><p><b>Actividad</b><br>'+safe(activity)+'</p><p><b>Incidencias</b><br>'+safe(incidence)+'</p><button class="secondary" type="button" id="closeRedesProfile">Cerrar ficha</button>';
+  profile.classList.remove("hidden");
+  document.getElementById("closeRedesProfile").onclick=()=>profile.classList.add("hidden");
+  profile.scrollIntoView({behavior:"smooth",block:"nearest"});
+ });
+}
+function initMvo3D(){
+ const viewport=document.querySelector(".mvo3d-viewport"),world=document.getElementById("mvo3dWorld"),reset=document.getElementById("office3dReset");
+ if(!viewport||!world||viewport.dataset.ready)return;
+ viewport.dataset.ready="1";
+ let rx=-24,ry=-32,startX=0,startY=0,baseX=0,baseY=0,dragging=false;
+ const paint=()=>world.style.transform='rotateX('+rx+'deg) rotateY('+ry+'deg) scale('+((innerWidth<600)?.65:.82)+')';
+ viewport.addEventListener("pointerdown",e=>{dragging=true;startX=e.clientX;startY=e.clientY;baseX=ry;baseY=rx;viewport.setPointerCapture(e.pointerId)});
+ viewport.addEventListener("pointermove",e=>{if(!dragging)return;ry=baseX+(e.clientX-startX)*.55;rx=Math.max(-55,Math.min(5,baseY-(e.clientY-startY)*.35));paint()});
+ const stop=()=>dragging=false;viewport.addEventListener("pointerup",stop);viewport.addEventListener("pointercancel",stop);
+ reset?.addEventListener("click",()=>{rx=-24;ry=-32;paint()});
+ paint();
 }
 function allAgents(){allAgentsEl.innerHTML=depts.flatMap(d=>d[4].map((a,i)=>'<div class="agent"><div class="avatar">'+d[0]+'</div><div><b>'+a+'</b><small>'+d[2]+'</small></div><span class="pill">SIN CONECTAR</span></div>')).join("")}
 function renderTasks(){
@@ -440,7 +431,7 @@ function renderTasks(){
 }
 function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 const deptGrid=document.getElementById("deptGrid"),deptTitle=document.getElementById("deptTitle"),deptDesc=document.getElementById("deptDesc"),deptAgents=document.getElementById("deptAgents"),taskList=document.getElementById("taskList"),filterText=document.getElementById("filterText"),filterState=document.getElementById("filterState"),allAgentsEl=document.getElementById("allAgents");
-document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".view").forEach(x=>x.classList.toggle("hidden",x.id!==b.dataset.tab));if(b.dataset.tab==="tasks")renderTasks();if(b.dataset.tab==="deliverables")refreshCloudDeliverables();document.body.classList.toggle("redes-active",b.dataset.tab==="redes");if(b.dataset.tab==="redes")renderRedesTeam()});
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".view").forEach(x=>x.classList.toggle("hidden",x.id!==b.dataset.tab));if(b.dataset.tab==="tasks")renderTasks();if(b.dataset.tab==="deliverables")refreshCloudDeliverables();document.body.classList.toggle("redes-active",b.dataset.tab==="redes");if(b.dataset.tab==="redes"){renderRedesTeam();initMvo3D()}});
 document.getElementById("addTask").onclick=async()=>{let title=prompt("¿Qué trabajo hay que realizar?");if(!title||!title.trim())return;let dept=prompt("Área (por ejemplo: Redes y comunidad)","Redes y comunidad")||"Dirección general";let task={id:Date.now(),title:title.trim(),dept,date:new Date().toLocaleDateString("es-ES"),state:"Pendiente"};tasks.unshift(task);save();if(backendSessionActive){try{const row=await MVOBackend.createTask({title:task.title,department_id:deptSlug(dept),status:"backlog"});task.id=row.id;task.remote_id=row.id;if(dept==="Redes y comunidad"){const agent=cloudAgents.find(a=>a.status==="ready"&&a.department_id===deptSlug(dept)&&/crecimiento instagram/i.test(a.name));if(agent){await MVOBackend.enqueueAgentTask(task.remote_id,agent.id);task.state="En curso";}else{say("Trabajo guardado. El agente de redes todavía no está preparado; no se ha enviado a otro responsable.",true);}}save();}catch(error){say("Trabajo guardado, pero no se pudo iniciar automáticamente: "+(error.message||error),true);}}};
 filterText.oninput=renderTasks;filterState.onchange=renderTasks;
 // Supabase setup wizard: stores only the public project URL/key; never stores passwords.
@@ -547,7 +538,7 @@ renderDepts();allAgents();renderTasks();stats();renderOffice3D();
 // Register the app-shell service worker on HTTPS hosting (including GitHub Pages).
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=mvo39', { scope: './' })
+    navigator.serviceWorker.register('./sw.js?v=mvo40', { scope: './' })
       .catch(error => console.warn('My Virtual Office: service worker unavailable', error));
   }, { once: true });
 }
