@@ -12,6 +12,48 @@
   const safe = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
     "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
   }[ch]));
+  async function loadCandles(symbol, interval) {
+    const status = $("candleStatus"), summary = $("candleSummary"), table = $("candleTable");
+    status.textContent = "Consultando velas de Binance Spot…";
+    summary.innerHTML = "";
+    table.innerHTML = '<div class="empty">Cargando histórico…</div>';
+    try {
+      const pair = String(symbol || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (!/^[A-Z0-9]{5,24}$/.test(pair)) throw new Error("Símbolo no válido. Usa un par como BTCUSDT.");
+      const url = "https://api.binance.com/api/v3/klines?symbol=" + encodeURIComponent(pair) + "&interval=" + encodeURIComponent(interval) + "&limit=500";
+      const response = await fetch(url);
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.msg || ("HTTP " + response.status));
+      if (!Array.isArray(payload) || payload.length < 20) throw new Error("El proveedor no devolvió suficientes velas para analizar.");
+      const candles = payload.map(k => ({ time:k[0], open:+k[1], high:+k[2], low:+k[3], close:+k[4], volume:+k[5] }));
+      const ema = period => {
+        const alpha = 2 / (period + 1);
+        let value = candles[0].close;
+        for (let i=1;i<candles.length;i++) value = candles[i].close * alpha + value * (1-alpha);
+        return value;
+      };
+      const last = candles[candles.length-1], e20=ema(20), e50=ema(50), e200=candles.length>=200?ema(200):null;
+      const bias = last.close>e20 && last.close>e50 && (e200===null || last.close>e200) ? "Sesgo alcista respecto a EMA" :
+        last.close<e20 && last.close<e50 && (e200===null || last.close<e200) ? "Sesgo bajista respecto a EMA" : "Estructura mixta / rango";
+      const fmt = n => Number(n).toLocaleString("en-US",{maximumFractionDigits:n<1?8:2});
+      summary.innerHTML = [
+        ["Último cierre","$"+fmt(last.close)],["EMA 20","$"+fmt(e20)],["EMA 50","$"+fmt(e50)],
+        ["EMA 200",e200===null?"Histórico insuficiente":"$"+fmt(e200)],["Lectura",bias]
+      ].map(([a,b])=>'<div class="card"><strong>'+safe(b)+'</strong><small>'+safe(a)+'</small></div>').join("");
+      const recent = candles.slice(-20).reverse();
+      table.innerHTML = '<table class="market-table"><thead><tr><th>Fecha</th><th>Apertura</th><th>Máximo</th><th>Mínimo</th><th>Cierre</th><th>Volumen</th></tr></thead><tbody>'+
+        recent.map(c=>'<tr><td>'+safe(new Date(c.time).toLocaleString())+'</td><td>'+fmt(c.open)+'</td><td>'+fmt(c.high)+'</td><td>'+fmt(c.low)+'</td><td>'+fmt(c.close)+'</td><td>'+fmt(c.volume)+'</td></tr>').join("")+'</tbody></table>';
+      status.textContent = pair+" · "+interval+" · "+candles.length+" velas · fuente Binance Spot · actualizado "+new Date().toLocaleString()+".";
+    } catch (error) {
+      status.textContent = "No se pudieron cargar las velas: " + error.message;
+      summary.innerHTML = "";
+      table.innerHTML = '<div class="empty">Sin datos verificables para este par y temporalidad.</div>';
+    }
+  }
+  $("candleForm")?.addEventListener("submit", event => {
+    event.preventDefault();
+    loadCandles($("candleSymbol").value, $("candleInterval").value);
+  });
   function render() {
     const q = ($("cryptoSearch")?.value || "").trim().toLowerCase();
     const matches = tickers.filter(x => !q || (x.name + " " + x.symbol).toLowerCase().includes(q));
