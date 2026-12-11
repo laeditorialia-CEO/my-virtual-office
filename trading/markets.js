@@ -50,6 +50,72 @@
       table.innerHTML = '<div class="empty">Sin datos verificables para este par y temporalidad.</div>';
     }
   }
+  const mtfPanel = document.createElement("section");
+  mtfPanel.className = "panel";
+  mtfPanel.style.marginTop = "12px";
+  mtfPanel.innerHTML = '<div class="sectionhead"><div><h3>Motor de estructura multitemporal</h3><p class="muted small">4H / 1H contexto · 15M confirmación · 5M / 1M ejecución</p></div><button id="runMtf" class="btn">Analizar 5 temporalidades</button></div><div id="mtfStatus" class="small muted">Análisis bajo demanda. Solo lectura técnica; no envía órdenes.</div><div id="mtfResults" class="market-scroll"><div class="empty">Introduce un par en el analizador de velas y pulsa analizar.</div></div><p class="small muted">Busca estructura, ruptura de swing, barrido de liquidez y retroceso OTE 0,60–0,70. Son heurísticas descriptivas, no señales ni probabilidades. La confirmación visual y el control de riesgo siguen siendo necesarios.</p>';
+  $("candleForm")?.insertAdjacentElement("afterend", mtfPanel);
+  const pivotAt = (bars, index, field, span=2) => {
+    const value = Number(bars[index]?.[field]);
+    if (!Number.isFinite(value)) return false;
+    for (let j=index-span;j<=index+span;j++) {
+      if (j===index || j<0 || j>=bars.length) continue;
+      const other = Number(bars[j]?.[field]);
+      if (field==="high" ? other>=value : other<=value) return false;
+    }
+    return true;
+  };
+  const analyzeFrame = async (symbol, interval) => {
+    const url = "https://data-api.binance.vision/api/v3/klines?symbol="+encodeURIComponent(symbol)+"&interval="+interval+"&limit=160";
+    const response = await fetch(url);
+    const data = await response.json();
+    if (!response.ok || !Array.isArray(data)) throw new Error(data.msg || "Feed no disponible");
+    const bars = data.map(k=>({time:k[0],closeTime:k[6],open:+k[1],high:+k[2],low:+k[3],close:+k[4]})).filter(x=>x.closeTime<Date.now());
+    if (bars.length<35) throw new Error("Histórico insuficiente");
+    const swingsHigh=[], swingsLow=[];
+    for(let i=2;i<bars.length-2;i++){
+      if(pivotAt(bars,i,"high"))swingsHigh.push({index:i,price:bars[i].high});
+      if(pivotAt(bars,i,"low"))swingsLow.push({index:i,price:bars[i].low});
+    }
+    const last=bars[bars.length-1], prev=bars[bars.length-2];
+    const sh=swingsHigh.at(-1), sl=swingsLow.at(-1);
+    const priorHigh=swingsHigh.length>1?swingsHigh.at(-2):null;
+    const priorLow=swingsLow.length>1?swingsLow.at(-2):null;
+    const ema=(period)=>{const a=2/(period+1);let v=bars[0].close;for(let i=1;i<bars.length;i++)v=bars[i].close*a+v*(1-a);return v;};
+    const e20=ema(20),e50=ema(50);
+    const trend=last.close>e20&&e20>e50?"Alcista":last.close<e20&&e20<e50?"Bajista":"Mixta";
+    const bosUp=!!sh&&last.close>sh.price, bosDown=!!sl&&last.close<sl.price;
+    const sweepHigh=!!priorHigh&&last.high>priorHigh.price&&last.close<priorHigh.price;
+    const sweepLow=!!priorLow&&last.low<priorLow.price&&last.close>priorLow.price;
+    let ote="No calculable";
+    if(sh&&sl){
+      const bullish=sh.index>sl.index;
+      const low=bullish?sl.price:sh.price, high=bullish?sh.price:sl.price, range=high-low;
+      if(range>0){
+        const z1=bullish?high-range*.70:low+range*.60;
+        const z2=bullish?high-range*.60:low+range*.70;
+        ote=Math.min(z1,z2).toPrecision(7)+" – "+Math.max(z1,z2).toPrecision(7);
+      }
+    }
+    return {interval,last,trend,bos:bosUp?"BOS alcista":bosDown?"BOS bajista":"Sin BOS confirmado",sweep:sweepHigh?"Barrido de máximos":sweepLow?"Barrido de mínimos":"Sin barrido confirmado",ote,e20,e50};
+  };
+  const runMtf = async () => {
+    const button=$("runMtf"),status=$("mtfStatus"),results=$("mtfResults");
+    const symbol=String($("candleSymbol")?.value||"BTCUSDT").trim().toUpperCase().replace(/[^A-Z0-9]/g,"");
+    if(!/^[A-Z0-9]{5,24}$/.test(symbol)){status.textContent="Introduce un par válido, por ejemplo BTCUSDT.";return;}
+    button.disabled=true;button.textContent="Analizando…";status.textContent="Consultando datos cerrados de Binance Spot para "+symbol+"…";
+    results.innerHTML='<div class="empty">Analizando estructura y liquidez…</div>';
+    const frames=[["4h","Contexto principal"],["1h","Contexto secundario"],["15m","Confirmación"],["5m","Ejecución"],["1m","Afinado"]];
+    try{
+      const data=await Promise.all(frames.map(async ([tf,label])=>({tf,label,...await analyzeFrame(symbol,tf)})));
+      results.innerHTML='<table class="market-table"><thead><tr><th>Marco</th><th>Tendencia EMA</th><th>Estructura</th><th>Liquidez</th><th>OTE 0,60–0,70</th></tr></thead><tbody>'+
+        data.map(x=>'<tr><td><strong>'+x.tf+'</strong><br><span class="muted">'+x.label+'</span></td><td>'+x.trend+'</td><td>'+x.bos+'</td><td>'+x.sweep+'</td><td>'+x.ote+'</td></tr>').join("")+'</tbody></table>'+
+        '<div class="item" style="margin-top:9px"><strong>Lectura del conjunto</strong><p>4H/1H definen el contexto; 15M debe aportar confirmación estructural; 5M/1M sirven para estudiar la ejecución. Si los marcos discrepan o no hay ruptura/barrido verificable, el resultado es inconcluso. No se genera una orden ni una recomendación automática.</p><p>Última vela cerrada 1M: '+new Date(data.at(-1).last.time).toLocaleString()+' · '+symbol+'</p></div>';
+      status.textContent="Análisis completado · 5 marcos · "+symbol+" · "+new Date().toLocaleString()+".";
+    }catch(error){status.textContent="Análisis incompleto: "+error.message;results.innerHTML='<div class="empty">No se puede completar la lectura con datos verificables. Comprueba el par y vuelve a intentarlo.</div>';}
+    finally{button.disabled=false;button.textContent="Analizar 5 temporalidades";}
+  };
+  $("runMtf")?.addEventListener("click",runMtf);
   $("candleForm")?.addEventListener("submit", event => {
     event.preventDefault();
     loadCandles($("candleSymbol").value, $("candleInterval").value);
