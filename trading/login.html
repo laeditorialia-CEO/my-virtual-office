@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101b2d">
+<title>Acceso Trading Intelligence</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#101b2d;color:#f4f7fb;font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+main{width:min(100% - 32px,440px);margin:10vh auto;padding:24px;background:#172941;border:1px solid #385574;border-radius:18px}
+h1{font-size:25px;margin:0 0 8px}p{color:#c3d2e3;line-height:1.5}
+label{display:block;margin:20px 0 7px;font-size:14px;color:#d4e0ed}
+input{display:block;width:100%;height:54px;padding:12px 14px;border:2px solid #6686a8;border-radius:10px;background:#fff;color:#111;font:18px system-ui;appearance:none;-webkit-appearance:none;opacity:1;pointer-events:auto;touch-action:auto;user-select:text;-webkit-user-select:text}
+input:focus{outline:3px solid #55b8ff;border-color:#147ec0}
+button{width:100%;height:52px;margin-top:22px;border:0;border-radius:10px;background:#1686c8;color:white;font-size:17px;font-weight:700}
+#message{padding:12px;margin-top:16px;border-radius:9px;background:#263d57;white-space:pre-wrap;font-size:14px}
+a{color:#8ed4ff}
+</style>
+</head>
+<body>
+<main>
+<div style="font-size:12px;letter-spacing:.14em;color:#8ed4ff;font-weight:800">ÁREA INDEPENDIENTE</div>
+<h1>Trading Intelligence</h1>
+<p>Acceso directo a tu oficina de trading. Esta pantalla utiliza campos nativos sencillos para evitar interferencias visuales del panel principal.</p>
+<form id="login" autocomplete="on">
+<label for="email">Correo electrónico</label>
+<input id="email" name="email" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email" enterkeyhint="next" required>
+<label for="password">Contraseña</label>
+<input id="password" name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" required>
+<button id="submit" type="submit">Entrar</button>
+</form>
+<div id="message" role="status">Usa la cuenta existente de Trading Intelligence.</div>
+</main>
+<script type="module">
+const PROJECT_URL="https://xolzrnviiborhbqzlgwe.supabase.co";
+const PUBLIC_KEY="sb_publishable_Qjiy32-RzMZYOK45xntGWg_JfTKL9_K";
+const form=document.getElementById("login"),button=document.getElementById("submit"),message=document.getElementById("message");
+form.addEventListener("submit",async e=>{
+ e.preventDefault();button.disabled=true;button.textContent="Conectando…";message.textContent="Validando acceso…";
+ try{
+  const {createClient}=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
+  const client=createClient(PROJECT_URL,PUBLIC_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:"mvo-trading-auth-v1"}});
+  const {error}=await client.auth.signInWithPassword({email:document.getElementById("email").value.trim(),password:document.getElementById("password").value});
+  if(error)throw error;
+  message.textContent="Acceso validado. Abriendo Trading Intelligence…";
+  location.replace("./index.html?session=ready");
+ }catch(err){message.textContent="No se pudo iniciar sesión: "+(err?.message||"Error desconocido");}
+ finally{button.disabled=false;button.textContent="Entrar";}
+});
+</script>
+</body></html>
