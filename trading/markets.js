@@ -20,7 +20,7 @@
     try {
       const pair = String(symbol || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
       if (!/^[A-Z0-9]{5,24}$/.test(pair)) throw new Error("Símbolo no válido. Usa un par como BTCUSDT.");
-      const url = "https://api.binance.com/api/v3/klines?symbol=" + encodeURIComponent(pair) + "&interval=" + encodeURIComponent(interval) + "&limit=500";
+      const url = "https://data-api.binance.vision/api/v3/klines?symbol=" + encodeURIComponent(pair) + "&interval=" + encodeURIComponent(interval) + "&limit=500";
       const response = await fetch(url);
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.msg || ("HTTP " + response.status));
