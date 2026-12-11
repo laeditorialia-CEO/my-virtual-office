@@ -418,8 +418,12 @@ function renderRedesTeam(){
  const d=depts[6],live=cloudAgents.filter(a=>a.department_id===deptSlug(d[2]));
  const people=live.length?live:d[4].map((name,i)=>({name,role:i===0?"Director de crecimiento Instagram":"Community manager",status:"planned",description:i===0?"Diseña la estrategia de crecimiento, analiza resultados y define acciones para aumentar el alcance de @lapandillademedianoche.":"Gestiona la comunidad, revisa interacciones y prepara respuestas para su validación.",last_error:""}));
  const safe=v=>esc(String(v??""));
- const stateOf=a=>a.status==="error"?"red":a.status==="working"?"green":"yellow";
- const labelOf=a=>a.status==="working"?"Trabajando":a.status==="error"?"Error":a.status==="ready"?"Preparado":a.status==="paused"?"Pausado":"Pendiente de activación";
+ const activeStatuses=["working","running","active","in_progress"];
+ const disabledStatuses=["disabled","deactivated","retired","error","failed"];
+ const isWorking=a=>activeStatuses.includes(String(a.status||"").toLowerCase());
+ const isDisabled=a=>disabledStatuses.includes(String(a.status||"").toLowerCase())||a.enabled===false||a.is_enabled===false;
+ const stateOf=a=>isDisabled(a)?"red":isWorking(a)?"green":"yellow";
+ const labelOf=a=>isDisabled(a)?(["error","failed"].includes(String(a.status||"").toLowerCase())?"Error":"Deshabilitado"):isWorking(a)?"Trabajando":"Parado";
  target.innerHTML='<div class="redes-team-summary"><strong>'+people.length+' puestos de Redes</strong><span>Selecciona un puesto para abrir su ficha</span></div>'+people.map((a,i)=>{
   const st=stateOf(a),label=labelOf(a);
   return '<button type="button" class="redes-card" data-person="'+i+'" aria-label="Abrir ficha de '+safe(a.name)+'"><span class="emoji">'+(i===0?'📈':'💬')+'</span><strong>'+safe(a.name)+'</strong><small>'+safe(a.role||"Equipo de Redes")+'</small><span class="redes-state '+st+'"><i class="redes-dot '+st+'"></i>'+label+'</span><small>Ver ficha y funciones →</small></button>';
@@ -427,7 +431,7 @@ function renderRedesTeam(){
  target.querySelectorAll("[data-person]").forEach(button=>button.onclick=()=>{
   const a=people[Number(button.dataset.person)];if(!a)return;
   const st=stateOf(a),label=labelOf(a);
-  const activity=a.status==="working"?"Tiene una tarea marcada como activa.":a.status==="ready"?"Está preparado para recibir tareas.":"No hay actividad en ejecución confirmada.";
+  const activity=isDisabled(a)?"El puesto está deshabilitado y no ejecuta tareas.":isWorking(a)?"El puesto está activo y trabajando.":"El puesto está parado y disponible para reanudarse.";
   const incidence=a.last_error||(a.status==="error"?"El puesto comunica un error.":"Sin incidencias registradas.");
   profile.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3>'+safe(a.name)+'</h3><span class="redes-state '+st+'">'+label+'</span></div><p><b>Descripción</b><br>'+safe(a.description||"Funciones asignadas al departamento de Redes.")+'</p><p><b>Actividad</b><br>'+safe(activity)+'</p><p><b>Incidencias</b><br>'+safe(incidence)+'</p><button class="secondary" type="button" id="closeRedesProfile">Cerrar ficha</button>';
   profile.classList.remove("hidden");
