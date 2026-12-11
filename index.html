@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101329"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest">
-<script src="./backend-adapter.js?v=mvo14" defer></script><link rel="icon" href="./icon.svg" type="image/svg+xml"><meta name="description" content="My Virtual Office — centro de operaciones editorial">
+<script src="./backend-adapter.js?v=mvo15" defer></script><link rel="icon" href="./icon.svg" type="image/svg+xml"><meta name="description" content="My Virtual Office — centro de operaciones editorial">
 <title>My Virtual Office</title>
 <style>
 :root{--bg:#0d1022;--panel:#171b35;--panel2:#202647;--line:#343c65;--ink:#f3f5ff;--muted:#a4acd0;--cyan:#5de5e0;--violet:#a58bff;--green:#76e6a2;--amber:#ffd27a;--red:#ff8297}
@@ -432,7 +432,7 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
 // Register the app-shell service worker on HTTPS hosting (including GitHub Pages).
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=mvo14', { scope: './' })
+    navigator.serviceWorker.register('./sw.js?v=mvo15', { scope: './' })
       .catch(error => console.warn('My Virtual Office: service worker unavailable', error));
   }, { once: true });
 }
