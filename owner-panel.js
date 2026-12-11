@@ -107,10 +107,12 @@
         MVOBackend.list("activity_logs", 100)
       ]);
       const reportTaskIds = new Set(tasks.filter(t => /informe|auditor[ií]a|crecimiento|reporte/i.test(t.title || "")).map(t => t.id));
-      const reports = deliverables.filter(x => ["draft","in_review"].includes(x.status) && !reportTaskIds.has(x.task_id) && x.deliverable_type !== "report" && x.metadata?.report !== true && x.metadata?.category !== "report").map(x => ({title:x.title, detail:x.metadata?.content || x.metadata?.summary || "Entregable pendiente de revisión.", meta:"Entregable · "+x.status+" · "+when(x.created_at),state:"yellow"}));
-      const reviewTasks = tasks.filter(x => x.status === "review" && !reportTaskIds.has(x.id)).map(x => ({title:x.title, detail:x.description || "El empleado ha enviado esta tarea a revisión.", meta:"Tarea · En revisión · "+when(x.updated_at || x.created_at),state:"yellow"}));
+      const taskById = new Map(tasks.map(t => [t.id,t]));
+      const publicationTaskIds = new Set(deliverables.filter(d => d.metadata?.publication_asset === true).map(d => d.task_id));
+      const reports = deliverables.filter(x => ["draft","in_review"].includes(x.status) && !reportTaskIds.has(x.task_id) && x.deliverable_type !== "report" && x.metadata?.report !== true && x.metadata?.category !== "report" && !(taskById.get(x.task_id)?.department_id === "redes-comunidad" && x.metadata?.publication_asset !== true)).map(x => ({title:x.title, detail:x.metadata?.content || x.metadata?.summary || "Entregable pendiente de revisión.", meta:"Entregable · "+x.status+" · "+when(x.created_at),state:"yellow"}));
+      const reviewTasks = tasks.filter(x => x.status === "review" && !reportTaskIds.has(x.id) && (x.department_id !== "redes-comunidad" || publicationTaskIds.has(x.id))).map(x => ({title:x.title, detail:x.description || "El empleado ha enviado esta tarea a revisión.", meta:"Tarea · En revisión · "+when(x.updated_at || x.created_at),state:"yellow"}));
       const reviewItems = [...reports, ...reviewTasks];
-      const pending = approvals.filter(x => x.status === "pending");
+      const pending = approvals.filter(x => x.status === "pending" && (x.category !== "publication" || x.payload?.publication_asset === true || x.payload?.approval_scope === "publish_this_exact_book_version"));
       const failedJobs = jobs.filter(x => x.status === "failed");
       const blockedTasks = tasks.filter(x => x.status === "blocked");
       const failures = [...failedJobs.map(x => ({title:"Trabajo automático fallido",detail:x.last_error || "El ejecutor registró un fallo sin mensaje.",meta:"Intentos: "+x.attempts+"/"+x.max_attempts+" · "+when(x.updated_at)})), ...blockedTasks.map(x => ({title:"Tarea bloqueada: "+x.title,detail:x.description || "Necesita diagnóstico.",meta:"Departamento: "+x.department_id+" · "+when(x.updated_at)}))];
