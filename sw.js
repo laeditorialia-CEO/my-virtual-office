@@ -4,7 +4,7 @@ const CORE_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"
 self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(CORE_FILES).then(() => cache.addAll(["./backend-adapter.js?v=mvo16", "./owner-panel.js?v=1"])) )
+      .then(cache => cache.addAll(CORE_FILES).then(() => cache.addAll(["./backend-adapter.js?v=mvo16", "./owner-panel.js?v=2"])) )
       .then(() => self.skipWaiting())
   );
 });
