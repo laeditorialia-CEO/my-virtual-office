@@ -40,6 +40,14 @@ async function callTool(access:string,name:string,args:Record<string,unknown>,se
  if(parts.length===1){try{return {data:JSON.parse(parts[0]),sessionId:response.sessionId};}catch{return {data:parts[0],sessionId:response.sessionId};}}
  return {data:envelope,sessionId:response.sessionId};
 }
+async function readMetricSet(access:string,session:string|undefined,brandId:string,metrics:string[],from:string,to:string){
+ try{
+  const result=await callTool(access,"getAnalyticsDataByMetrics",{brandId,metrics,from,to},session);
+  return {metrics,data:result.data};
+ }catch(e){
+  return {unavailable:String(e).slice(0,300)};
+ }
+}
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
  if(req.method==="GET"){
@@ -87,19 +95,15 @@ Deno.serve(async(req:Request)=>{
    const now=new Date(),to=now.toISOString(),from=new Date(now.getTime()-7*86400000).toISOString();
    const metricIds=["IGEV01","IGEV05","IGEV06","IGEV37","IGEV38","IGEV43","IGEV44","IGEV22","IGEV23","IGEV16","IGEV04"];
    const dataResult=await callTool(access,"getAnalyticsDataByMetrics",{brandId:String(brand.id),metrics:metricIds,from,to},session);
-   let competitorAnalytics:any=null;
-   try {
-    const competitorMetrics=["IGCO01","IGCO02","IGCO03","IGCO04","IGCO06","IGCO07","IGCO08","IGCO09","IGCO10","IGCO12"];
-    const competitors=await callTool(access,"getAnalyticsDataByMetrics",{brandId:String(brand.id),metrics:competitorMetrics,from,to},session);
-    competitorAnalytics={metrics:competitorMetrics,data:competitors.data};
-   } catch(e) {
-    competitorAnalytics={unavailable:String(e).slice(0,300),requires_competitors_configured:true};
-   }
+   const competitorAnalytics=await readMetricSet(access,session,String(brand.id),["IGCO01","IGCO02","IGCO03","IGCO04","IGCO06","IGCO07","IGCO08","IGCO09","IGCO10","IGCO12"],from,to);
+   const competitorPosts=await readMetricSet(access,session,String(brand.id),["IGCP01","IGCP02","IGCP04","IGCP05","IGCP07","IGCP08","IGCP09","IGCP10","IGCP11"],from,to);
+   const competitorReels=await readMetricSet(access,session,String(brand.id),["IGCR01","IGCR02","IGCR03","IGCR04","IGCR05","IGCR07","IGCR08","IGCR09","IGCR10"],from,to);
+   const audienceBreakdown=await readMetricSet(access,session,String(brand.id),["IGAC02","IGAC03","IGAC05","IGAC06","IGAC07","IGAC08","IGAC09","IGAC10","IGAC11"],from,to);
    let bestTimes:any=null;
    try{const best=await callTool(access,"getBestTimeToPostByNetwork",{brandId:String(brand.id),fromDate:from,toDate:to,socialNetwork:"instagram",timezone:brand.timezone||"Europe/Madrid"},session);bestTimes=best.data;}catch(e){bestTimes={unavailable:String(e).slice(0,240)};}
    await admin.from("mvo_metricool_connections").update({brand_id:String(brand.id),last_checked_at:new Date().toISOString(),last_error:null,status:"connected"}).eq("owner_id",ownerId);
    await admin.from("activity_logs").insert({owner_id:ownerId,actor_type:"system",actor_id:"mvo-job-runner",action:"metricool_agent_analytics_read",entity_type:"integration",entity_id:"metricool",details:{brand_id:String(brand.id),from,to,metric_ids:metricIds,read_only:true,published:false}});
-   return json(200,{ok:true,brand:{id:brand.id,name:brand.label||brand.name||"Instagram",timezone:brand.timezone||"Europe/Madrid"},from,to,metrics:metricIds,analytics:dataResult.data,competitor_analytics:competitorAnalytics,best_times:bestTimes,read_only:true,published:false});
+   return json(200,{ok:true,brand:{id:brand.id,name:brand.label||brand.name||"Instagram",timezone:brand.timezone||"Europe/Madrid"},from,to,metrics:metricIds,analytics:dataResult.data,competitor_analytics:competitorAnalytics,competitor_posts:competitorPosts,competitor_reels:competitorReels,audience_breakdown:audienceBreakdown,best_times:bestTimes,read_only:true,published:false});
   }catch(e){await admin.from("mvo_metricool_connections").update({last_error:String(e).slice(0,500)}).eq("owner_id",ownerId);return json(502,{ok:false,error:String(e).slice(0,700),published:false});}
  }
  let user:any;try{user=await userFrom(req)}catch(e){return json(401,{error:String(e)==="Error: AUTH_REQUIRED"?"authentication_required":"invalid_session"})}
@@ -168,7 +172,7 @@ Deno.serve(async(req:Request)=>{
    try{const best=await callTool(access,"getBestTimeToPostByNetwork",{brandId:String(brand.id),fromDate:from,toDate:to,socialNetwork:"instagram",timezone:brand.timezone||"Europe/Madrid"},session);bestTimes=best.data;}catch(e){bestTimes={unavailable:String(e).slice(0,240)};}
    await admin.from("mvo_metricool_connections").update({brand_id:String(brand.id),last_checked_at:new Date().toISOString(),last_error:null,status:"connected"}).eq("owner_id",user.id);
    await admin.from("activity_logs").insert({owner_id:user.id,actor_type:"system",actor_id:"mvo-metricool",action:"metricool_analytics_read",entity_type:"integration",entity_id:"metricool",details:{brand_id:String(brand.id),from,to,metric_ids:metricIds,read_only:true,published:false}});
-   return json(200,{ok:true,brand:{id:brand.id,name:brand.label||brand.name||"Instagram",timezone:brand.timezone||"Europe/Madrid"},from,to,metrics:metricIds,analytics:dataResult.data,competitor_analytics:competitorAnalytics,best_times:bestTimes,read_only:true,published:false});
+   return json(200,{ok:true,brand:{id:brand.id,name:brand.label||brand.name||"Instagram",timezone:brand.timezone||"Europe/Madrid"},from,to,metrics:metricIds,analytics:dataResult.data,competitor_analytics:competitorAnalytics,competitor_posts:competitorPosts,competitor_reels:competitorReels,audience_breakdown:audienceBreakdown,best_times:bestTimes,read_only:true,published:false});
   }catch(e){await admin.from("mvo_metricool_connections").update({last_error:String(e).slice(0,500)}).eq("owner_id",user.id);return json(502,{ok:false,error:String(e).slice(0,700),published:false});}
  }
  return json(400,{error:"unknown_action"});
