@@ -105,6 +105,14 @@ button,input,select,textarea{font:inherit}button,a{cursor:pointer}a{color:var(--
    <div class="market-scroll"><div id="cryptoTable" class="empty">Sin datos todavía.</div></div>
    <div class="market-credit">Datos de mercado: CoinLore · <a href="https://www.coinlore.com/cryptocurrency-data-api" target="_blank" rel="noopener">documentación y condiciones de uso</a>. Cotizaciones informativas; el catálogo no implica que todos los activos tengan liquidez o mercado negociable.</div>
   </div>
+  <div class="panel" style="margin-top:12px">
+   <div class="sectionhead"><div><h3>Velas intradía y lectura técnica</h3><p class="muted small">Datos públicos de Binance Spot. Solo pares disponibles en ese mercado; no representa todo el universo cripto.</p></div><span class="pill warn">Beta · solo análisis</span></div>
+   <form id="candleForm" class="market-toolbar"><input id="candleSymbol" class="field" value="BTCUSDT" maxlength="24" placeholder="Par, por ejemplo BTCUSDT" required><select id="candleInterval" class="field"><option value="1m">1 minuto</option><option value="15m">15 minutos</option><option value="1h">1 hora</option><option value="4h">4 horas</option><option value="1d">1 día</option><option value="1w">1 semana</option></select><button class="btn" type="submit">Analizar velas</button></form>
+   <div id="candleStatus" class="small muted">Elige un par y una temporalidad para cargar hasta 500 velas.</div>
+   <div id="candleSummary" class="market-metric"></div>
+   <div class="market-scroll"><div id="candleTable" class="empty">Todavía no se han cargado velas.</div></div>
+   <p class="small muted">Las EMA y la lectura de tendencia son cálculos técnicos descriptivos, no señales de compra/venta ni probabilidades de éxito. Comprueba liquidez, spread, noticias y contexto antes de tomar decisiones.</p>
+  </div>
   <div class="layout" style="margin-top:12px">
    <div class="panel"><h3>Otros mercados</h3><div class="grid">
     <div class="card"><strong>Acciones globales</strong><small>Estados Unidos, Europa, Asia, empresas e índices. Conexión de cotizaciones pendiente.</small></div>
