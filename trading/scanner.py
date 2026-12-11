@@ -32,7 +32,7 @@ def phemex_universe():
     response=phemex_get("/public/products")
     data=response.get("data",{})
     products=data.get("perpProductsV2",[])
-    candidates=[]
+    eligible=[]
     for product in products:
         symbol=product.get("symbol","")
         status=product.get("status","Listed")
@@ -43,6 +43,10 @@ def phemex_universe():
         base=symbol[:-4]
         if base in EXCLUDED_BASES or any(base.endswith(x) for x in EXCLUDED_SUFFIXES):
             continue
+        eligible.append(symbol)
+    candidates=[]
+    # Bound ticker lookups to protect the public API rate limit.
+    for symbol in eligible[:PHEMEX_MAX_TICKER_CHECKS]:
         try:
             ticker=phemex_get("/md/v2/ticker/24hr",{"symbol":symbol}).get("result",{})
             turnover=float(ticker.get("turnoverRv",0) or 0)
