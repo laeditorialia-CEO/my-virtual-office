@@ -57,10 +57,10 @@ def yahoo_bars(symbol):
             continue
     return sorted([x for x in rows if x["close_time"]<int(time.time()*1000)],key=lambda x:x["t"])
 
-def aggregate_bars(data, duration_ms):
+def aggregate_bars(data, duration_ms, offset_ms=0):
     groups={}
     for bar in data:
-        bucket=(bar["t"]//duration_ms)*duration_ms
+        bucket=((bar["t"]+offset_ms)//duration_ms)*duration_ms-offset_ms
         if bucket not in groups:
             groups[bucket]={"t":bucket,"o":bar["o"],"h":bar["h"],"l":bar["l"],"c":bar["c"],"v":bar["v"]}
         else:
@@ -266,7 +266,7 @@ def main():
                 hourly=yahoo_bars(symbol)
                 series={"1h":hourly,"4h":aggregate_bars(hourly,4*3_600_000),
                         "1d":aggregate_bars(hourly,86_400_000),
-                        "1w":aggregate_bars(hourly,7*86_400_000)}
+                        "1w":aggregate_bars(hourly,7*86_400_000,3*86_400_000)}
                 for tf in yahoo_frames:
                     candles=series[tf]
                     if len(candles)<70: continue
