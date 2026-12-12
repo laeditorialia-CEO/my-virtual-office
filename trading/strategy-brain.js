@@ -36,15 +36,15 @@ function renderTimeframeGroups(){
  tfGroups.innerHTML=timeframeOrder.filter(tf=>tf===selectedTf).map(tf=>{
   const candidates=(data.opportunities||[]).filter(x=>x.timeframe===tf);
   const validated=rankBestIdeas(candidates);
-  const rows=validated.length?validated:candidates.slice().sort((a,b)=>Number(b.rr??b.risk_reward)-Number(a.rr??a.risk_reward)||new Date(b.activated_at||0)-new Date(a.activated_at||0)).slice(0,20);
-  const cards=rows.map(x=>{
+   const rows=validated;
+  const cards=rows.map((x,rank)=>{
    const index=groupedRows.push(x)-1;
    const metrics=tradeMetrics(x),targetSummary=metrics.targets.map(t=>t.label+': '+fmt(t.value)+' · movimiento '+pct(t.reward)+' · R:R 1:'+(t.rr===null?'—':t.rr.toFixed(2))).join(' | ');
    const isValidated=Number.isFinite(Number(x._rankWinRate))&&Number(x._rankSample)>=30;
    const statusLine=isValidated?'Acierto histórico: '+x._rankWinRate.toFixed(1)+'% (n='+x._rankSample+') · R:R global 1:'+Number(x._rankRR).toFixed(2):'CANDIDATA · Probabilidad histórica no validada · R:R global 1:'+Number(x.rr??x.risk_reward).toFixed(2);
-   return '<button type="button" class="timeframe-idea" data-timeframe-idea="'+index+'"><strong>'+safe(x.symbol)+' · '+safe(x.side)+'</strong><small>'+safe(x.pattern)+' · '+new Date(x.activated_at).toLocaleString("es-ES")+'</small><small>Entrada: '+fmt(x.entry_reference??(Array.isArray(x.entry_zone)?(Number(x.entry_zone[0])+Number(x.entry_zone[1]))/2:x.price))+' · SL: '+fmt(x.invalidation)+' · distancia entrada→SL: '+pct(metrics.risk)+'</small><small>Take Profits: '+safe(targetSummary||'Sin objetivos')+'</small><small>'+safe(statusLine)+'</small></button>';
+   return '<button type="button" class="timeframe-idea" data-timeframe-idea="'+index+'" ><strong>#'+(rank+1)+' · '+safe(x.symbol)+' · '+safe(x.side)+'</strong><small>'+safe(x.pattern)+' · '+new Date(x.activated_at).toLocaleString("es-ES")+'</small><small>Entrada: '+fmt(x.entry_reference??(Array.isArray(x.entry_zone)?(Number(x.entry_zone[0])+Number(x.entry_zone[1]))/2:x.price))+' · SL: '+fmt(x.invalidation)+' · distancia entrada→SL: '+pct(metrics.risk)+'</small><small>Take Profits: '+safe(targetSummary||'Sin objetivos')+'</small><small>'+safe(statusLine)+'</small></button>';
   }).join("");
-  return '<section class="timeframe-idea-group"><div class="timeframe-idea-head"><strong>'+safe(timeframeNames[tf])+'</strong><span class="tag">'+rows.length+' '+(rows.length===1?'idea':'ideas')+'</span></div><div class="timeframe-idea-list">'+(cards||'<div class="timeframe-idea-empty">El escáner no ha detectado candidatas en esta temporalidad.</div>')+'</div></section>';
+  return '<section class="timeframe-idea-group"><div class="timeframe-idea-head"><strong>'+safe(timeframeNames[tf])+'</strong><span class="tag">'+rows.length+' '+(rows.length===1?'idea':'ideas')+'</span></div><div class="timeframe-idea-list">'+(cards||'<div class="timeframe-idea-empty">No hay ideas con al menos 30 resultados históricos confirmados en esta temporalidad. No se rellenan puestos con candidatas sin probabilidad validada.</div>')+'</div></section>';
  }).join("");
 }
 tfGroups.addEventListener("click",e=>{
