@@ -19,7 +19,7 @@ let groupedRows=[];
 function rankBestIdeas(rows){
  const qualified=(rows||[]).map(x=>{
   const st=window.getTradingSignalStats?window.getTradingSignalStats(x.pattern,x.timeframe,String(x.side||"").toLowerCase(),x.symbol):{sample_size:0};
-  const key=[x.asset_class||"crypto",x.pattern,x.timeframe,String(x.side||"").toLowerCase()].join("|");
+  const key=[x.asset_class||"crypto",String(x.symbol||"").toUpperCase(),x.pattern,x.timeframe,String(x.side||"").toLowerCase()].join("|");
   const bt=data?.backtest_stats?.[key]||null;
   const liveSample=Number(st?.sample_size||0),liveWin=Number(st?.win_rate),liveRR=Number(st?.realized_rr),liveExp=Number(st?.average_r);
   const useLive=liveSample>=30&&Number.isFinite(liveWin)&&Number.isFinite(liveRR)&&liveRR>0&&Number.isFinite(liveExp);
@@ -53,7 +53,7 @@ function renderTimeframeGroups(){
    const index=groupedRows.push(x)-1;
    const metrics=tradeMetrics(x),targetSummary=metrics.targets.map(t=>t.label+': '+fmt(t.value)+' · movimiento '+pct(t.reward)+' · R:R 1:'+(t.rr===null?'—':t.rr.toFixed(2))).join(' | ');
    const isValidated=Number.isFinite(Number(x._rankWinRate))&&Number(x._rankSample)>=30;
-   const statusLine=isValidated?((x._rankSource==='live'?'Acierto real Top 20: ':'Backtest OHLC agrupado: ')+x._rankWinRate.toFixed(1)+'% (n='+x._rankSample+') · R:R 1:'+Number(x._rankRR).toFixed(2)+' · expectativa '+Number(x._rankExpectancy).toFixed(2)+'R/op'):'CANDIDATA · Probabilidad histórica no validada · R:R objetivo 1:'+Number(x.rr??x.risk_reward).toFixed(2);
+   const statusLine=isValidated?((x._rankSource==='live'?'Acierto real Top 20: ':'Backtest OHLC por instrumento: ')+x._rankWinRate.toFixed(1)+'% (n='+x._rankSample+') · R:R 1:'+Number(x._rankRR).toFixed(2)+' · expectativa '+Number(x._rankExpectancy).toFixed(2)+'R/op'):'CANDIDATA · Probabilidad histórica no validada · R:R objetivo 1:'+Number(x.rr??x.risk_reward).toFixed(2);
    return '<button type="button" class="timeframe-idea" data-timeframe-idea="'+index+'" ><strong>#'+(rank+1)+' · '+safe(x.symbol)+' · '+safe(x.side)+'</strong><small>'+safe(x.pattern)+' · '+new Date(x.activated_at).toLocaleString("es-ES")+'</small><small>Entrada: '+fmt(x.entry_reference??(Array.isArray(x.entry_zone)?(Number(x.entry_zone[0])+Number(x.entry_zone[1]))/2:x.price))+' · SL: '+fmt(x.invalidation)+' · distancia entrada→SL: '+pct(metrics.risk)+'</small><small>Take Profits: '+safe(targetSummary||'Sin objetivos')+'</small><small>'+safe(statusLine)+'</small></button>';
   }).join("");
   return '<section class="timeframe-idea-group"><div class="timeframe-idea-head"><strong>'+safe(timeframeNames[tf])+'</strong><span class="tag">'+rows.length+' '+(rows.length===1?'idea':'ideas')+'</span></div><div class="timeframe-idea-list">'+(cards||'<div class="timeframe-idea-empty">No hay ideas con al menos 30 muestras históricas de backtest o resultados reales en esta temporalidad. No se rellenan puestos con probabilidades inventadas.</div>')+'</div></section>';
