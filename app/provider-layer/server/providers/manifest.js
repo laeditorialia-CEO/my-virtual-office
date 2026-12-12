@@ -281,7 +281,7 @@ export const BUILTIN_MANIFESTS = Object.freeze([
     id: 'models', label: 'Model provider', transport: 'network', connectionKind: 'remote',
     official: 'Each vendor\'s documented HTTP API (OpenAI and OpenRouter chat completions, Google\'s OpenAI-compatible endpoint, Anthropic Messages), with the vendor\'s own API key',
     fields: [
-      f('provider', 'Provider', 'select', { options: ['openrouter', 'openai', 'anthropic', 'google', 'custom'], default: 'openrouter' }),
+      f('provider', 'Provider', 'select', { options: ['openrouter', 'openai', 'anthropic', 'google', 'sambanova', 'custom'], labels: { sambanova: 'SambaNova' }, default: 'openrouter' }),
       f('baseUrl', 'Base URL (custom)', 'url'),
       f('model', 'Model', 'text', { default: 'deepseek/deepseek-v4.1-flash' }),
       f('thinking', 'Thinking', 'select', { options: ['off', 'low', 'medium', 'high'], default: 'off' }),
