@@ -188,7 +188,7 @@
 
   async function testProvider(provider) {
     provider = String(provider || "gemini").toLowerCase();
-    if (!["gemini", "groq"].includes(provider)) throw new TypeError("Proveedor no admitido.");
+    if (!["gemini", "groq", "cloudflare"].includes(provider)) throw new TypeError("Proveedor no admitido.");
     const client = await getClient();
     await currentUser(client);
     const { data: sessionData, error: sessionError } = await client.auth.getSession();
