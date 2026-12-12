@@ -50,7 +50,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Test intake validation and safety boundaries
-        run: node --test tests/engineering-intake.test.mjs
+        run: node --test tests/engineering-intake.test.mjs tests/engineering-context.test.mjs
   validate-intake:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
@@ -67,10 +67,14 @@ jobs:
           REQUEST: ${{ inputs.request }}
           RISK: ${{ inputs.risk }}
         run: node tools/engineering/intake.mjs
-      - name: Upload validated task record
+      - name: Build department-scoped repository manifest
+        env:
+          DEPARTMENT: ${{ inputs.department }}
+        run: node tools/engineering/context.mjs --department "$DEPARTMENT"
+      - name: Upload validated task and context records
         uses: actions/upload-artifact@v4
         with:
           name: engineering-task-${{ inputs.task_id }}
-          path: engineering-artifacts/task.json
+          path: engineering-artifacts/
           if-no-files-found: error
           retention-days: 7
