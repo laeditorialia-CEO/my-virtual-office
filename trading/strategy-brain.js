@@ -27,7 +27,7 @@ function rankBestIdeas(rows){
   const winRate=useLive?liveWin:Number(bt?.win_rate),rr=useLive?liveRR:Number(bt?.realized_rr),expectancy=useLive?liveExp:Number(bt?.average_r);
   return {x,st,sample,winRate,rr,expectancy,rankSource:useLive?"live":"backtest"};
  }).filter(v=>["watching","triggered","activated","active"].includes(String(v.x.dbStatus||v.x.status||"watching").toLowerCase())&&v.sample>=30&&Number.isFinite(v.winRate)&&v.winRate>=0&&v.winRate<=100&&Number.isFinite(v.expectancy)&&Number.isFinite(v.rr)&&v.rr>0);
- // Prioridad estricta: mayor probabilidad; desempate por R:R realizado y después expectativa.
+ // Prioridad estricta: mayor probabilidad; desempate por R:R realizado y, si persiste el empate, activación más reciente.
  qualified.sort((a,b)=>b.winRate-a.winRate||b.rr-a.rr||new Date(b.x.activated_at||0)-new Date(a.x.activated_at||0));
  const seen=new Set();
  const unique=qualified.filter(v=>{const key=[v.x.asset_class||"crypto",v.x.symbol,v.x.timeframe,String(v.x.side||"").toLowerCase(),v.x.pattern].join("|");if(seen.has(key))return false;seen.add(key);return true;});
@@ -167,7 +167,7 @@ function render(){
  const tf=window.marketSelectedTimeframe||"all";
  const candidates=(data.opportunities||[]).filter(x=>tf==="all"||x.timeframe===tf);currentRows=rankBestIdeas(candidates);
  $("scanStats").innerHTML='<div class="card"><strong>'+data.symbols_scanned+'</strong><small>Activos revisados</small></div><div class="card"><strong>'+data.frames_scanned+'</strong><small>Marcos revisados</small></div><div class="card"><strong>'+currentRows.length+'</strong><small>Ideas clasificadas · máximo 20</small></div>';
- const scanAge=Date.now()-new Date(data.updated_at).getTime();$("scanStatus").className=scanAge>600000?"notice danger":"notice";$("scanStatus").textContent="Ranking: "+currentRows.length+"/20 ideas válidas de "+candidates.length+" candidatas · mínimo 30 resultados por estrategia · orden: mayor probabilidad histórica; desempate por mayor R:R realizado y después expectativa. Último escaneo: "+new Date(data.updated_at).toLocaleString("es-ES")+" · hace "+Math.max(0,Math.floor(scanAge/60000))+" min · "+(data.errors?.length||0)+" errores de lectura.";
+ const scanAge=Date.now()-new Date(data.updated_at).getTime();$("scanStatus").className=scanAge>600000?"notice danger":"notice";$("scanStatus").textContent="Ranking: "+currentRows.length+"/20 ideas válidas de "+candidates.length+" candidatas · mínimo 30 resultados por estrategia · orden: mayor probabilidad histórica; desempate por mayor R:R realizado y, si persiste el empate, activación más reciente. Último escaneo: "+new Date(data.updated_at).toLocaleString("es-ES")+" · hace "+Math.max(0,Math.floor(scanAge/60000))+" min · "+(data.errors?.length||0)+" errores de lectura.";
  if(!currentRows.length){
   $("scanList").innerHTML='<div class="notice">Todavía no hay 20 ideas que cumplan los criterios: mínimo 30 muestras de backtest OHLC o resultados reales del Top 20 para estimar la probabilidad por clase de activo, patrón, temporalidad y dirección. Las candidatas sin muestra suficiente no se presentan como parte del Top 20.</div><div class="empty">No hay ideas validadas disponibles para el Top 20 en este momento. El ranking se actualizará cuando existan resultados verificables.</div>';
   detail.classList.add("hidden");$("scanList").classList.remove("hidden");return;
