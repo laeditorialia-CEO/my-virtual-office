@@ -31,7 +31,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m py_compile trading/scanner.py
-          python3 -m unittest tests/test_trading_backtest.py
+          python3 tests/test_trading_backtest.py
           node --check trading/strategy-brain.js
           python3 - <<'PY'
           from pathlib import Path
