@@ -18,7 +18,7 @@ let data=null,currentRows=[];
 let groupedRows=[];
 function rankBestIdeas(rows){
  const qualified=(rows||[]).map(x=>{
-  const st=window.getTradingSignalStats?window.getTradingSignalStats(x.pattern,x.timeframe,String(x.side||"").toLowerCase()):{sample_size:0,win_rate:null,average_r:null,realized_rr:null,min_sample:30};
+  const st=window.getTradingSignalStats?window.getTradingSignalStats(x.pattern,x.timeframe,String(x.side||"").toLowerCase(),x.symbol):{sample_size:0,win_rate:null,average_r:null,realized_rr:null,min_sample:30};
   const winRate=Number(st?.win_rate),expectancy=Number(st?.average_r),rr=Number(st?.realized_rr);
   return {x,st,rr,winRate,expectancy};
  }).filter(v=>v.st&&Number(v.st.sample_size)>=30&&Number.isFinite(v.winRate)&&v.winRate>=0&&v.winRate<=100&&Number.isFinite(v.expectancy)&&Number.isFinite(v.rr)&&v.rr>0);
