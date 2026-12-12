@@ -30,7 +30,7 @@ const timeframeNames={"1m":"1 minuto · Microestructura","5m":"5 minutos · Ejec
 function renderTimeframeGroups(){
  if(!data||!tfGroups)return;
  const selectedTf=window.marketSelectedTimeframe;
- if(!selectedTf){tfGroups.classList.add("hidden");return;}
+ if(!selectedTf||selectedTf==="all"){tfGroups.classList.add("hidden");return;}
  tfGroups.classList.remove("hidden");
  groupedRows=[];
  tfGroups.innerHTML=timeframeOrder.filter(tf=>tf===selectedTf).map(tf=>{
