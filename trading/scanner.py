@@ -245,7 +245,7 @@ def main():
         symbols=[]
         errors.append({"source":"Phemex Futures","error":"Catálogo: "+str(exc)[:180]})
     total=len(symbols)
-    batch_size=8
+    batch_size=3
     cursor=int(previous.get("scan_cursor",0) or 0)
     if total:
         cursor=cursor%total
