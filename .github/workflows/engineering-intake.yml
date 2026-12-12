@@ -1,0 +1,51 @@
+name: Engineering task intake (plan only)
+on:
+  workflow_dispatch:
+    inputs:
+      task_id:
+        description: "Short unique task ID (lowercase letters, numbers, hyphens)"
+        required: true
+        type: string
+      department:
+        description: "Owning department"
+        required: true
+        type: choice
+        options: [platform, social, kdp, youtube, trading, shared]
+      request:
+        description: "What should be investigated or improved? Do not include secrets."
+        required: true
+        type: string
+      risk:
+        description: "Initial risk classification"
+        required: true
+        type: choice
+        options: [low, medium, high, critical]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: engineering-intake-${{ inputs.task_id }}
+  cancel-in-progress: false
+jobs:
+  validate-intake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Checkout selected branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate task contract
+        env:
+          TASK_ID: ${{ inputs.task_id }}
+          DEPARTMENT: ${{ inputs.department }}
+          REQUEST: ${{ inputs.request }}
+          RISK: ${{ inputs.risk }}
+        run: node tools/engineering/intake.mjs
+      - name: Upload validated task record
+        uses: actions/upload-artifact@v4
+        with:
+          name: engineering-task-${{ inputs.task_id }}
+          path: engineering-artifacts/task.json
+          if-no-files-found: error
+          retention-days: 7
