@@ -424,6 +424,37 @@ function renderTradingFloor(){
  title.textContent="Dirección General";
  desc.textContent="Centro de coordinación de Trading Intelligence.";
 }
+
+function renderPerformance(){
+ const host=$("performanceSummary");
+ if(!host)return;
+ const trades=Array.isArray(cache.trades)?cache.trades:[];
+ const closed=trades.filter(t=>String(t.status||"").toLowerCase()==="closed"&&Number.isFinite(Number(t.pnl)));
+ const wins=closed.filter(t=>Number(t.pnl)>0),losses=closed.filter(t=>Number(t.pnl)<0),flat=closed.length-wins.length-losses.length;
+ const total=closed.reduce((sum,t)=>sum+Number(t.pnl),0);
+ const winRate=closed.length?wins.length/closed.length*100:null;
+ const avg=closed.length?total/closed.length:null;
+ const money=n=>Number.isFinite(n)?n.toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2}):"—";
+ const metric=(label,value,detail="")=>'<div class="item"><strong>'+esc(label)+'</strong><p>'+esc(value)+(detail?' · '+esc(detail):'')+'</p></div>';
+ host.innerHTML=closed.length?[
+  metric("Operaciones cerradas",String(closed.length),"Simulación; no incluye operaciones reales"),
+  metric("Porcentaje de acierto",winRate.toFixed(1).replace(".",",")+"%",wins.length+" ganadoras · "+losses.length+" perdedoras · "+flat+" neutras"),
+  metric("Resultado neto simulado",money(total),"Suma del PnL registrado, después de las comisiones guardadas"),
+  metric("Resultado medio por operación",money(avg),"Media aritmética del PnL")
+ ].join(""):'<div class="empty">Aún no hay operaciones simuladas cerradas con PnL válido. Las métricas aparecerán cuando registres resultados; no se estiman ni se inventan porcentajes.</div>';
+}
+function renderDiary(){
+ const trades=Array.isArray(cache.trades)?cache.trades:[];
+ const open=trades.filter(t=>String(t.status||"").toLowerCase()==="open");
+ const closed=trades.filter(t=>String(t.status||"").toLowerCase()==="closed");
+ const count=$("diaryOpenCount"),openHost=$("diaryOpenList"),closedHost=$("diaryClosedList");
+ if(count)count.textContent=open.length+" abiertas";
+ const price=n=>Number.isFinite(Number(n))?Number(n).toLocaleString("es-ES",{maximumFractionDigits:8}):"—";
+ const card=t=>'<article class="item"><div class="item-head"><strong>'+esc(t.symbol)+' · '+esc(String(t.side||"").toUpperCase())+'</strong><span class="tag">'+esc(t.status)+'</span></div><p>Entrada: '+price(t.entry_price)+' · Cantidad: '+price(t.quantity)+' · Comisiones: '+price(t.fees??0)+'</p>'+(t.exit_price!==null&&t.exit_price!==undefined?'<p>Salida: '+price(t.exit_price)+' · PnL neto: '+price(t.pnl)+'</p>':'')+'<p>'+esc(t.thesis?.setup||"Sin setup")+' · '+esc(t.thesis?.notes||"Sin tesis registrada")+'</p>'+(String(t.status).toLowerCase()==="open"?'<button type="button" class="btn secondary" data-close-paper="'+esc(t.id)+'">Cerrar operación simulada</button>':'')+'</article>';
+ if(openHost)openHost.innerHTML=open.length?open.map(card).join(""):'<div class="empty">No hay operaciones simuladas abiertas.</div>';
+ if(closedHost)closedHost.innerHTML=closed.length?closed.map(card).join(""):'<div class="empty">Todavía no hay operaciones cerradas.</div>';
+}
+
 function render(){
  const allOpps=[...getBestScannerIdeas(cache.scanner),...cache.opps.filter(o=>!o.is_scanner_signal)];
  $("sOpp").textContent=allOpps.filter(o=>["watching","triggered","activated"].includes(o.status)).length;
