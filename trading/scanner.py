@@ -257,7 +257,15 @@ def aggregate_strategy_stats(per_symbol_stats):
         total_r=avg*n
         # Reconstruct positive/negative R sums from the stored expectancy and realized R:R.
         if wins and losses and rr is not None and rr>0:
-            avg_loss=(wins*rr*losses-total_r)/(wins*rr+losses)
+            denominator=wins*rr-losses
+            if abs(denominator)<1e-12 and abs(total_r)<1e-9:
+                avg_loss=1.0
+            elif abs(denominator)>1e-12:
+                avg_loss=total_r/denominator
+            else:
+                continue
+            if not isfinite(avg_loss) or avg_loss<=0:
+                continue
             sum_loss=avg_loss*losses
             sum_win=rr*avg_loss*wins
         elif wins and not losses:
