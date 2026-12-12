@@ -4,7 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from trading.scanner import simulate_historical_outcome, summarize_backtests
+from trading.scanner import simulate_historical_outcome, summarize_backtests, aggregate_strategy_stats\nfrom trading.mtf_gate import evaluate_mtf_gate
 
 
 class HistoricalBacktestTests(unittest.TestCase):
@@ -49,11 +49,11 @@ class HistoricalBacktestTests(unittest.TestCase):
             {"asset_class":"crypto","pattern":"OB","timeframe":"1h","side":"long","outcome":"won","outcome_r":2},
         ]
         stats = summarize_backtests(rows)
-        self.assertEqual(set(stats), {"crypto|BTCUSDT|OB|1h|long", "crypto|ETHUSDT|OB|1h|long"})
+        self.assertIn("crypto|BTCUSDT|OB|1h|long", stats)\n        self.assertIn("crypto|ETHUSDT|OB|1h|long", stats)\n        self.assertIn("strategy|OB|1h|long", stats)
         self.assertEqual(stats["crypto|BTCUSDT|OB|1h|long"]["sample_size"], 1)
-        self.assertEqual(stats["crypto|ETHUSDT|OB|1h|long"]["sample_size"], 1)
+        self.assertEqual(stats["crypto|ETHUSDT|OB|1h|long"]["sample_size"], 1)\n        self.assertEqual(stats["strategy|OB|1h|long"]["sample_size"], 2)
 
-    def test_backtest_summary_uses_completed_samples_only(self):
+    def test_strategy_stats_aggregate_across_contracts(self):\n        per_symbol = {\n            "crypto|BTCUSDT|OB|1h|long": {"sample_size": 20, "wins": 12, "losses": 8, "average_r": 0.2, "realized_rr": 2.0},\n            "crypto|ETHUSDT|OB|1h|long": {"sample_size": 15, "wins": 6, "losses": 9, "average_r": -0.1, "realized_rr": 2.0},\n        }\n        grouped = aggregate_strategy_stats(per_symbol)["strategy|OB|1h|long"]\n        self.assertEqual(grouped["sample_size"], 35)\n        self.assertEqual(grouped["wins"], 18)\n        self.assertEqual(grouped["losses"], 17)\n        self.assertEqual(grouped["contracts_contributing"], 2)\n\n    def test_backtest_summary_uses_completed_samples_only(self):
         stats = summarize_backtests([
             {"asset_class": "crypto", "pattern": "OB + OTE directo", "timeframe": "1h",
              "side": "long", "symbol": "BTCUSDT", "outcome": "won", "outcome_r": 2.0},
