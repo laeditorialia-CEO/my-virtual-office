@@ -219,17 +219,21 @@ def simulate_historical_outcome(signal, data, signal_index, max_holding_bars=100
     last_index=min(len(data),signal_index+1+max_holding_bars)
     for j in range(signal_index+1,last_index):
         bar=data[j]
+        entry_bar=False
         if not entered:
             if float(bar["l"])<=high and float(bar["h"])>=low:
                 entered=True
+                entry_bar=True
             else:
                 continue
         stop_hit=float(bar["l"])<=stop if long else float(bar["h"])>=stop
         target_hit=float(bar["h"])>=target if long else float(bar["l"])<=target
-        # If both levels fall inside one candle, count the adverse result first.
+        # OHLC cannot order entry and exit touches inside one candle.
+        # A same-candle stop is conservatively a loss; a target-only touch
+        # is not credited because it may have occurred before the entry.
         if stop_hit:
             return {"outcome":"lost","outcome_r":-1.0,"exit_index":j}
-        if target_hit:
+        if target_hit and not entry_bar:
             return {"outcome":"won","outcome_r":abs(target-entry)/risk,"exit_index":j}
     return None
 
@@ -255,9 +259,15 @@ def backtest_symbol(symbol, tf, data, asset_class, source):
 def summarize_backtests(outcomes):
     grouped={}
     for item in outcomes:
-        key="|".join((item["asset_class"],item["pattern"],item["timeframe"],item["side"]))
+        symbol=str(item.get("symbol") or "").strip().upper()
+        outcome=item.get("outcome")
+        try: value=float(item.get("outcome_r"))
+        except (TypeError,ValueError): continue
+        if not symbol or outcome not in ("won","lost") or not __import__("math").isfinite(value): continue
+        if (outcome=="won" and value<=0) or (outcome=="lost" and value>=0): continue
+        key="|".join((item["asset_class"],symbol,item["pattern"],item["timeframe"],item["side"]))
         bucket=grouped.setdefault(key,{"wins":[],"losses":[]})
-        bucket["wins" if item["outcome"]=="won" else "losses"].append(float(item["outcome_r"]))
+        bucket["wins" if outcome=="won" else "losses"].append(value)
     stats={}
     for key,bucket in grouped.items():
         wins,losses=bucket["wins"],bucket["losses"]
