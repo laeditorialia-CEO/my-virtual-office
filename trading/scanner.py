@@ -287,11 +287,11 @@ def main():
              "opportunities":all_results,"backtest_stats":stats,
              "backtest_sample_count":sum(int(v.get("sample_size",0)) for v in stats.values()),"errors":errors[:100],
              "limitations":["Solo contratos perpetuos activos de Phemex; no spot, otros exchanges ni mercados tradicionales.",
-             "El universo completo se recorre en lotes rotatorios de hasta 8 contratos por ejecución; la cobertura total requiere varios ciclos.",
+             "El universo completo se recorre en lotes rotatorios de hasta 3 contratos por ejecución; la cobertura total requiere varios ciclos.",
              "La cobertura depende del histórico OHLCV publicado por Phemex; los fallos se registran por contrato.",
              "Cada temporalidad se analiza de forma independiente; no aplica aún una compuerta multi-temporal.",
              "El backtest OB/OTE usa velas cerradas y no garantiza resultados ni envía órdenes.",
-             "GitHub Actions se programa nominalmente cada 5 minutos; no garantiza tiempo real."]}
+             "GitHub Actions se programa nominalmente cada 10 minutos; no garantiza tiempo real."]}
     os.makedirs("trading/data",exist_ok=True)
     with open(snapshot_path,"w",encoding="utf-8") as fh: json.dump(payload,fh,ensure_ascii=False,separators=(",",":"))
     print("Scanned batch",len(batch),"of",total,"Phemex perpetual contracts across",len(PHEMEX_FRAMES),"timeframes; next cursor:",next_cursor,"activated:",len(results),"errors:",len(errors))
