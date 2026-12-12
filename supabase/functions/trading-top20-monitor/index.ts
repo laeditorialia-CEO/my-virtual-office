@@ -105,12 +105,18 @@ Deno.serve(async(req:Request)=>{
       await rest("trading_opportunities?on_conflict=owner_id%2Csignal_id",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify(payload)});
     }
     const rows=await allRows("trading_opportunities?is_scanner_signal=eq.true&select=*"),history=await allRows("trading_top20_history?select=*");
+    const snapshotIds=new Set(signals.map((o:any)=>String(o.id)));
     const summaries=new Map<string,any>();
     for(const h of history){const key=[h.owner_id,h.pattern,h.timeframe,h.side,h.symbol].join("|"),s=summaries.get(key)||{wins:[],losses:[]};(h.outcome==="won"?s.wins:s.losses).push(Number(h.outcome_r));summaries.set(key,s);}
     const backtestStats=snapshot.backtest_stats||{};
     const ownersAll=[...new Set(rows.map((r:any)=>r.owner_id))];let rankedTotal=0,monitorErrors=0;
     for(const ownerId of ownersAll){
-      const candidates=rows.filter((r:any)=>r.owner_id===ownerId&&["watching","triggered"].includes(r.status));
+      for(const stale of rows.filter((r:any)=>r.owner_id===ownerId&&r.top20_active&&!snapshotIds.has(String(r.signal_id)))){
+        const clear={top20_active:false,top20_rank:null,top20_probability:null,top20_rr:null,top20_source:null,top20_entered_at:null,monitor_checked_at:null,updated_at:new Date().toISOString()};
+        await rest("trading_opportunities?id=eq."+stale.id+"&owner_id=eq."+ownerId+"&status=eq."+stale.status,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify(clear)});
+        Object.assign(stale,clear);
+      }
+      const candidates=rows.filter((r:any)=>r.owner_id===ownerId&&snapshotIds.has(String(r.signal_id))&&["watching","triggered"].includes(r.status));
       const rankedSorted=candidates.map((o:any)=>{
         const s=summaries.get([ownerId,o.pattern,o.timeframe,o.side,o.symbol].join("|"));
         let winRate:number,rr:number,rankSource:string;
@@ -126,7 +132,7 @@ Deno.serve(async(req:Request)=>{
           winRate=Number(bt.win_rate);rr=Number(bt.realized_rr);rankSource="backtest";
         }
         return Number.isFinite(winRate)&&winRate>=0&&winRate<=100&&Number.isFinite(rr)&&rr>0?{o,winRate,rr,rankSource}:null;
-      }).filter(Boolean).sort((a:any,b:any)=>b.winRate-a.winRate||b.rr-a.rr);
+      }).filter(Boolean).sort((a:any,b:any)=>b.winRate-a.winRate||b.rr-a.rr||new Date(b.o.activated_at||b.o.created_at||0).getTime()-new Date(a.o.activated_at||a.o.created_at||0).getTime());
       const seen=new Set<string>();
       const ranked=rankedSorted.filter((v:any)=>{const key=[v.o.asset_class||"crypto",v.o.symbol,v.o.timeframe,v.o.side,v.o.pattern].join("|");if(seen.has(key))return false;seen.add(key);return true;}).slice(0,20);
       const rankedIds=new Map(ranked.map((v:any,i:number)=>[v.o.id,{rank:i+1,probability:v.winRate,rr:v.rr,source:v.rankSource}]));
