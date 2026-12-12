@@ -8,6 +8,22 @@ from trading.scanner import simulate_historical_outcome, summarize_backtests, ag
 from trading.mtf_gate import evaluate_mtf_gate
 
 
+def scan_cycle_is_complete(total, next_cursor, completed_count):
+    return bool(total and next_cursor == 0 and completed_count == total)
+
+
+
+class ScanCycleCompletionTests(unittest.TestCase):
+    def test_cycle_does_not_close_when_any_contract_is_incomplete(self):
+        self.assertFalse(scan_cycle_is_complete(141, 0, 140))
+
+    def test_cycle_closes_only_after_full_contract_coverage(self):
+        self.assertTrue(scan_cycle_is_complete(141, 0, 141))
+
+    def test_cycle_does_not_close_before_cursor_wraps(self):
+        self.assertFalse(scan_cycle_is_complete(141, 15, 141))
+
+
 class HistoricalBacktestTests(unittest.TestCase):
     def setUp(self):
         self.long_signal = {
