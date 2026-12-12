@@ -355,7 +355,7 @@ window.addEventListener("trading-top20-membership",async event=>{
 function getBestScannerIdeas(rows){
  const ranked=(rows||[]).map(o=>{
   const st=window.getTradingSignalStats?window.getTradingSignalStats(o.pattern,o.timeframe,String(o.side||"").toLowerCase(),o.symbol):{sample_size:0};
-  const key=[o.asset_class||"crypto",o.pattern,o.timeframe,String(o.side||"").toLowerCase()].join("|");
+  const key=[o.asset_class||"crypto",String(o.symbol||"").toUpperCase(),o.pattern,o.timeframe,String(o.side||"").toLowerCase()].join("|");
   const bt=window.tradingBacktestStats?.[key]||null;
   const liveSample=Number(st?.sample_size||0),liveWin=Number(st?.win_rate),liveRR=Number(st?.realized_rr),liveExp=Number(st?.average_r);
   const useLive=liveSample>=30&&Number.isFinite(liveWin)&&Number.isFinite(liveRR)&&liveRR>0&&Number.isFinite(liveExp);
