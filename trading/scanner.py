@@ -378,6 +378,25 @@ def main():
         cycle=1
         last_cycle=None
 
+    # Retry unresolved contracts before starting another pass through the universe.
+    # Rotate through the failed set in bounded batches so persistent API failures
+    # cannot starve the other unresolved contracts.
+    retry_candidates=sorted(failed)
+    retry_offset=int(prior_progress.get("retry_offset",0) or 0)
+    if retry_candidates:
+        retry_offset%=len(retry_candidates)
+        batch=retry_candidates[retry_offset:retry_offset+batch_size]
+        next_retry_offset=retry_offset+len(batch)
+        if next_retry_offset>=len(retry_candidates):
+            next_retry_offset=0
+        next_cursor=cursor
+    elif len(completed)==total and total:
+        batch=[]
+        next_cursor=0
+        next_retry_offset=0
+    else:
+        next_retry_offset=0
+
     symbol_errors={}
     failure_diagnostics=dict(previous.get("failure_diagnostics") or {}) if same_universe else {}
     symbol_error_details={}
@@ -469,14 +488,16 @@ def main():
                     "completed_at":datetime.now(timezone.utc).isoformat()}
         next_progress={"cycle":cycle+1,"universe_fingerprint":universe_fingerprint,
             "total_symbols":total,"completed_symbols":[],"attempted_symbols":[],
-            "failed_symbols":{},"last_cycle":last_cycle,"baseline_from_cursor":False}
+            "failed_symbols":{},"last_cycle":last_cycle,"baseline_from_cursor":False,
+            "retry_offset":0}
         coverage_complete=complete_count==total
     else:
         last_cycle=last_cycle
         next_progress={"cycle":cycle,"universe_fingerprint":universe_fingerprint,
             "total_symbols":total,"completed_symbols":sorted(completed),
             "attempted_symbols":sorted(attempted),"failed_symbols":failed,
-            "last_cycle":last_cycle,"baseline_from_cursor":baseline_from_cursor}
+            "last_cycle":last_cycle,"baseline_from_cursor":baseline_from_cursor,
+            "retry_offset":next_retry_offset}
         coverage_complete=False
     next_progress.update({"completed_count":len(next_progress["completed_symbols"]),
         "attempted_count":len(next_progress["attempted_symbols"]),
