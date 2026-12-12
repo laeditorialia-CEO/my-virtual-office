@@ -61,7 +61,7 @@ class HistoricalBacktestTests(unittest.TestCase):
     def test_strategy_stats_aggregate_across_contracts(self):
         per_symbol = {
             "crypto|BTCUSDT|OB|1h|long": {"sample_size": 20, "wins": 12, "losses": 8, "average_r": 0.2, "realized_rr": 2.0},
-            "crypto|ETHUSDT|OB|1h|long": {"sample_size": 15, "wins": 6, "losses": 9, "average_r": -0.1, "realized_rr": 2.0},
+            "crypto|ETHUSDT|OB|1h|long": {"sample_size": 15, "wins": 6, "losses": 9, "average_r": 0.1, "realized_rr": 2.0},
         }
         grouped = aggregate_strategy_stats(per_symbol)["strategy|OB|1h|long"]
         self.assertEqual(grouped["sample_size"], 35)
