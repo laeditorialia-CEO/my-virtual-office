@@ -18,13 +18,10 @@ const cors = {
 const defaults: Record<string,string> = {
   gemini: "gemini-3.6-flash",
   groq: "openai/gpt-oss-20b",
-  openai: "gpt-4.1-mini",
-  sambanova: "gpt-oss-120b"
+  cloudflare: "@cf/meta/llama-3.1-8b-instruct",
 };
 const endpoints: Record<string,string> = {
   groq: "https://api.groq.com/openai/v1",
-  openai: "https://api.openai.com/v1",
-  sambanova: "https://api.sambanova.ai/v1"
 };
 
 Deno.serve(async (req: Request) => {
@@ -42,7 +39,7 @@ Deno.serve(async (req: Request) => {
   let body: Record<string,unknown>;
   try { body = await req.json(); } catch { return Response.json({ok:false,error:"invalid_json"},{status:400,headers:cors}); }
   const provider = String(body.provider || "").toLowerCase();
-  if (!Object.hasOwn(defaults, provider)) return Response.json({ok:false,error:"Proveedor no admitido."},{status:400,headers:cors});
+  if (!["gemini", "groq", "cloudflare"].includes(provider) || !Object.hasOwn(defaults, provider)) return Response.json({ok:false,error:"Proveedor no admitido."},{status:400,headers:cors});
 
   const { data:key, error:keyError } = await admin.rpc("get_mvo_provider_key", {
     p_owner_id:user.id, p_provider:provider
@@ -51,7 +48,14 @@ Deno.serve(async (req: Request) => {
     return Response.json({ok:false,error:"Guarda primero la clave API de "+provider+"."},{status:400,headers:cors});
   }
 
-  const model = defaults[provider];
+  let model = defaults[provider];
+  let cloudflare: {accountId:string;apiToken:string}|null = null;
+  if (provider === "cloudflare") {
+    try {
+      cloudflare = JSON.parse(key);
+      if (!/^[a-f0-9]{32}$/i.test(cloudflare?.accountId || "") || typeof cloudflare?.apiToken !== "string" || cloudflare.apiToken.length < 20) throw new Error("invalid");
+    } catch { return Response.json({ok:false,error:"Las credenciales de Cloudflare guardadas no tienen un formato válido."},{status:200,headers:cors}); }
+  }
   try {
     let response: Response;
     if (provider === "gemini") {
@@ -59,6 +63,13 @@ Deno.serve(async (req: Request) => {
         method:"POST",
         headers:{"x-goog-api-key":key,"Content-Type":"application/json"},
         body:JSON.stringify({contents:[{role:"user",parts:[{text:"Responde únicamente OK."}]}],generationConfig:{maxOutputTokens:8,temperature:0}}),
+        signal:AbortSignal.timeout(25000)
+      });
+    } else if (provider === "cloudflare" && cloudflare) {
+      response = await fetch("https://api.cloudflare.com/client/v4/accounts/"+cloudflare.accountId+"/ai/run/"+encodeURI(model), {
+        method:"POST",
+        headers:{"Authorization":"Bearer "+cloudflare.apiToken,"Content-Type":"application/json"},
+        body:JSON.stringify({prompt:"Responde únicamente OK."}),
         signal:AbortSignal.timeout(25000)
       });
     } else {
@@ -80,7 +91,7 @@ Deno.serve(async (req: Request) => {
     }
     const answer = provider==="gemini"
       ? (result?.candidates?.[0]?.content?.parts || []).map((p:any)=>typeof p.text==="string"?p.text:"").join("")
-      : result?.choices?.[0]?.message?.content;
+      : provider==="cloudflare" ? result?.result?.response : result?.choices?.[0]?.message?.content;
     if (typeof answer!=="string" || !answer.trim()) return Response.json({ok:false,error:"La API respondió, pero no devolvió texto."},{status:200,headers:cors});
     return Response.json({ok:true,provider,model,message:"Conexión verificada."},{headers:cors});
   } catch (_error) {
