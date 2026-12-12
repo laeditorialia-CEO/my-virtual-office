@@ -65,13 +65,13 @@ async function monitorSignal(row:any){
       if(!hitEntry(bar,row))continue;
       const triggered=await updateSignal(row,{status:"triggered",updated_at:new Date().toISOString(),monitor_checked_at:new Date(bar.t).toISOString()});
       if(!triggered)return;status="triggered";row.status="triggered";
-      await writeEvent(row,"entry_zone_touched",null,null,{automatic:true,candle_time:new Date(bar.t).toISOString()});
+      await writeEvent(row,"entry_touched",null,null,{automatic:true,candle_time:new Date(bar.t).toISOString()});
     }
     if(status==="triggered"){
       const exit=exitForBar(bar,row);if(!exit)continue;
       const resolvedAt=new Date(bar.t+59_999).toISOString();
       const done=await updateSignal(row,{status:exit.status,outcome_r:exit.outcome_r,exit_price:exit.price,resolved_at:resolvedAt,updated_at:new Date().toISOString(),monitor_checked_at:resolvedAt});
-      if(done)await writeEvent(row,exit.status==="won"?"take_profit_1_hit":"stop_loss_hit",exit.price,exit.outcome_r,{automatic:true,candle_time:new Date(bar.t).toISOString(),conservative_same_candle_rule:"stop_loss_first"});
+      if(done)await writeEvent(row,exit.status==="won"?"take_profit_1":"stop_loss",exit.price,exit.outcome_r,{automatic:true,candle_time:new Date(bar.t).toISOString(),conservative_same_candle_rule:"stop_loss_first"});
       return;
     }
   }
