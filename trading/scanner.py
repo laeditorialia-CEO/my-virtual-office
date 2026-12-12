@@ -15,6 +15,10 @@ TF_MS={"1m":60_000,"5m":300_000,"15m":900_000,"1h":3_600_000,"4h":14_400_000,"1d
 REPLAY_WINDOW_MS=20*60_000
 MAX_SIGNAL_AGE_MS=30*60_000
 UA={"User-Agent":"Mozilla/5.0 MyVirtualOffice-TradingScanner/1.0"}
+
+def scan_cycle_is_complete(total, next_cursor, completed_count):
+    """A scan cycle is complete only after every listed perpetual was validated."""
+    return bool(total and next_cursor == 0 and completed_count == total)
 def phemex_get(path, params=None):
     url=PHEMEX_BASE+path+("?"+urllib.parse.urlencode(params) if params else "")
     req=urllib.request.Request(url,headers=UA)
@@ -448,7 +452,7 @@ def main():
     stats.update(summarize_backtests(backtest_outcomes))
     stats.update(aggregate_strategy_stats(stats))
 
-    cycle_complete=bool(total and next_cursor==0 and len(completed)==total)
+    cycle_complete=scan_cycle_is_complete(total,next_cursor,len(completed))
     complete_count=len(completed)
     coverage_pct=round(100*complete_count/total,2) if total else 0.0
     if cycle_complete:
