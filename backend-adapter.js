@@ -152,11 +152,22 @@
 
   async function saveProviderKey(apiKey, provider) {
     provider = String(provider || "gemini").toLowerCase();
-    if (!["gemini", "groq"].includes(provider)) throw new TypeError("Proveedor no admitido.");
+    if (!["gemini", "groq", "cloudflare"].includes(provider)) throw new TypeError("Proveedor no admitido.");
     if (typeof apiKey !== "string" || apiKey.trim().length < 20) throw new TypeError("Introduce una clave API válida.");
     const client = await getClient();
     await currentUser(client);
     const { data, error } = await client.rpc("save_mvo_provider_key", { p_provider: provider, p_api_key: apiKey.trim() });
+    if (error) throw error;
+    return data;
+  }
+
+  async function saveCloudflareCredentials(accountId, apiToken) {
+    if (!/^[a-f0-9]{32}$/i.test(String(accountId || ""))) throw new TypeError("Account ID no válido.");
+    if (typeof apiToken !== "string" || apiToken.trim().length < 20) throw new TypeError("API Token no válido.");
+    const client = await getClient();
+    await currentUser(client);
+    const payload = JSON.stringify({ accountId: String(accountId).toLowerCase(), apiToken: apiToken.trim() });
+    const { data, error } = await client.rpc("save_mvo_provider_key", { p_provider: "cloudflare", p_api_key: payload });
     if (error) throw error;
     return data;
   }
@@ -167,7 +178,7 @@
     if (!["gemini", "groq"].includes(provider)) throw new TypeError("Proveedor no admitido.");
     const client = await getClient();
     await currentUser(client);
-    const defaultModel = provider === "gemini" ? "gemini-3.6-flash" : provider === "groq" ? "openai/gpt-oss-20b" : "gemini-3.6-flash";
+    const defaultModel = provider === "gemini" ? "gemini-3.6-flash" : provider === "groq" ? "openai/gpt-oss-20b" : "@cf/meta/llama-3.1-8b-instruct";
     const { data, error } = await client.rpc("configure_mvo_agent", {
       p_agent_id: agentId, p_provider: provider, p_model: String(model || defaultModel).trim()
     });
@@ -345,6 +356,7 @@
     createTask,
     updateTask,
     saveProviderKey,
+    saveCloudflareCredentials,
     testProvider,
     configureAgent,
     enqueueAgentTask,
