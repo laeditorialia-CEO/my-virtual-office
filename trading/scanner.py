@@ -2,6 +2,7 @@
 """OB/OTE scanner exclusively for all active Phemex perpetual futures."""
 import json, os, time, urllib.request, urllib.parse
 from datetime import datetime, timezone
+from math import isfinite
 try:
     from trading.mtf_gate import evaluate_mtf_gate
 except ModuleNotFoundError:
