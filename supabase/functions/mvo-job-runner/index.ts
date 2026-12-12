@@ -98,9 +98,7 @@ async function executeAgentJob(job: Record<string, any>) {
       : candidate === primaryProvider
         ? model
         : candidate === "gemini" ? "gemini-3.6-flash"
-        : candidate === "groq" ? "openai/gpt-oss-20b"
-        : candidate === "groq" ? "openai/gpt-oss-20b"
-        : "gpt-4.1-mini";
+        : "openai/gpt-oss-20b";
     try {
       let response: Response;
       if (candidate === "gemini") {
@@ -115,7 +113,7 @@ async function executeAgentJob(job: Record<string, any>) {
           signal: AbortSignal.timeout(90000)
         });
       } else {
-        const baseUrl = candidate === "groq" ? "https://api.groq.com/openai/v1" : "https://api.groq.com/openai/v1";
+        const baseUrl = "https://api.groq.com/openai/v1";
         response = await fetch(baseUrl + "/chat/completions", {
           method: "POST",
           headers: { "Authorization": `Bearer ${candidateKey}`, "Content-Type": "application/json" },
