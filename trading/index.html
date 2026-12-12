@@ -259,7 +259,7 @@ async function loadScannerSnapshot(){
     const assetClass=(o.asset_class==="etf"?"equity":(o.asset_class||(source.includes("Yahoo Finance")?"equity":"crypto")));
     const zone=Array.isArray(o.entry_zone)?o.entry_zone:[null,null];
     return {id:"scanner:"+o.id,signal_id:String(o.id),dbId:db?.id||null,dbStatus:db?.status||"watching",top20Active:db?.top20_active===true,top20Rank:db?.top20_rank??null,
-     top20Probability:db?.top20_probability??null,top20RR:db?.top20_rr??null,outcome_r:db?.outcome_r??null,pattern:o.pattern,symbol:o.symbol,timeframe:o.timeframe,side:String(o.side||"").toLowerCase(),
+     top20Probability:db?.top20_probability??null,top20RR:db?.top20_rr??null,top20Source:db?.top20_source??null,outcome_r:db?.outcome_r??null,pattern:o.pattern,symbol:o.symbol,timeframe:o.timeframe,side:String(o.side||"").toLowerCase(),
      status:db?.status||"watching",asset_class:assetClass,entry_min:zone[0],entry_max:zone[1],
      stop_loss:o.invalidation,take_profit_1:o.target_2r,targets_r:o.targets_r||{"2R":o.target_2r},
      risk_reward:o.rr||2,rationale:(o.pattern||"OB + OTE")+" · "+source+" · Precio de cierre: "+(o.price??"n/d"),
@@ -336,9 +336,9 @@ window.addEventListener("trading-top20-membership",async event=>{
  for(const row of cache.opps.filter(x=>x.is_scanner_signal===true&&x.signal_id)){
   const target=bySignal.get(String(row.signal_id));
   const active=!!target;
-  const rank=target?.rank??null,prob=target?.probability??null,rr=target?.rr??null;
-  if(row.top20_active===active&&(!active||(Number(row.top20_rank)===Number(rank)&&Number(row.top20_probability)===Number(prob)&&Number(row.top20_rr)===Number(rr))))continue;
-  const update={top20_active:active,top20_rank:rank,top20_probability:prob,top20_rr:rr,top20_entered_at:active?(row.top20_active?row.top20_entered_at:new Date().toISOString()):null,updated_at:new Date().toISOString()};
+  const rank=target?.rank??null,prob=target?.probability??null,rr=target?.rr??null,source=target?.source??null;
+  if(row.top20_active===active&&(!active||(Number(row.top20_rank)===Number(rank)&&Number(row.top20_probability)===Number(prob)&&Number(row.top20_rr)===Number(rr)&&row.top20_source===source)))continue;
+  const update={top20_active:active,top20_rank:rank,top20_probability:prob,top20_rr:rr,top20_source:source,top20_entered_at:active?(row.top20_active?row.top20_entered_at:new Date().toISOString()):null,updated_at:new Date().toISOString()};
   changes.push({row,update});
  }
  if(!changes.length)return;
