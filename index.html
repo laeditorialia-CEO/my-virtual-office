@@ -221,7 +221,7 @@ body.redes-active .hero{display:none}
 <input class="field" id="providerApiKey" type="password" placeholder="Pega aquí tu clave API" autocomplete="off">
 <p class="muted">Las claves se envían directamente a Supabase Vault y no se guardan en este navegador. Para mantener el uso gratuito, no actives facturación ni añadas tarjeta a Groq.</p>
 <p><a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Crear clave Gemini ↗</a> · <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Crear clave Groq ↗</a> · <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">Crear clave OpenAI ↗</a></p>
-<button class="primary" id="saveProviderKey" type="button">Guardar clave de forma segura</button>
+<div class="row"><button class="primary" id="saveProviderKey" type="button">Guardar clave de forma segura</button><button class="secondary" id="testProviderConnection" type="button">Probar conexión</button></div>
 <p class="muted" id="providerKeyStatus">No se muestra ni se vuelve a recuperar la clave después de guardarla.</p>
 </div>
 <div class="setup-step">
