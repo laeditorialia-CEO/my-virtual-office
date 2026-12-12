@@ -21,8 +21,13 @@ function sourceClass(source: string, explicit?: string) { if (explicit === "etf"
 async function fetchBars(row: any, since: number) {
   const source = String(row.source || row.venue || ""), symbol = String(row.symbol || ""); let bars: any[] = [];
   if (source.includes("Phemex")) {
-    const url = new URL("https://api.phemex.com/exchange/public/md/v2/kline/last");
-    url.searchParams.set("symbol", symbol); url.searchParams.set("resolution", "60"); url.searchParams.set("limit", "5");
+    // Read from the last verified candle, not just the latest five. Phemex's
+    // kline/list range is exclusive at "to" and accepts fewer than 1000 bars.
+    const from = Math.max(0, Math.floor((since - 60_000) / 60_000) * 60);
+    const to = Math.max(from + 60, Math.min(from + 999 * 60, Math.floor(Date.now() / 60_000) * 60));
+    const url = new URL("https://api.phemex.com/exchange/public/md/v2/kline/list");
+    url.searchParams.set("symbol", symbol); url.searchParams.set("resolution", "60");
+    url.searchParams.set("from", String(from)); url.searchParams.set("to", String(to));
     const r = await fetch(url); if (!r.ok) throw new Error(`Phemex HTTP ${r.status}`);
     const j = await r.json(); if (j.code !== 0) throw new Error("Phemex kline response error");
     bars = (j.data?.rows || []).map((x: any[]) => ({ t: Number(x[0])*1000, o:Number(x[3]), h:Number(x[4]), l:Number(x[5]), c:Number(x[6]) }));
