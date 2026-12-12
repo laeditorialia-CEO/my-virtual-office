@@ -219,7 +219,7 @@ function showMarketStep(step){$("marketTimeframes").classList.toggle("hidden",st
 function openMarketAnalysis(){tab("opportunities");showMarketStep("timeframes");}
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{if(b.dataset.tab==="opportunities"){openMarketAnalysis();return;}tab(b.dataset.tab);});
 $("backMarketTimeframes").onclick=()=>showMarketStep("timeframes");
-$("applyMarketTf").onclick=()=>{const selected=document.querySelector('input[name="marketTf"]:checked');if(!selected){alert("Selecciona una temporalidad.");return;}const tf=selected.value,label=tfLabel[tf]||tf;window.marketSelectedTimeframe=tf;$("marketResultsTitle").textContent="Oportunidades · "+label;$("marketResultsSubtitle").textContent="Solo señales activadas en "+label+". Largos y cortos con la misma prioridad.";$("marketTimeframes").classList.add("hidden");$("marketManualRegistry").classList.add("hidden");$("marketResults").classList.remove("hidden");window.dispatchEvent(new CustomEvent("market-timeframe-change",{detail:{timeframe:tf}}));const manual=cache.opps.filter(o=>o.timeframe===tf).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));const target=$("marketResultsPanel");target.querySelector("#manualTimeframeResults")?.remove();const section=document.createElement("section");section.id="manualTimeframeResults";section.className="panel";section.style.marginTop="12px";section.innerHTML='<h3>Ideas propias · '+esc(label)+'</h3><div class="list">'+(manual.length?manual.map(oppCard).join(""):'<div class="empty">No tienes ideas manuales en esta temporalidad.</div>')+'</div>';target.appendChild(section);};
+$("applyMarketTf").onclick=()=>{const selected=document.querySelector('input[name="marketTf"]:checked');if(!selected){alert("Selecciona una temporalidad.");return;}const tf=selected.value,label=tfLabel[tf]||tf;window.marketSelectedTimeframe=tf;$("marketResultsTitle").textContent="Oportunidades · "+label;$("marketResultsSubtitle").textContent="Solo señales activadas en "+label+". Largos y cortos con la misma prioridad.";$("marketTimeframes").classList.add("hidden");$("marketManualRegistry").classList.add("hidden");$("marketResults").classList.remove("hidden");window.dispatchEvent(new CustomEvent("market-timeframe-change",{detail:{timeframe:tf}}));const manual=cache.opps.filter(o=>!o.is_scanner_signal&&o.timeframe===tf).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));const target=$("marketResultsPanel");target.querySelector("#manualTimeframeResults")?.remove();const section=document.createElement("section");section.id="manualTimeframeResults";section.className="panel";section.style.marginTop="12px";section.innerHTML='<h3>Ideas propias · '+esc(label)+'</h3><div class="list">'+(manual.length?manual.map(oppCard).join(""):'<div class="empty">No tienes ideas manuales en esta temporalidad.</div>')+'</div>';target.appendChild(section);};
 $("leaveDepartment").onclick=()=>{$("departmentWorkspace").classList.add("hidden");tab("home");};
 document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{if(b.dataset.go==="opportunities"){openMarketAnalysis();return;}tab(b.dataset.go);});
 function setStatus(s,ok=false){$("connection").textContent=s;$("connection").style.color=ok?"var(--green)":"var(--amber)";}
@@ -288,6 +288,15 @@ async function loadData(){
  render();
 }
 
+function getBestScannerIdeas(rows){
+ const ranked=(rows||[]).map(o=>{
+  const st=window.getTradingSignalStats?window.getTradingSignalStats(o.pattern,o.timeframe,String(o.side||"").toLowerCase()):{sample_size:0,win_rate:null};
+  const rr=Number(o.rr??o.risk_reward);
+  return {o,st,rr};
+ }).filter(v=>v.st&&Number(v.st.sample_size)>=30&&Number.isFinite(Number(v.st.win_rate))&&Number.isFinite(v.rr)&&v.rr>0);
+ ranked.sort((a,b)=>Number(b.st.win_rate)-Number(a.st.win_rate)||b.rr-a.rr||new Date(b.o.activated_at||b.o.created_at||0)-new Date(a.o.activated_at||a.o.created_at||0));
+ return ranked.slice(0,20).map(v=>v.o);
+}
 window.getTradingSignalStats=(pattern,timeframe,side)=>{
  const rows=cache.opps.filter(o=>o.is_scanner_signal===true&&o.pattern===pattern&&o.timeframe===timeframe&&o.side===String(side||"").toLowerCase()
   &&["won","lost"].includes(o.status)&&o.outcome_r!==null&&o.outcome_r!==undefined&&Number.isFinite(Number(o.outcome_r)));
@@ -357,7 +366,7 @@ function renderDiary(){
  $("diaryClosedList").innerHTML=closed.length?closed.map(card).join(""):'<div class="empty">Todavía no hay operaciones cerradas.</div>';
 }
 function render(){
- const allOpps=[...cache.scanner,...cache.opps];
+ const allOpps=[...getBestScannerIdeas(cache.scanner),...cache.opps.filter(o=>!o.is_scanner_signal)];
  $("sOpp").textContent=allOpps.filter(o=>["watching","triggered","activated"].includes(o.status)).length;
  $("sAgents").textContent=cache.agents.length;
  $("sTasks").textContent=cache.tasks.filter(t=>!["completed","cancelled","failed"].includes(t.status)).length;
