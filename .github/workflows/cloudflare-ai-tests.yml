@@ -1,0 +1,43 @@
+name: Cloudflare AI gateway tests
+on:
+  push:
+    branches: [feat/cloudflare-workers-ai-isolated]
+    paths:
+      - "cloudflare/mvo-ai-worker/**"
+      - "supabase/functions/mvo-job-runner/**"
+      - "supabase/functions/mvo-cloudflare-ai-bridge/**"
+      - "supabase/config.toml"
+      - "index.html"
+      - "backend-adapter.js"
+      - "tests/agent-provider-workflow.test.mjs"
+      - ".github/workflows/cloudflare-ai-tests.yml"
+  pull_request:
+    branches: [feature/cloudflare-workers-ai]
+    paths:
+      - "cloudflare/mvo-ai-worker/**"
+      - "supabase/functions/mvo-job-runner/**"
+      - "supabase/functions/mvo-cloudflare-ai-bridge/**"
+      - "supabase/config.toml"
+      - "index.html"
+      - "backend-adapter.js"
+      - "tests/agent-provider-workflow.test.mjs"
+      - ".github/workflows/cloudflare-ai-tests.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Supabase AI integration
+        run: deno check supabase/functions/mvo-job-runner/index.ts supabase/functions/mvo-cloudflare-ai-bridge/index.ts
+      - name: Run isolated Worker tests
+        working-directory: cloudflare/mvo-ai-worker
+        run: node --test

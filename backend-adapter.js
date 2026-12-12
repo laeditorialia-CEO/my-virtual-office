@@ -161,17 +161,6 @@
     return data;
   }
 
-  async function saveCloudflareCredentials(accountId, apiToken) {
-    if (!/^[a-f0-9]{32}$/i.test(String(accountId || ""))) throw new TypeError("Account ID no válido.");
-    if (typeof apiToken !== "string" || apiToken.trim().length < 20) throw new TypeError("API Token no válido.");
-    const client = await getClient();
-    await currentUser(client);
-    const payload = JSON.stringify({ accountId: String(accountId).toLowerCase(), apiToken: apiToken.trim() });
-    const { data, error } = await client.rpc("save_mvo_provider_key", { p_provider: "cloudflare", p_api_key: payload });
-    if (error) throw error;
-    return data;
-  }
-
   async function configureAgent(agentId, model, provider) {
     if (!agentId) throw new TypeError("Selecciona un agente.");
     provider = String(provider || "gemini").toLowerCase();
@@ -356,7 +345,6 @@
     createTask,
     updateTask,
     saveProviderKey,
-    saveCloudflareCredentials,
     testProvider,
     configureAgent,
     enqueueAgentTask,

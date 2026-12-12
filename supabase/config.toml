@@ -5,3 +5,6 @@ verify_jwt = false
 
 [functions.mvo-test-provider]
 verify_jwt = true
+
+[functions.mvo-cloudflare-ai-bridge]
+verify_jwt = false

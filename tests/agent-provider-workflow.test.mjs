@@ -44,3 +44,25 @@ test("agent workflow has owner-scoped Vault access and review-only output", () =
   assert.match(html, /metadata\?\.publication_asset===true/);
   assert.match(html, /refreshCloudDeliverables\(\)/);
 });
+
+
+test("explicit Cloudflare jobs use the isolated free bridge without paid-provider fallback", () => {
+  const worker = read("../supabase/functions/mvo-job-runner/index.ts");
+  assert.match(worker, /\["gemini", "groq", "cloudflare"\]/);
+  assert.match(worker, /if \(provider !== "cloudflare"\)/);
+  assert.match(worker, /primaryProvider === "cloudflare" \? \["cloudflare"\]/);
+  assert.match(worker, /functions\/v1\/mvo-cloudflare-ai-bridge/);
+  assert.match(worker, /"apikey": serviceKey/);
+  assert.match(worker, /candidate === "cloudflare" \? result\?\.response/);
+});
+
+
+test("Cloudflare gateway setup never asks users for account IDs or API tokens", () => {
+  const html = read("../index.html");
+  const adapter = read("../backend-adapter.js");
+  assert.match(html, /gateway privado de My Virtual Office/);
+  assert.match(html, /Pendiente de despliegue y prueba real/);
+  assert.doesNotMatch(html, /cloudflareAccountId|cloudflareApiToken|saveCloudflareCredentials/);
+  assert.doesNotMatch(adapter, /saveCloudflareCredentials/);
+  assert.match(html, /testProviderConnection"\)\.disabled=p==="cloudflare"/);
+});
