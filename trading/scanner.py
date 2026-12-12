@@ -233,10 +233,13 @@ def summarize_backtests(outcomes):
         avg_win=sum(wins)/len(wins) if wins else None
         avg_loss=abs(sum(losses)/len(losses)) if losses else None
         rr=avg_win/avg_loss if avg_win is not None and avg_loss and avg_loss>0 else None
+        sum_win_r=sum(wins)
+        sum_loss_r=abs(sum(losses))
         stats[key]={"sample_size":sample,"wins":len(wins),"losses":len(losses),
+            "sum_win_r":sum_win_r,"sum_loss_r":sum_loss_r,
             "win_rate":round(100*len(wins)/sample,3),
             "realized_rr":round(rr,6) if rr is not None else None,
-            "average_r":round(sum(wins+losses)/sample,6),
+            "average_r":round((sum_win_r-sum_loss_r)/sample,6),
             "source":"historical_ohlc_backtest","minimum_sample":30}
     return stats
 
@@ -277,7 +280,7 @@ def make(symbol,tf,side,pattern,last,zone,stop,target,kind,ob_zone,ote_zone,char
             "rr":2.0,"source":"Phemex Futures","candle_close":closed}
 
 def aggregate_strategy_stats(per_symbol_stats):
-    """Aggregate only completed, validated OHLC outcomes across Phemex contracts."""
+    """Aggregate exact R sums from completed, validated OHLC outcomes across Phemex contracts."""
     buckets={}
     for key,item in per_symbol_stats.items():
         parts=key.split("|",4)
@@ -285,37 +288,27 @@ def aggregate_strategy_stats(per_symbol_stats):
             continue
         _,symbol,pattern,tf,side=parts
         try:
-            n=int(item.get("sample_size",0)); wins=int(item.get("wins",0)); losses=int(item.get("losses",0))
-            avg=float(item.get("average_r"))
-            rr=item.get("realized_rr")
-            rr=float(rr) if rr is not None else None
+            n=int(item.get("sample_size",0))
+            wins=int(item.get("wins",0))
+            losses=int(item.get("losses",0))
+            sum_win=float(item.get("sum_win_r"))
+            sum_loss=float(item.get("sum_loss_r"))
         except (TypeError,ValueError):
             continue
-        if n<=0 or wins+losses!=n:
+        if (not symbol or n<=0 or wins<0 or losses<0 or wins+losses!=n
+                or not isfinite(sum_win) or not isfinite(sum_loss)
+                or sum_win<0 or sum_loss<0
+                or (wins==0 and sum_win!=0) or (losses==0 and sum_loss!=0)
+                or (wins>0 and sum_win<=0) or (losses>0 and sum_loss<=0)):
             continue
-        total_r=avg*n
-        # Reconstruct positive/negative R sums from the stored expectancy and realized R:R.
-        if wins and losses and rr is not None and rr>0:
-            denominator=wins*rr-losses
-            if abs(denominator)<1e-12 and abs(total_r)<1e-9:
-                avg_loss=1.0
-            elif abs(denominator)>1e-12:
-                avg_loss=total_r/denominator
-            else:
-                continue
-            if not isfinite(avg_loss) or avg_loss<=0:
-                continue
-            sum_loss=avg_loss*losses
-            sum_win=rr*avg_loss*wins
-        elif wins and not losses:
-            sum_win=total_r; sum_loss=0.0
-        elif losses and not wins:
-            sum_win=0.0; sum_loss=-total_r
-        else:
-            continue
-        b=buckets.setdefault((pattern,tf,side),{"n":0,"wins":0,"losses":0,"sum_win":0.0,"sum_loss":0.0})
-        b["n"]+=n; b["wins"]+=wins; b["losses"]+=losses
-        b["sum_win"]+=sum_win; b["sum_loss"]+=sum_loss
+        b=buckets.setdefault((pattern,tf,side),{"n":0,"wins":0,"losses":0,
+            "sum_win":0.0,"sum_loss":0.0,"contracts":0})
+        b["n"]+=n
+        b["wins"]+=wins
+        b["losses"]+=losses
+        b["sum_win"]+=sum_win
+        b["sum_loss"]+=sum_loss
+        b["contracts"]+=1
     aggregated={}
     for (pattern,tf,side),b in buckets.items():
         n=b["n"]
@@ -328,7 +321,7 @@ def aggregate_strategy_stats(per_symbol_stats):
             "realized_rr":round(rr,6) if rr is not None else None,
             "average_r":round((b["sum_win"]-b["sum_loss"])/n,6),
             "source":"historical_ohlc_backtest_aggregated_phemex",
-            "minimum_sample":30,"contracts_contributing":sum(1 for k in per_symbol_stats if k.startswith("crypto|") and k.endswith("|"+pattern+"|"+tf+"|"+side))
+            "minimum_sample":30,"contracts_contributing":b["contracts"]
         }
     return aggregated
 
@@ -484,7 +477,7 @@ def main():
     all_results=sorted(merged.values(),key=lambda x:x.get("activated_at",""),reverse=True)[:500]
 
     # Reset old independent-timeframe statistics: they are not valid samples for the new MTF-gated method.
-    stats=dict(previous.get("backtest_stats",{})) if int(previous.get("backtest_version",0) or 0)==2 else {}
+    stats=dict(previous.get("backtest_stats",{})) if int(previous.get("backtest_version",0) or 0)==2 and int(previous.get("backtest_stats_schema_version",0) or 0)==3 else {}
     stats={k:v for k,v in stats.items() if not k.startswith("strategy|")}
     stats.update(summarize_backtests(backtest_outcomes))
     stats.update(aggregate_strategy_stats(stats))
@@ -522,7 +515,7 @@ def main():
              "phemex_symbols_scanned":len(batch),"universe_symbols":total,"scan_cursor":next_cursor,"batch_size":batch_size,
              "coverage_complete_this_cycle":coverage_complete,"scan_progress":next_progress,"last_batch_frame_counts":batch_frame_counts,
              "failure_diagnostics":failure_diagnostics,
-             "opportunities":all_results,"backtest_version":2,"backtest_stats":stats,
+             "opportunities":all_results,"backtest_version":2,"backtest_stats_schema_version":3,"backtest_stats":stats,
              "backtest_sample_count":sum(int(v.get("sample_size",0)) for k,v in stats.items() if not k.startswith("strategy|")),
              "strategy_sample_count":sum(int(v.get("sample_size",0)) for k,v in stats.items() if k.startswith("strategy|")),
              "mtf_gate":{"enabled":True,"version":2,"context":["4h","1h"],"confirmation":"15m BOS o barrido de liquidez reciente","execution":["5m","1m"],"require_context_alignment":True,"historical_backtest_uses_same_gate":True},
