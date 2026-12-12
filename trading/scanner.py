@@ -2,6 +2,10 @@
 """OB/OTE scanner exclusively for all active Phemex perpetual futures."""
 import json, os, time, urllib.request, urllib.parse
 from datetime import datetime, timezone
+try:
+    from trading.mtf_gate import evaluate_mtf_gate
+except ModuleNotFoundError:
+    from mtf_gate import evaluate_mtf_gate
 PHEMEX_BASE="https://api.phemex.com"
 PHEMEX_FRAMES=("4h","1h","15m","5m","1m","1d","1w")
 PHEMEX_RES={"1m":60,"5m":300,"15m":900,"1h":3600,"4h":14400,"1d":86400,"1w":604800}
@@ -29,7 +33,8 @@ def phemex_bars(symbol, tf):
         interval=int(row[1])*1000
         data.append({"t":start,"o":float(row[3]),"h":float(row[4]),"l":float(row[5]),
                      "c":float(row[6]),"v":float(row[7]),"close_time":start+interval-1})
-    return sorted(data,key=lambda x:x["t"])
+    now_ms=int(time.time()*1000)
+    return sorted((x for x in data if x["close_time"] < now_ms),key=lambda x:x["t"])
 def phemex_universe():
     response=phemex_get("/public/products")
     products=response.get("data",{}).get("perpProductsV2",[])
@@ -232,6 +237,54 @@ def make(symbol,tf,side,pattern,last,zone,stop,target,kind,ob_zone,ote_zone,char
             "invalidation":round(stop,10),"target_2r":round(target,10),"targets_r":targets,
             "rr":2.0,"source":"Phemex Futures","candle_close":closed}
 
+def aggregate_strategy_stats(per_symbol_stats):
+    """Aggregate only completed, validated OHLC outcomes across Phemex contracts."""
+    buckets={}
+    for key,item in per_symbol_stats.items():
+        parts=key.split("|",4)
+        if len(parts)!=5 or parts[0]!="crypto" or not isinstance(item,dict):
+            continue
+        _,symbol,pattern,tf,side=parts
+        try:
+            n=int(item.get("sample_size",0)); wins=int(item.get("wins",0)); losses=int(item.get("losses",0))
+            avg=float(item.get("average_r"))
+            rr=item.get("realized_rr")
+            rr=float(rr) if rr is not None else None
+        except (TypeError,ValueError):
+            continue
+        if n<=0 or wins+losses!=n:
+            continue
+        total_r=avg*n
+        # Reconstruct positive/negative R sums from the stored expectancy and realized R:R.
+        if wins and losses and rr is not None and rr>0:
+            avg_loss=(wins*rr*losses-total_r)/(wins*rr+losses)
+            sum_loss=avg_loss*losses
+            sum_win=rr*avg_loss*wins
+        elif wins and not losses:
+            sum_win=total_r; sum_loss=0.0
+        elif losses and not wins:
+            sum_win=0.0; sum_loss=-total_r
+        else:
+            continue
+        b=buckets.setdefault((pattern,tf,side),{"n":0,"wins":0,"losses":0,"sum_win":0.0,"sum_loss":0.0})
+        b["n"]+=n; b["wins"]+=wins; b["losses"]+=losses
+        b["sum_win"]+=sum_win; b["sum_loss"]+=sum_loss
+    aggregated={}
+    for (pattern,tf,side),b in buckets.items():
+        n=b["n"]
+        avg_win=b["sum_win"]/b["wins"] if b["wins"] else None
+        avg_loss=b["sum_loss"]/b["losses"] if b["losses"] else None
+        rr=avg_win/avg_loss if avg_win is not None and avg_loss is not None and avg_loss>0 else None
+        aggregated["strategy|"+pattern+"|"+tf+"|"+side]={
+            "sample_size":n,"wins":b["wins"],"losses":b["losses"],
+            "win_rate":round(100*b["wins"]/n,3),
+            "realized_rr":round(rr,6) if rr is not None else None,
+            "average_r":round((b["sum_win"]-b["sum_loss"])/n,6),
+            "source":"historical_ohlc_backtest_aggregated_phemex",
+            "minimum_sample":30,"contracts_contributing":sum(1 for k in per_symbol_stats if k.startswith("crypto|") and k.endswith("|"+pattern+"|"+tf+"|"+side))
+        }
+    return aggregated
+
 def main():
     results=[]; backtest_outcomes=[]; errors=[]
     snapshot_path="trading/data/opportunities.json"
@@ -245,6 +298,7 @@ def main():
         symbols=[]
         errors.append({"source":"Phemex Futures","error":"Catálogo: "+str(exc)[:180]})
     total=len(symbols)
+    # Keep batches bounded so the scheduled job remains reliable; cursor guarantees rotation.
     batch_size=3
     cursor=int(previous.get("scan_cursor",0) or 0)
     if total:
@@ -256,40 +310,58 @@ def main():
     else:
         batch=[]; next_cursor=0
     for symbol in batch:
+        bars_by_tf={}
         for tf in PHEMEX_FRAMES:
             try:
                 candles=phemex_bars(symbol,tf)
+                bars_by_tf[tf]=candles
                 backtest_outcomes.extend(backtest_symbol(symbol,tf,candles,"crypto","Phemex Futures"))
-                lookback=max(2,min(30,(REPLAY_WINDOW_MS//TF_MS[tf])+1))
-                for end in range(max(70,len(candles)-lookback+1),len(candles)+1):
-                    found=[x for x in detect(symbol,tf,candles[:end]) if x.get("id")]
-                    for item in found:
-                        item["id"]="PHEMEX-"+item["id"]
-                        item["source"]="Phemex Futures"
-                        item["asset_class"]="crypto"
-                    results.extend(found)
             except Exception as exc:
                 errors.append({"source":"Phemex Futures","symbol":symbol,"timeframe":tf,"error":str(exc)[:180]})
             time.sleep(.12)
+        # Only 5m/1m may be execution frames. 4H/1H and 15m are mandatory gates.
+        for tf in ("5m","1m"):
+            candles=bars_by_tf.get(tf,[])
+            if len(candles)<70:
+                continue
+            lookback=max(2,min(30,(REPLAY_WINDOW_MS//TF_MS[tf])+1))
+            for end in range(max(70,len(candles)-lookback+1),len(candles)+1):
+                found=[x for x in detect(symbol,tf,candles[:end]) if x.get("id")]
+                for item in found:
+                    gate=evaluate_mtf_gate(bars_by_tf,item.get("side"))
+                    if not gate.get("passed"):
+                        continue
+                    item["id"]="PHEMEX-"+item["id"]
+                    item["source"]="Phemex Futures"
+                    item["asset_class"]="crypto"
+                    item["mtf_gate"]=gate
+                    item["execution_timeframe"]=tf
+                    results.append(item)
     now_ms=int(time.time()*1000)
-    retained=[x for x in previous.get("opportunities",[]) if x.get("id") and now_ms-int(x.get("candle_close",0))<=6*60*60*1000]
+    retained=[x for x in previous.get("opportunities",[]) if x.get("id") and x.get("mtf_gate",{}).get("passed") is True and now_ms-int(x.get("candle_close",0))<=6*60*60*1000]
     merged={x["id"]:x for x in retained}
     merged.update({x["id"]:x for x in results if x.get("id")})
     all_results=sorted(merged.values(),key=lambda x:x.get("activated_at",""),reverse=True)[:500]
     stats=dict(previous.get("backtest_stats",{}))
     stats.update(summarize_backtests(backtest_outcomes))
+    # Strategy aggregates are rebuilt from the accumulated per-contract summaries, not only this batch.
+    stats.update(aggregate_strategy_stats(stats))
     payload={"updated_at":datetime.now(timezone.utc).isoformat(),"source":"Phemex Futures API",
              "universe":"Universo completo del catálogo oficial de perpetuos activos de Phemex, recorrido por lotes rotatorios; sin límite de universo ni filtro por volumen.",
              "timeframes":{"Phemex Futures":list(PHEMEX_FRAMES)},"symbols_scanned":len(batch),
-             "frames_scanned":len(batch)*len(PHEMEX_FRAMES),"phemex_symbols_scanned":len(batch),
-             "universe_symbols":total,"scan_cursor":next_cursor,"batch_size":batch_size,
+             "frames_scanned":sum(1 for s in batch for tf in PHEMEX_FRAMES if True),
+             "phemex_symbols_scanned":len(batch),"universe_symbols":total,"scan_cursor":next_cursor,"batch_size":batch_size,
              "coverage_complete_this_cycle":bool(total and next_cursor==0),
              "opportunities":all_results,"backtest_stats":stats,
-             "backtest_sample_count":sum(int(v.get("sample_size",0)) for v in stats.values()),"errors":errors[:100],
+             "backtest_sample_count":sum(int(v.get("sample_size",0)) for k,v in stats.items() if not k.startswith("strategy|")),
+             "strategy_sample_count":sum(int(v.get("sample_size",0)) for k,v in stats.items() if k.startswith("strategy|")),
+             "mtf_gate":{"enabled":True,"context":["4h","1h"],"confirmation":"15m BOS o barrido de liquidez reciente","execution":["5m","1m"],"require_context_alignment":True},
+             "errors":errors[:100],
              "limitations":["Solo contratos perpetuos activos de Phemex; no spot, otros exchanges ni mercados tradicionales.",
              "El universo completo se recorre en lotes rotatorios de hasta 3 contratos por ejecución; la cobertura total requiere varios ciclos.",
              "La cobertura depende del histórico OHLCV publicado por Phemex; los fallos se registran por contrato.",
-             "Cada temporalidad se analiza de forma independiente; no aplica aún una compuerta multi-temporal.",
+             "Solo se publican señales de ejecución 5m/1m si superan contexto alineado 4H/1H y confirmación 15m.",
+             "Las probabilidades históricas se agregan por patrón, temporalidad de ejecución y dirección; exigen 30 resultados cerrados.",
              "El backtest OB/OTE usa velas cerradas y no garantiza resultados ni envía órdenes.",
              "GitHub Actions se programa nominalmente cada 10 minutos; no garantiza tiempo real."]}
     os.makedirs("trading/data",exist_ok=True)
