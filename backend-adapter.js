@@ -152,7 +152,7 @@
 
   async function saveProviderKey(apiKey, provider) {
     provider = String(provider || "gemini").toLowerCase();
-    if (!["gemini", "openai", "groq"].includes(provider)) throw new TypeError("Proveedor no admitido.");
+    if (!["gemini", "openai", "groq", "sambanova"].includes(provider)) throw new TypeError("Proveedor no admitido.");
     if (typeof apiKey !== "string" || apiKey.trim().length < 20) throw new TypeError("Introduce una clave API válida.");
     const client = await getClient();
     await currentUser(client);
@@ -167,7 +167,7 @@
     if (!["gemini", "openai", "groq"].includes(provider)) throw new TypeError("Proveedor no admitido.");
     const client = await getClient();
     await currentUser(client);
-    const defaultModel = provider === "gemini" ? "gemini-3.6-flash" : provider === "groq" ? "openai/gpt-oss-20b" : "gpt-4.1-mini";
+    const defaultModel = provider === "gemini" ? "gemini-3.6-flash" : provider === "groq" ? "openai/gpt-oss-20b" : provider === "sambanova" ? "GLM-5.3" : "gpt-4.1-mini";
     const { data, error } = await client.rpc("configure_mvo_agent", {
       p_agent_id: agentId, p_provider: provider, p_model: String(model || defaultModel).trim()
     });
