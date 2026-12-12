@@ -113,25 +113,25 @@ Deno.serve(async(req:Request)=>{
       const candidates=rows.filter((r:any)=>r.owner_id===ownerId&&["watching","triggered"].includes(r.status));
       const ranked=candidates.map((o:any)=>{
         const s=summaries.get([ownerId,o.pattern,o.timeframe,o.side,o.symbol].join("|"));
-        let winRate:number,rr:number;
+        let winRate:number,rr:number,rankSource:string;
         if(s&&s.wins.length+s.losses.length>=30&&s.losses.length){
           winRate=100*s.wins.length/(s.wins.length+s.losses.length);
           const avgWin=s.wins.reduce((a:number,b:number)=>a+b,0)/s.wins.length;
           const avgLoss=Math.abs(s.losses.reduce((a:number,b:number)=>a+b,0)/s.losses.length);
-          rr=avgLoss>0?avgWin/avgLoss:0;
+          rr=avgLoss>0?avgWin/avgLoss:0;rankSource="live";
         }else{
           const key=[o.asset_class||"crypto",o.pattern,o.timeframe,o.side].join("|");
           const bt=backtestStats[key];
           if(!bt||Number(bt.sample_size)<30)return null;
-          winRate=Number(bt.win_rate);rr=Number(bt.realized_rr);
+          winRate=Number(bt.win_rate);rr=Number(bt.realized_rr);rankSource="backtest";
         }
-        return Number.isFinite(winRate)&&winRate>=0&&winRate<=100&&Number.isFinite(rr)&&rr>0?{o,winRate,rr}:null;
+        return Number.isFinite(winRate)&&winRate>=0&&winRate<=100&&Number.isFinite(rr)&&rr>0?{o,winRate,rr,rankSource}:null;
       }).filter(Boolean).sort((a:any,b:any)=>b.winRate-a.winRate||b.rr-a.rr).slice(0,20);
-      const rankedIds=new Map(ranked.map((v:any,i:number)=>[v.o.id,{rank:i+1,probability:v.winRate,rr:v.rr}]));
+      const rankedIds=new Map(ranked.map((v:any,i:number)=>[v.o.id,{rank:i+1,probability:v.winRate,rr:v.rr,source:v.rankSource}]));
       for(const row of candidates){
         const target:any=rankedIds.get(row.id),active=!!target,rank=target?.rank??null,probability=target?.probability??null,rr=target?.rr??null;
         if(row.top20_active===active&&(!active||(Number(row.top20_rank)===rank&&Number(row.top20_probability)===Number(probability)&&Number(row.top20_rr)===Number(rr))))continue;
-        const update={top20_active:active,top20_rank:rank,top20_probability:probability,top20_rr:rr,
+        const update={top20_active:active,top20_rank:rank,top20_probability:probability,top20_rr:rr,top20_source:target?.source??null,
           top20_entered_at:active?(row.top20_active?row.top20_entered_at:new Date().toISOString()):null,
           monitor_checked_at:active?row.monitor_checked_at:null,updated_at:new Date().toISOString()};
         await rest(`trading_opportunities?id=eq.${row.id}&owner_id=eq.${ownerId}&status=eq.${row.status}`,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify(update)});
