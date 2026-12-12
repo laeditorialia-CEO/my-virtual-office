@@ -66,6 +66,9 @@ async function monitorSignal(row:any){
       const triggered=await updateSignal(row,{status:"triggered",updated_at:new Date().toISOString(),monitor_checked_at:new Date(bar.t).toISOString()});
       if(!triggered)return;status="triggered";row.status="triggered";
       await writeEvent(row,"entry_touched",null,null,{automatic:true,candle_time:new Date(bar.t).toISOString()});
+      // OHLC no revela si el precio tocó primero la entrada o el TP/SL dentro de esta vela.
+      // Empezar a evaluar salidas desde la siguiente vela evita victorias/pérdidas intrabar inventadas.
+      continue;
     }
     if(status==="triggered"){
       const exit=exitForBar(bar,row);if(!exit)continue;
@@ -110,7 +113,7 @@ Deno.serve(async(req:Request)=>{
     const rows=await allRows("trading_opportunities?is_scanner_signal=eq.true&select=*"),history=await allRows("trading_top20_history?select=*");
     const snapshotIds=new Set(signals.map((o:any)=>String(o.id)));
     const summaries=new Map<string,any>();
-    for(const h of history){const key=[h.owner_id,h.pattern,h.timeframe,h.side,h.symbol].join("|"),s=summaries.get(key)||{wins:[],losses:[]};(h.outcome==="won"?s.wins:s.losses).push(Number(h.outcome_r));summaries.set(key,s);}
+    for(const h of history){if(h.outcome!=="won"&&h.outcome!=="lost")continue;const value=Number(h.outcome_r);if(!Number.isFinite(value)||(h.outcome==="won"&&value<=0)||(h.outcome==="lost"&&value>=0))continue;const key=[h.owner_id,h.pattern,h.timeframe,h.side,h.symbol].join("|"),s=summaries.get(key)||{wins:[],losses:[]};(h.outcome==="won"?s.wins:s.losses).push(value);summaries.set(key,s);}
     const backtestStats=snapshot.backtest_stats||{};
     const ownersAll=[...new Set(rows.map((r:any)=>r.owner_id))];let rankedTotal=0,monitorErrors=0;
     for(const ownerId of ownersAll){
