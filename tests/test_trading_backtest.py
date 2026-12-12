@@ -36,14 +36,30 @@ class HistoricalBacktestTests(unittest.TestCase):
         result = simulate_historical_outcome(self.long_signal, candles, 0)
         self.assertIsNone(result)
 
+    def test_target_touch_on_entry_candle_is_not_credited(self):
+        candles = [{"l": 100.0, "h": 112.0}, {"l": 102.0, "h": 108.0}]
+        result = simulate_historical_outcome(self.long_signal, candles, -1)
+        self.assertIsNone(result)
+
+    def test_backtest_summary_keeps_symbols_separate_and_rejects_bad_rows(self):
+        rows = [
+            {"asset_class":"crypto","symbol":"BTCUSDT","pattern":"OB","timeframe":"1h","side":"long","outcome":"won","outcome_r":2},
+            {"asset_class":"crypto","symbol":"ETHUSDT","pattern":"OB","timeframe":"1h","side":"long","outcome":"lost","outcome_r":-1},
+            {"asset_class":"crypto","symbol":"BTCUSDT","pattern":"OB","timeframe":"1h","side":"long","outcome":"lost","outcome_r":1},
+            {"asset_class":"crypto","pattern":"OB","timeframe":"1h","side":"long","outcome":"won","outcome_r":2},
+        ]
+        stats = summarize_backtests(rows)
+        self.assertEqual(set(stats), {"crypto|BTCUSDT|OB|1h|long", "crypto|ETHUSDT|OB|1h|long"})
+        self.assertEqual(stats["crypto|BTCUSDT|OB|1h|long"]["sample_size"], 1)
+        self.assertEqual(stats["crypto|ETHUSDT|OB|1h|long"]["sample_size"], 1)
     def test_backtest_summary_uses_completed_samples_only(self):
         stats = summarize_backtests([
             {"asset_class": "crypto", "pattern": "OB + OTE directo", "timeframe": "1h",
-             "side": "long", "outcome": "won", "outcome_r": 2.0},
+             "side": "long", "symbol": "BTCUSDT", "outcome": "won", "outcome_r": 2.0},
             {"asset_class": "crypto", "pattern": "OB + OTE directo", "timeframe": "1h",
-             "side": "long", "outcome": "lost", "outcome_r": -1.0},
+             "side": "long", "symbol": "BTCUSDT", "outcome": "lost", "outcome_r": -1.0},
         ])
-        item = stats["crypto|OB + OTE directo|1h|long"]
+        item = stats["crypto|BTCUSDT|OB + OTE directo|1h|long"]
         self.assertEqual(item["sample_size"], 2)
         self.assertEqual(item["win_rate"], 50.0)
         self.assertEqual(item["realized_rr"], 2.0)
