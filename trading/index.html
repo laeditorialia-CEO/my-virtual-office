@@ -317,8 +317,9 @@ function getBestScannerIdeas(rows){
  const ranked=(rows||[]).map(o=>{
   const st=window.getTradingSignalStats?window.getTradingSignalStats(o.pattern,o.timeframe,String(o.side||"").toLowerCase(),o.symbol):null;
   return {o,st};
- }).filter(v=>v.st&&Number(v.st.sample_size)>=30&&Number.isFinite(Number(v.st.win_rate))&&Number.isFinite(Number(v.st.average_r))&&Number.isFinite(Number(v.st.realized_rr))&&Number(v.st.realized_rr)>0);
- ranked.sort((a,b)=>Number(b.st.average_r)-Number(a.st.average_r)||Number(b.st.win_rate)-Number(a.st.win_rate)||Number(b.st.realized_rr)-Number(a.st.realized_rr)||new Date(b.o.activated_at||b.o.created_at||0)-new Date(a.o.activated_at||a.o.created_at||0));
+ }).filter(v=>["watching","triggered","activated","active"].includes(String(v.o.status||"watching").toLowerCase())&&v.st&&Number(v.st.sample_size)>=30&&Number.isFinite(Number(v.st.win_rate))&&Number.isFinite(Number(v.st.average_r))&&Number.isFinite(Number(v.st.realized_rr))&&Number(v.st.realized_rr)>0);
+ // Prioridad estricta: probabilidad histórica; desempate por R:R realizado y después expectativa.
+ ranked.sort((a,b)=>Number(b.st.win_rate)-Number(a.st.win_rate)||Number(b.st.realized_rr)-Number(a.st.realized_rr)||Number(b.st.average_r)-Number(a.st.average_r)||new Date(b.o.activated_at||b.o.created_at||0)-new Date(a.o.activated_at||a.o.created_at||0));
  return ranked.slice(0,20).map(v=>({...v.o,_rankWinRate:Number(v.st.win_rate),_rankRR:Number(v.st.realized_rr),_rankExpectancy:Number(v.st.average_r),_rankSample:Number(v.st.sample_size)}));
 }
 window.getTradingSignalStats=(pattern,timeframe,side,symbol)=>{
