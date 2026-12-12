@@ -95,7 +95,7 @@ function showIdea(x){
  const resolved=["won","lost","invalidated","expired"].includes(x.dbStatus);
  $("ideaTrackingAction").innerHTML=x.dbId?(resolved?'<strong>Seguimiento cerrado · '+safe(x.dbStatus)+'</strong><p class="small muted">Resultado registrado: '+(x.outcome_r===null||x.outcome_r===undefined?"Sin R cuantificado":safe(x.outcome_r)+"R")+'</p>':'<strong>Seguimiento histórico</strong><p class="small muted">Esta señal está guardada en tu cuenta. Cuando conozcas su desenlace, registra el resultado para alimentar las estadísticas.</p><button type="button" class="btn secondary" id="recordIdeaOutcome">Registrar resultado confirmado</button>'):'<p class="small muted">Inicia sesión para guardar y seguir esta señal en tu historial privado.</p>';
  const recordButton=$("recordIdeaOutcome");if(recordButton)recordButton.onclick=()=>window.recordScannerOutcome?.(x.dbId);
- $("ideaSource").textContent="Fuente: "+(x.source||"No indicada")+" · Estado: "+(x.status||"ACTIVATED")+" · Activación: "+new Date(x.activated_at).toLocaleString("es-ES");
+ $("ideaSource").textContent="Fuente: "+(x.source||"No indicada")+" · Estado: "+(x.dbStatus||x.status||"ACTIVATED")+" · Activación: "+new Date(x.activated_at).toLocaleString("es-ES");
  $("ideaChartWrap").querySelector(".idea-chart-hit").onclick=()=>openLargeImage(x,svg);
  detail.scrollIntoView({behavior:"smooth",block:"start"});
 }
