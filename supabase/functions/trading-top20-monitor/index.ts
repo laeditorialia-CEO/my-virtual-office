@@ -111,7 +111,7 @@ Deno.serve(async(req:Request)=>{
     const ownersAll=[...new Set(rows.map((r:any)=>r.owner_id))];let rankedTotal=0,monitorErrors=0;
     for(const ownerId of ownersAll){
       const candidates=rows.filter((r:any)=>r.owner_id===ownerId&&["watching","triggered"].includes(r.status));
-      const ranked=candidates.map((o:any)=>{
+      const rankedSorted=candidates.map((o:any)=>{
         const s=summaries.get([ownerId,o.pattern,o.timeframe,o.side,o.symbol].join("|"));
         let winRate:number,rr:number,rankSource:string;
         if(s&&s.wins.length+s.losses.length>=30&&s.losses.length){
@@ -126,7 +126,9 @@ Deno.serve(async(req:Request)=>{
           winRate=Number(bt.win_rate);rr=Number(bt.realized_rr);rankSource="backtest";
         }
         return Number.isFinite(winRate)&&winRate>=0&&winRate<=100&&Number.isFinite(rr)&&rr>0?{o,winRate,rr,rankSource}:null;
-      }).filter(Boolean).sort((a:any,b:any)=>b.winRate-a.winRate||b.rr-a.rr).slice(0,20);
+      }).filter(Boolean).sort((a:any,b:any)=>b.winRate-a.winRate||b.rr-a.rr);
+      const seen=new Set<string>();
+      const ranked=rankedSorted.filter((v:any)=>{const key=[v.o.asset_class||"crypto",v.o.symbol,v.o.timeframe,v.o.side,v.o.pattern].join("|");if(seen.has(key))return false;seen.add(key);return true;}).slice(0,20);
       const rankedIds=new Map(ranked.map((v:any,i:number)=>[v.o.id,{rank:i+1,probability:v.winRate,rr:v.rr,source:v.rankSource}]));
       for(const row of candidates){
         const target:any=rankedIds.get(row.id),active=!!target,rank=target?.rank??null,probability=target?.probability??null,rr=target?.rr??null;
