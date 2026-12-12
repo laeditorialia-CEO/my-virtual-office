@@ -43,7 +43,7 @@ export async function buildInventory(root, department) {
     if (stat.size > MAX_FILE_BYTES || totalBytes + stat.size > MAX_TOTAL_BYTES) return;
     const bytes = await readFile(absPath);
     totalBytes += bytes.length;
-    files.push({ path: rel, bytes: bytes.length, lines: bytes.toString("utf8").split("\\n").length, sha256: createHash("sha256").update(bytes).digest("hex") });
+    files.push({ path: rel, bytes: bytes.length, lines: bytes.toString("utf8").split("\n").length, sha256: createHash("sha256").update(bytes).digest("hex") });
   }
   for (const item of ROOTS[department]) {
     const abs = resolve(root, item);
@@ -60,7 +60,7 @@ async function main() {
   if (!department) throw new Error("Usage: node tools/engineering/context.mjs --department <department>");
   const inventory = await buildInventory(process.cwd(), department);
   await mkdir("engineering-artifacts", { recursive: true });
-  await writeFile("engineering-artifacts/context-manifest.json", JSON.stringify(inventory, null, 2) + "\\n", { flag: "wx" });
+  await writeFile("engineering-artifacts/context-manifest.json", JSON.stringify(inventory, null, 2) + "\n", { flag: "wx" });
   console.log(JSON.stringify({ department, files: inventory.file_count, bytes: inventory.total_bytes, output: "engineering-artifacts/context-manifest.json" }));
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
