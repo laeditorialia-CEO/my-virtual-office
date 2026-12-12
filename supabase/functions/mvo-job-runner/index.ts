@@ -36,7 +36,7 @@ async function executeAgentJob(job: Record<string, any>) {
   if (keyError || typeof apiKey !== "string" || !apiKey) throw new Error(`${provider} credential is not configured in Vault`);
 
   const config = agent.configuration && typeof agent.configuration === "object" ? agent.configuration : {};
-  let model = typeof config.model === "string" ? config.model : (provider === "gemini" ? "gemini-3.6-flash" : provider === "groq" ? "openai/gpt-oss-20b" : provider === "sambanova" ? "GLM-5.3" : "gpt-4.1-mini");
+  let model = typeof config.model === "string" ? config.model : (provider === "gemini" ? "gemini-3.6-flash" : provider === "groq" ? "openai/gpt-oss-20b" : provider === "sambanova" ? "gpt-oss-120b" : "gpt-4.1-mini");
   const role = String(agent.role || agent.name || "especialista").slice(0, 1000);
   const title = String(task.title || "").slice(0, 500);
   const description = String(task.description || "").slice(0, 12000);
@@ -99,7 +99,7 @@ async function executeAgentJob(job: Record<string, any>) {
         ? model
         : candidate === "gemini" ? "gemini-3.6-flash"
         : candidate === "groq" ? "openai/gpt-oss-20b"
-        : candidate === "sambanova" ? "GLM-5.3"
+        : candidate === "sambanova" ? "gpt-oss-120b"
         : "gpt-4.1-mini";
     try {
       let response: Response;
