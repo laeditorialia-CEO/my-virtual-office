@@ -26,7 +26,7 @@ async function executeAgentJob(job: Record<string, any>) {
   if (agentError || !agent) throw new Error("Agent not found or not owned by this account");
   if (!["ready", "queued", "working"].includes(String(agent.status))) throw new Error("Agent is paused or not ready to execute assigned work");
   let provider = String(agent.provider_key || "");
-  if (agent.department_id !== task.department_id || !["openai", "gemini", "groq"].includes(provider)) {
+  if (agent.department_id !== task.department_id || !["openai", "gemini", "groq", "sambanova"].includes(provider)) {
     throw new Error("Agent provider or department configuration is invalid");
   }
 
@@ -36,7 +36,7 @@ async function executeAgentJob(job: Record<string, any>) {
   if (keyError || typeof apiKey !== "string" || !apiKey) throw new Error(`${provider} credential is not configured in Vault`);
 
   const config = agent.configuration && typeof agent.configuration === "object" ? agent.configuration : {};
-  let model = typeof config.model === "string" ? config.model : (provider === "gemini" ? "gemini-3.6-flash" : provider === "groq" ? "openai/gpt-oss-20b" : "gpt-4.1-mini");
+  let model = typeof config.model === "string" ? config.model : (provider === "gemini" ? "gemini-3.6-flash" : provider === "groq" ? "openai/gpt-oss-20b" : provider === "sambanova" ? "GLM-5.3" : "gpt-4.1-mini");
   const role = String(agent.role || agent.name || "especialista").slice(0, 1000);
   const title = String(task.title || "").slice(0, 500);
   const description = String(task.description || "").slice(0, 12000);
@@ -75,7 +75,7 @@ async function executeAgentJob(job: Record<string, any>) {
   const userPrompt = `TAREA: ${title}\\n\\nDESCRIPCIÓN Y CONTEXTO:\\n${description || "Sin contexto adicional."}\\n\\n${metricoolContext ? metricoolContext + "\\n\\n" : ""}Prepara el entregable y añade al final una sección breve de comprobaciones y asuntos pendientes.`;
 
   const primaryProvider = provider;
-  const providerOrder = [primaryProvider, ...(["gemini", "openai", "groq"].filter((p) => p !== primaryProvider))];
+  const providerOrder = [primaryProvider, ...(["gemini", "openai", "groq", "sambanova"].filter((p) => p !== primaryProvider))];
   const configuredModels = config.provider_models && typeof config.provider_models === "object" ? config.provider_models : {};
   let content = "";
   let activeProvider = "";
@@ -99,6 +99,7 @@ async function executeAgentJob(job: Record<string, any>) {
         ? model
         : candidate === "gemini" ? "gemini-3.6-flash"
         : candidate === "groq" ? "openai/gpt-oss-20b"
+        : candidate === "sambanova" ? "GLM-5.3"
         : "gpt-4.1-mini";
     try {
       let response: Response;
@@ -114,7 +115,7 @@ async function executeAgentJob(job: Record<string, any>) {
           signal: AbortSignal.timeout(90000)
         });
       } else {
-        const baseUrl = candidate === "groq" ? "https://api.groq.com/openai/v1" : "https://api.openai.com/v1";
+        const baseUrl = candidate === "groq" ? "https://api.groq.com/openai/v1" : candidate === "sambanova" ? "https://api.sambanova.ai/v1" : "https://api.openai.com/v1";
         response = await fetch(baseUrl + "/chat/completions", {
           method: "POST",
           headers: { "Authorization": `Bearer ${candidateKey}`, "Content-Type": "application/json" },
