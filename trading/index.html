@@ -189,29 +189,94 @@ async function loadScannerSnapshot(){
   const response=await fetch("./data/opportunities.json?ts="+Date.now(),{cache:"no-store"});
   if(!response.ok)throw new Error("HTTP "+response.status);
   const payload=await response.json();
-  cache.scanner=(payload.opportunities||[]).map(o=>{
-   const source=String(o.source||"");
-   const assetClass=o.asset_class||(source.includes("Yahoo Finance")? "equity":"crypto");
-   const zone=Array.isArray(o.entry_zone)?o.entry_zone:[null,null];
-   return {id:"scanner:"+o.id,symbol:o.symbol,timeframe:o.timeframe,side:String(o.side||"").toLowerCase(),
-    status:"activated",asset_class:assetClass,entry_min:zone[0],entry_max:zone[1],
-    stop_loss:o.invalidation,take_profit_1:o.target_2r,targets_r:o.targets_r||{"2R":o.target_2r},risk_reward:o.rr||2,
-    rationale:(o.pattern||"OB + OTE")+" · "+source+" · Precio de cierre: "+(o.price??"n/d"),
-    created_at:o.activated_at||payload.updated_at,source,scanner_signal:true};
-  });
-  cache.scannerUpdatedAt=payload.updated_at||null;cache.scannerError=null;
+  const raw=(payload.opportunities||[]).filter(o=>o&&o.id&&o.symbol&&o.timeframe&&o.side);
+  if(client&&user&&raw.length){
+   const rows=raw.map(o=>{
+    const source=String(o.source||"");
+    const assetClass=(o.asset_class==="etf"?"equity":(o.asset_class||(source.includes("Yahoo Finance")?"equity":"crypto")));
+    const zone=Array.isArray(o.entry_zone)?o.entry_zone:[null,null];
+    const targets=o.targets_r||{};
+    return {owner_id:user.id,signal_id:String(o.id),is_scanner_signal:true,pattern:String(o.pattern||"OB + OTE"),
+     symbol:String(o.symbol).toUpperCase(),asset_class:assetClass,venue:source,timeframe:o.timeframe,
+     side:String(o.side).toLowerCase(),entry_min:zone[0],entry_max:zone[1],
+     stop_loss:o.invalidation,take_profit_1:targets["2R"]??o.target_2r??null,
+     take_profit_2:targets["3R"]??null,take_profit_3:targets["4R"]??null,
+     risk_reward:o.rr||2,status:"watching",
+     rationale:String(o.pattern||"OB + OTE")+" · "+source+" · Precio de activación: "+(o.price??"n/d"),
+     setup:{order_block:o.ob_zone||null,ote_zone:o.ote_zone||null,structure_reference:o.structure_reference??null,
+      stop_basis:o.stop_basis||null,targets_r:targets},
+     signal_snapshot:o,source,observed_at:o.activated_at||payload.updated_at};
+   });
+   const {error:saveError}=await client.from("trading_opportunities").upsert(rows,{onConflict:"owner_id,signal_id",ignoreDuplicates:true});
+   if(saveError)throw saveError;
+   const {data:records,error:readError}=await client.from("trading_opportunities").select("*")
+    .eq("owner_id",user.id).eq("is_scanner_signal",true).order("created_at",{ascending:false}).limit(1000);
+   if(readError)throw readError;
+   const bySignal=new Map((records||[]).map(r=>[r.signal_id,r]));
+   window.tradingScannerRecordsById=Object.fromEntries((records||[]).filter(r=>r.signal_id).map(r=>[r.signal_id,r]));
+   cache.opps=[...cache.opps.filter(o=>!o.is_scanner_signal),...(records||[])];
+   cache.scanner=raw.map(o=>{
+    const db=bySignal.get(String(o.id)),source=String(o.source||"");
+    const assetClass=(o.asset_class==="etf"?"equity":(o.asset_class||(source.includes("Yahoo Finance")?"equity":"crypto")));
+    const zone=Array.isArray(o.entry_zone)?o.entry_zone:[null,null];
+    return {id:"scanner:"+o.id,signal_id:String(o.id),dbId:db?.id||null,dbStatus:db?.status||"watching",
+     outcome_r:db?.outcome_r??null,pattern:o.pattern,symbol:o.symbol,timeframe:o.timeframe,side:String(o.side||"").toLowerCase(),
+     status:db?.status||"watching",asset_class:assetClass,entry_min:zone[0],entry_max:zone[1],
+     stop_loss:o.invalidation,take_profit_1:o.target_2r,targets_r:o.targets_r||{"2R":o.target_2r},
+     risk_reward:o.rr||2,rationale:(o.pattern||"OB + OTE")+" · "+source+" · Precio de cierre: "+(o.price??"n/d"),
+     created_at:o.activated_at||payload.updated_at,source,scanner_signal:true};
+   });
+   window.dispatchEvent(new Event("trading-signal-records-updated"));
+  }else{
+   cache.scanner=raw.map(o=>({id:"scanner:"+o.id,symbol:o.symbol,timeframe:o.timeframe,side:String(o.side||"").toLowerCase(),
+    status:"activated",asset_class:o.asset_class||"crypto",entry_min:o.entry_zone?.[0],entry_max:o.entry_zone?.[1],
+    stop_loss:o.invalidation,take_profit_1:o.target_2r,risk_reward:o.rr||2,rationale:o.pattern||"OB + OTE",
+    created_at:o.activated_at||payload.updated_at,source:o.source,scanner_signal:true}));
+  }
+  cache.scannerUpdatedAt=payload.updated_at||null;cache.scannerError=null;cache.scannerPersistError=null;
  }catch(error){
   cache.scannerError=error.message||"No se pudo leer el snapshot";
+  cache.scannerPersistError=cache.scannerError;
  }
 }
 async function loadData(){
  const tables=["trading_department_catalog","trading_agent_templates","trading_agents","trading_tasks","trading_reports","trading_watchlists","trading_opportunities","trading_paper_trades"];
- const results=await Promise.all(tables.map(t=>client.from(t).select("*").order((t==="trading_department_catalog"||t==="trading_agent_templates")?"sort_order":(t==="trading_paper_trades"?"opened_at":"created_at"),{ascending:t==="trading_department_catalog"||t==="trading_agent_templates"}).limit(150)));
+ const results=await Promise.all(tables.map(t=>client.from(t).select("*").order((t==="trading_department_catalog"||t==="trading_agent_templates")?"sort_order":(t==="trading_paper_trades"?"opened_at":"created_at"),{ascending:t==="trading_department_catalog"||t==="trading_agent_templates"}).limit(t==="trading_opportunities"?1000:150)));
  for(let i=0;i<tables.length;i++){if(results[i].error)throw results[i].error;}
  cache.departments=results[0].data||[];cache.templates=results[1].data||[];cache.agents=results[2].data||[];cache.tasks=results[3].data||[];cache.reports=results[4].data||[];cache.watch=results[5].data||[];cache.opps=results[6].data||[];cache.trades=results[7].data||[];
  await loadScannerSnapshot();
  render();
 }
+
+window.getTradingSignalStats=(pattern,timeframe,side)=>{
+ const rows=cache.opps.filter(o=>o.is_scanner_signal===true&&o.pattern===pattern&&o.timeframe===timeframe&&o.side===String(side||"").toLowerCase()
+  &&["won","lost"].includes(o.status)&&o.outcome_r!==null&&o.outcome_r!==undefined&&Number.isFinite(Number(o.outcome_r)));
+ const wins=rows.filter(o=>Number(o.outcome_r)>0).length;
+ return {sample_size:rows.length,wins,losses:rows.length-wins,
+  win_rate:rows.length>=30?100*wins/rows.length:null,
+  average_r:rows.length?rows.reduce((s,o)=>s+Number(o.outcome_r),0)/rows.length:null,min_sample:30};
+};
+window.recordScannerOutcome=async id=>{
+ const row=cache.opps.find(o=>o.id===id&&o.is_scanner_signal===true);
+ if(!row||!user)return;
+ const choice=prompt("Resultado confirmado de esta idea: escribe won, lost, invalidated o expired","won");
+ if(!["won","lost","invalidated","expired"].includes(choice))return;
+ let outcome=null;
+ if(choice==="won"||choice==="lost"){
+  const raw=prompt("Resultado neto en R (ej. 2 para +2R o -1 para -1R)");
+  if(raw===null||raw.trim()===""||!Number.isFinite(Number(raw))){alert("Para cuantificar una victoria o pérdida debes introducir el resultado en R.");return;}
+  outcome=Number(raw);
+  if((choice==="won"&&outcome<=0)||(choice==="lost"&&outcome>=0)){alert("El signo del resultado no coincide con la clasificación elegida.");return;}
+ }
+ const update={status:choice,resolved_at:new Date().toISOString(),outcome_r:outcome,updated_at:new Date().toISOString()};
+ const {error}=await client.from("trading_opportunities").update(update).eq("id",id).eq("owner_id",user.id);
+ if(error){alert("No se pudo guardar el resultado: "+error.message);return;}
+ const eventType=choice==="won"?"take_profit_1":choice==="lost"?"stop_loss":choice;
+ const {error:eventError}=await client.from("trading_opportunity_events").insert({owner_id:user.id,opportunity_id:id,event_type:eventType,outcome_r:outcome,details:{recorded_manually:true,signal_id:row.signal_id,pattern:row.pattern,timeframe:row.timeframe,side:row.side}});
+ if(eventError)alert("Resultado guardado; no se pudo añadir el evento de auditoría: "+eventError.message);
+ await loadData();
+};
+
 function renderTradingFloor(){
  const floor=$("tradingFloor");if(!floor)return;
  const depts=[...cache.departments].sort((a,b)=>a.sort_order-b.sort_order);
@@ -316,5 +381,5 @@ $("signOut").onclick=async()=>{await client.auth.signOut();user=null;await enter
 try{await startClient();await enter();}catch(e){setStatus("● ERROR DE CONEXIÓN");msg("No se pudo iniciar Trading: "+e.message,"danger");}
 </script>
 <script type="module" src="./markets.js"></script>
-<script type="module" src="./strategy-brain.js?v=ob-ote-structure-20261211b"></script>
+<script type="module" src="./strategy-brain.js?v=signal-history-20261212a"></script>
 </body></html>
