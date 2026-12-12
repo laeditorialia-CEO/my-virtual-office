@@ -61,7 +61,7 @@ function ideaImageSvg(x){
  // Los objetivos lejanos se muestran en una escala secundaria para no aplastar las velas.
  const focus=[lo,hi,stop,price,...(primary?[Number(primary[1])]:[]),...(ob||[]),...(ote||[]),...candles.flatMap(c=>[Number(c.h),Number(c.l)])].filter(Number.isFinite);
  let min=Math.min(...focus),max=Math.max(...focus);if(!(max>min)){min-=1;max+=1;}const pad=(max-min)*.13;min-=pad;max+=pad;
- const top=132,bottom=548,left=68,right=790,labelX=812,y=v=>bottom-(Number(v)-min)/(max-min)*(bottom-top);
+ const top=132,bottom=548,left=68,right=790,labelX=850,y=v=>bottom-(Number(v)-min)/(max-min)*(bottom-top);
  const fmt=n=>Number(n).toLocaleString("es-ES",{maximumFractionDigits:Number(n)<1?8:6});
  const grid=Array.from({length:6},(_,i)=>{const yy=top+i*(bottom-top)/5,val=max-i*(max-min)/5;return '<line x1="'+left+'" y1="'+yy+'" x2="'+right+'" y2="'+yy+'" stroke="#29405a" stroke-width="1"/><text x="800" y="'+(yy+4)+'" fill="#9db0c7" font-size="11">'+fmt(val)+'</text>';}).join("");
  const step=(right-left)/Math.max(candles.length,1),cw=Math.max(3,Math.min(10,step*.62));
