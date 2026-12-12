@@ -271,7 +271,7 @@ window.recordScannerOutcome=async id=>{
  const update={status:choice,resolved_at:new Date().toISOString(),outcome_r:outcome,updated_at:new Date().toISOString()};
  const {error}=await client.from("trading_opportunities").update(update).eq("id",id).eq("owner_id",user.id);
  if(error){alert("No se pudo guardar el resultado: "+error.message);return;}
- const eventType=choice==="won"?"take_profit_1":choice==="lost"?"stop_loss":choice;
+ const eventType="manual_note";
  const {error:eventError}=await client.from("trading_opportunity_events").insert({owner_id:user.id,opportunity_id:id,event_type:eventType,outcome_r:outcome,details:{recorded_manually:true,signal_id:row.signal_id,pattern:row.pattern,timeframe:row.timeframe,side:row.side}});
  if(eventError)alert("Resultado guardado; no se pudo añadir el evento de auditoría: "+eventError.message);
  await loadData();
