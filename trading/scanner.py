@@ -428,6 +428,11 @@ def main():
             # Daily and weekly frames are also part of the full market scan, even though not execution frames.
             missing_frames=[tf for tf in required_frames if tf not in bars_by_tf or len(bars_by_tf[tf])<70]
             missing_frames.extend(tf for tf in ("1d","1w") if tf not in bars_by_tf or len(bars_by_tf[tf])<1)
+            for missing_tf in missing_frames:
+                if missing_tf not in symbol_error_details.get(symbol,{}):
+                    observed=len(bars_by_tf.get(missing_tf,[]))
+                    required=70 if missing_tf in required_frames else 1
+                    symbol_error_details.setdefault(symbol,{})[missing_tf]=f"Insufficient closed candles: {observed}/{required}"
             if not missing_frames:
                 completed.add(symbol)
                 failed.pop(symbol,None)
@@ -439,6 +444,11 @@ def main():
         else:
             missing=[tf for tf in required_frames if tf not in bars_by_tf or len(bars_by_tf[tf])<70]
             missing.extend(tf for tf in ("1d","1w") if tf not in bars_by_tf or len(bars_by_tf[tf])<1)
+            for missing_tf in missing:
+                if missing_tf not in symbol_error_details.get(symbol,{}):
+                    observed=len(bars_by_tf.get(missing_tf,[]))
+                    required=70 if missing_tf in required_frames else 1
+                    symbol_error_details.setdefault(symbol,{})[missing_tf]=f"Insufficient closed candles: {observed}/{required}"
             failed[symbol]=sorted(set(symbol_errors.get(symbol,[])) | set(missing))
             if symbol_error_details.get(symbol):
                 failure_diagnostics[symbol]={**failure_diagnostics.get(symbol,{}),**symbol_error_details[symbol]}
