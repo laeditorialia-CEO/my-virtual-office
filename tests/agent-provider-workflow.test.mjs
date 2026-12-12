@@ -44,3 +44,14 @@ test("agent workflow has owner-scoped Vault access and review-only output", () =
   assert.match(html, /metadata\?\.publication_asset===true/);
   assert.match(html, /refreshCloudDeliverables\(\)/);
 });
+
+
+test("explicit Cloudflare jobs use the isolated free bridge without paid-provider fallback", () => {
+  const worker = read("../supabase/functions/mvo-job-runner/index.ts");
+  assert.match(worker, /\["gemini", "groq", "cloudflare"\]/);
+  assert.match(worker, /if \(provider !== "cloudflare"\)/);
+  assert.match(worker, /primaryProvider === "cloudflare" \? \["cloudflare"\]/);
+  assert.match(worker, /functions\/v1\/mvo-cloudflare-ai-bridge/);
+  assert.match(worker, /"apikey": serviceKey/);
+  assert.match(worker, /candidate === "cloudflare" \? result\?\.response/);
+});
