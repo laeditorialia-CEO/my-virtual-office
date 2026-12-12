@@ -32,7 +32,7 @@ function rankBestIdeas(rows){
   const stop=Number(x.invalidation),target=Number(x.targets_r?.["2R"]??x.target_2r),side=String(x.side||"").toLowerCase();
   const levelsValid=entry.length===2&&entry.every(n=>Number.isFinite(n)&&n>0)&&Number.isFinite(stop)&&stop>0&&Number.isFinite(target)&&target>0&&
    (side==="long"?stop<Math.min(...entry)&&target>Math.max(...entry):side==="short"?stop>Math.max(...entry)&&target<Math.min(...entry):false);
-  return x.mtf_gate?.passed===true&&levelsValid&&["watching","triggered","activated","active"].includes(String(x.dbStatus||x.status||"watching").toLowerCase())&&v.sample>=30&&Number.isFinite(v.winRate)&&v.winRate>=0&&v.winRate<=100&&Number.isFinite(v.expectancy)&&Number.isFinite(v.rr)&&v.rr>0;
+  return x.mtf_gate?.passed===true&&levelsValid&&["watching","triggered","activated","active"].includes(String(x.dbStatus||x.status||"watching").toLowerCase())&&v.sample>=30&&Number.isFinite(v.winRate)&&v.winRate>=0&&v.winRate<=100&&Number.isFinite(v.expectancy)&&v.expectancy>0&&Number.isFinite(v.rr)&&v.rr>0;
  });
  // Prioridad estricta: mayor probabilidad; desempate por R:R realizado y, si persiste el empate, activación más reciente.
  qualified.sort((a,b)=>b.winRate-a.winRate||b.rr-a.rr||new Date(b.x.activated_at||0)-new Date(a.x.activated_at||0));
