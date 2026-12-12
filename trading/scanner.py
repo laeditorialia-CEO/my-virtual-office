@@ -130,7 +130,7 @@ def simulate_historical_outcome(signal, data, signal_index, max_holding_bars=100
     long=str(signal.get("side","")).upper()=="LONG"
     entered=False
     last_index=min(len(data),signal_index+1+max_holding_bars)
-    for j in range(signal_index+1,last_index):
+    for j in range(max(0,signal_index),last_index):
         bar=data[j]
         entry_bar=False
         if not entered:
@@ -159,7 +159,7 @@ def backtest_symbol(symbol, tf, data, asset_class, source):
             if not signal.get("id"):continue
             key=(signal.get("pattern"),signal.get("side"))
             if end<=blocked_until.get(key,-1):continue
-            result=simulate_historical_outcome(signal,data,end)
+            result=simulate_historical_outcome(signal,data,end+1)
             if result:
                 blocked_until[key]=result["exit_index"]
                 outcomes.append({"asset_class":asset_class,"pattern":signal["pattern"],
