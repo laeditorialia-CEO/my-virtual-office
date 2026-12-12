@@ -358,7 +358,7 @@ def main():
     if same_universe:
         completed=set(prior_progress.get("completed_symbols") or [])
         attempted=set(prior_progress.get("attempted_symbols") or [])
-        failed=dict(prior_progress.get("failed_symbols") or {})
+        failed={k:v for k,v in dict(prior_progress.get("failed_symbols") or {}).items() if v}
         cycle=int(prior_progress.get("cycle",1) or 1)
         last_cycle=prior_progress.get("last_cycle")
     else:
@@ -375,33 +375,41 @@ def main():
         last_cycle=None
 
     symbol_errors={}
+    batch_frame_counts={}
     frames_succeeded=0
     for symbol in batch:
         attempted.add(symbol)
         bars_by_tf={}
+        frame_counts={}
         for tf in PHEMEX_FRAMES:
             try:
                 candles=phemex_bars(symbol,tf)
                 bars_by_tf[tf]=candles
+                frame_counts[tf]=len(candles)
                 frames_succeeded+=1
             except Exception as exc:
+                frame_counts[tf]=0
                 message=str(exc)[:180]
                 errors.append({"source":"Phemex Futures","symbol":symbol,"timeframe":tf,"error":message})
                 symbol_errors.setdefault(symbol,[]).append(tf)
             time.sleep(.12)
+        batch_frame_counts[symbol]=frame_counts
 
         required_frames=("4h","1h","15m","5m","1m")
         if all(tf in bars_by_tf and len(bars_by_tf[tf])>=70 for tf in required_frames):
             for tf in ("5m","1m"):
                 backtest_outcomes.extend(backtest_mtf_symbol(symbol,tf,bars_by_tf[tf],bars_by_tf))
             # Daily and weekly frames are also part of the full market scan, even though not execution frames.
-            if all(tf in bars_by_tf and len(bars_by_tf[tf])>=70 for tf in PHEMEX_FRAMES):
+            missing_frames=[tf for tf in required_frames if tf not in bars_by_tf or len(bars_by_tf[tf])<70]
+            missing_frames.extend(tf for tf in ("1d","1w") if tf not in bars_by_tf or len(bars_by_tf[tf])<1)
+            if not missing_frames:
                 completed.add(symbol)
                 failed.pop(symbol,None)
             else:
-                failed[symbol]=sorted(set(symbol_errors.get(symbol,[])) | {tf for tf in PHEMEX_FRAMES if tf not in bars_by_tf})
+                failed[symbol]=sorted(set(symbol_errors.get(symbol,[])) | set(missing_frames))
         else:
             missing=[tf for tf in required_frames if tf not in bars_by_tf or len(bars_by_tf[tf])<70]
+            missing.extend(tf for tf in ("1d","1w") if tf not in bars_by_tf or len(bars_by_tf[tf])<1)
             failed[symbol]=sorted(set(symbol_errors.get(symbol,[])) | set(missing))
 
         # Current signals are created only after all required MTF data is present.
@@ -464,7 +472,7 @@ def main():
              "frames_scanned":len(batch)*len(PHEMEX_FRAMES),
              "frames_succeeded":frames_succeeded,
              "phemex_symbols_scanned":len(batch),"universe_symbols":total,"scan_cursor":next_cursor,"batch_size":batch_size,
-             "coverage_complete_this_cycle":coverage_complete,"scan_progress":next_progress,
+             "coverage_complete_this_cycle":coverage_complete,"scan_progress":next_progress,"last_batch_frame_counts":batch_frame_counts,
              "opportunities":all_results,"backtest_version":2,"backtest_stats":stats,
              "backtest_sample_count":sum(int(v.get("sample_size",0)) for k,v in stats.items() if not k.startswith("strategy|")),
              "strategy_sample_count":sum(int(v.get("sample_size",0)) for k,v in stats.items() if k.startswith("strategy|")),
