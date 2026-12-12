@@ -392,6 +392,38 @@ function getBestScannerIdeas(rows){
  const unique=ranked.filter(v=>{const key=[v.o.asset_class||"crypto",v.o.symbol,v.o.timeframe,String(v.o.side||"").toLowerCase(),v.o.pattern].join("|");if(seen.has(key))return false;seen.add(key);return true;});
  return unique.slice(0,20).map(v=>({...v.o,_rankWinRate:v.winRate,_rankRR:v.rr,_rankExpectancy:v.expectancy,_rankSample:v.sample,_rankSource:v.rankSource}));
 }
+function renderTradingFloor(){
+ const floor=$("tradingFloor"),title=$("roomTitle"),desc=$("roomDesc");
+ if(!floor||!title||!desc)return;
+ const departments=Array.isArray(cache.departments)?[...cache.departments].sort((a,b)=>(Number(a.sort_order)||0)-(Number(b.sort_order)||0)):[];
+ const rooms=[
+  {name:"Dirección General",mission:"Centro de coordinación de Trading Intelligence.",hq:true},
+  {name:"Análisis Técnico",mission:"Estructura de mercado, tendencias, soportes, resistencias y patrones."},
+  {name:"Liquidez y Order Flow",mission:"Liquidez, barridos, desequilibrios y confirmación de movimientos."},
+  {name:"Estrategia y Ranking",mission:"Evalúa oportunidades con datos históricos específicos y criterios validados."},
+  {name:"Riesgo y Ejecución",mission:"Comprueba entrada, invalidación, objetivos y exposición."},
+  {name:"Datos y Backtesting",mission:"Controla calidad de datos, muestras históricas y resultados."},
+  {name:"Mercados Globales",mission:"Supervisa cripto, acciones, ETF, divisas, índices y materias primas."},
+  {name:"Auditoría",mission:"Revisa trazabilidad, consistencia y errores antes de aceptar resultados."}
+ ];
+ floor.innerHTML=rooms.map((room,index)=>{
+  const department=departments[index-1],name=department?.name||room.name;
+  return '<button type="button" class="office3d-room'+(room.hq?' hq selected':'')+'" data-trading-room="'+index+'" aria-pressed="'+(room.hq?'true':'false')+'"><strong>'+esc(name)+'</strong><small>'+esc(room.hq?'Centro de coordinación':(department?'Departamento operativo':'Área especializada'))+'</small></button>';
+ }).join("");
+ if(floor.dataset.bound!=="true"){
+  floor.addEventListener("click",event=>{
+   const button=event.target.closest("[data-trading-room]");
+   if(!button||!floor.contains(button))return;
+   floor.querySelectorAll(".office3d-room").forEach(room=>{const selected=room===button;room.classList.toggle("selected",selected);room.setAttribute("aria-pressed",selected?"true":"false");});
+   const index=Number(button.dataset.tradingRoom),room=rooms[index],department=departments[index-1];
+   title.textContent=department?.name||room?.name||"Departamento";
+   desc.textContent=department?.mission||room?.mission||"Área de Trading Intelligence.";
+  });
+  floor.dataset.bound="true";
+ }
+ title.textContent="Dirección General";
+ desc.textContent="Centro de coordinación de Trading Intelligence.";
+}
 function render(){
  const allOpps=[...getBestScannerIdeas(cache.scanner),...cache.opps.filter(o=>!o.is_scanner_signal)];
  $("sOpp").textContent=allOpps.filter(o=>["watching","triggered","activated"].includes(o.status)).length;
