@@ -20,14 +20,13 @@ function rankBestIdeas(rows){
  const qualified=(rows||[]).map(x=>{
   const st=window.getTradingSignalStats?window.getTradingSignalStats(x.pattern,x.timeframe,String(x.side||"").toLowerCase()):{sample_size:0,win_rate:null,min_sample:30};
   const rr=Number(x.rr??x.risk_reward);
-  return {x,st,rr};
- }).filter(v=>v.st&&Number(v.st.sample_size)>=30&&Number.isFinite(Number(v.st.win_rate))&&Number.isFinite(v.rr)&&v.rr>0);
   const winRate=Number(st?.win_rate);
   const expectancy=Number.isFinite(winRate)&&Number.isFinite(rr)&&rr>0?(winRate/100)*rr-(1-winRate/100):null;
   return {x,st,rr,winRate,expectancy};
  }).filter(v=>v.st&&Number(v.st.sample_size)>=30&&Number.isFinite(v.winRate)&&v.winRate>=0&&v.winRate<=100&&Number.isFinite(v.rr)&&v.rr>0&&Number.isFinite(v.expectancy));
  qualified.sort((a,b)=>b.expectancy-a.expectancy||b.winRate-a.winRate||b.rr-a.rr||new Date(b.x.activated_at||0)-new Date(a.x.activated_at||0));
  return qualified.slice(0,20).map(v=>({...v.x,_rankWinRate:v.winRate,_rankSample:Number(v.st.sample_size),_rankRR:v.rr,_rankExpectancy:v.expectancy}));
+}
 function renderTimeframeGroups(){
  if(!data||!tfGroups)return;
  const selectedTf=window.marketSelectedTimeframe;
@@ -150,7 +149,7 @@ function render(){
  const tf=window.marketSelectedTimeframe||"all";
  const candidates=(data.opportunities||[]).filter(x=>tf==="all"||x.timeframe===tf);currentRows=rankBestIdeas(candidates);
  $("scanStats").innerHTML='<div class="card"><strong>'+data.symbols_scanned+'</strong><small>Activos revisados</small></div><div class="card"><strong>'+data.frames_scanned+'</strong><small>Marcos revisados</small></div><div class="card"><strong>'+currentRows.length+'</strong><small>Ideas clasificadas · máximo 20</small></div>';
- const scanAge=Date.now()-new Date(data.updated_at).getTime();$("scanStatus").className=scanAge>600000?"notice danger":"notice";$("scanStatus").textContent="Ranking: "+currentRows.length+"/20 ideas válidas de "+candidates.length+" candidatas · mínimo 30 resultados por estrategia · orden: probabilidad descendente y después R:R. Último escaneo: "+new Date(data.updated_at).toLocaleString("es-ES")+" · hace "+Math.max(0,Math.floor(scanAge/60000))+" min · "+(data.errors?.length||0)+" errores de lectura.";
+ const scanAge=Date.now()-new Date(data.updated_at).getTime();$("scanStatus").className=scanAge>600000?"notice danger":"notice";$("scanStatus").textContent="Ranking: "+currentRows.length+"/20 ideas válidas de "+candidates.length+" candidatas · mínimo 30 resultados por estrategia · orden: expectativa combinada (probabilidad y R:R), después probabilidad y R:R. Último escaneo: "+new Date(data.updated_at).toLocaleString("es-ES")+" · hace "+Math.max(0,Math.floor(scanAge/60000))+" min · "+(data.errors?.length||0)+" errores de lectura.";
  if(!currentRows.length){
   const visibleCandidates=candidates.slice(0,20);
   currentRows=visibleCandidates;
