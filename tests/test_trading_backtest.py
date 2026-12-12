@@ -50,13 +50,26 @@ class HistoricalBacktestTests(unittest.TestCase):
             {"asset_class":"crypto","pattern":"OB","timeframe":"1h","side":"long","outcome":"won","outcome_r":2},
         ]
         stats = summarize_backtests(rows)
-        self.assertIn("crypto|BTCUSDT|OB|1h|long", stats)\n        self.assertIn("crypto|ETHUSDT|OB|1h|long", stats)\n        aggregated = aggregate_strategy_stats(stats)
+        self.assertIn("crypto|BTCUSDT|OB|1h|long", stats)
+        self.assertIn("crypto|ETHUSDT|OB|1h|long", stats)
+        aggregated = aggregate_strategy_stats(stats)
         self.assertIn("strategy|OB|1h|long", aggregated)
         self.assertEqual(stats["crypto|BTCUSDT|OB|1h|long"]["sample_size"], 1)
         self.assertEqual(stats["crypto|ETHUSDT|OB|1h|long"]["sample_size"], 1)
         self.assertEqual(aggregated["strategy|OB|1h|long"]["sample_size"], 2)
 
-    def test_strategy_stats_aggregate_across_contracts(self):\n        per_symbol = {\n            "crypto|BTCUSDT|OB|1h|long": {"sample_size": 20, "wins": 12, "losses": 8, "average_r": 0.2, "realized_rr": 2.0},\n            "crypto|ETHUSDT|OB|1h|long": {"sample_size": 15, "wins": 6, "losses": 9, "average_r": -0.1, "realized_rr": 2.0},\n        }\n        grouped = aggregate_strategy_stats(per_symbol)["strategy|OB|1h|long"]\n        self.assertEqual(grouped["sample_size"], 35)\n        self.assertEqual(grouped["wins"], 18)\n        self.assertEqual(grouped["losses"], 17)\n        self.assertEqual(grouped["contracts_contributing"], 2)\n\n    def test_backtest_summary_uses_completed_samples_only(self):
+    def test_strategy_stats_aggregate_across_contracts(self):
+        per_symbol = {
+            "crypto|BTCUSDT|OB|1h|long": {"sample_size": 20, "wins": 12, "losses": 8, "average_r": 0.2, "realized_rr": 2.0},
+            "crypto|ETHUSDT|OB|1h|long": {"sample_size": 15, "wins": 6, "losses": 9, "average_r": -0.1, "realized_rr": 2.0},
+        }
+        grouped = aggregate_strategy_stats(per_symbol)["strategy|OB|1h|long"]
+        self.assertEqual(grouped["sample_size"], 35)
+        self.assertEqual(grouped["wins"], 18)
+        self.assertEqual(grouped["losses"], 17)
+        self.assertEqual(grouped["contracts_contributing"], 2)
+
+    def test_backtest_summary_uses_completed_samples_only(self):
         stats = summarize_backtests([
             {"asset_class": "crypto", "pattern": "OB + OTE directo", "timeframe": "1h",
              "side": "long", "symbol": "BTCUSDT", "outcome": "won", "outcome_r": 2.0},
@@ -67,6 +80,28 @@ class HistoricalBacktestTests(unittest.TestCase):
         self.assertEqual(item["sample_size"], 2)
         self.assertEqual(item["win_rate"], 50.0)
         self.assertEqual(item["realized_rr"], 2.0)
+
+
+class MultiTimeframeGateTests(unittest.TestCase):
+    def make_bars(self, count, base, drift, interval_ms):
+        rows=[]
+        for i in range(count):
+            close=base+i*drift
+            rows.append({"t":i*interval_ms,"o":close-drift*.4,"h":close+abs(drift)*.5+0.01,"l":close-abs(drift)*.5-0.01,"c":close,"close_time":i*interval_ms+interval_ms-1})
+        return rows
+
+    def test_gate_blocks_missing_or_misaligned_context(self):
+        bars={"4h":self.make_bars(80,100,1,14400000),"1h":self.make_bars(80,100,-1,3600000),"15m":self.make_bars(80,100,1,900000)}
+        self.assertFalse(evaluate_mtf_gate(bars,"LONG")["passed"])
+
+    def test_gate_passes_aligned_context_and_15m_bos(self):
+        bars={"4h":self.make_bars(80,100,1,14400000),"1h":self.make_bars(80,100,1,3600000),"15m":self.make_bars(80,100,1,900000)}
+        result=evaluate_mtf_gate(bars,"LONG")
+        self.assertTrue(result["passed"])
+        self.assertIn("BOS alcista",result["confirmation_15m"])
+
+    def test_gate_rejects_invalid_execution_direction(self):
+        self.assertFalse(evaluate_mtf_gate({},"FLAT")["passed"])
 
 
 if __name__ == "__main__":
