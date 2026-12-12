@@ -229,6 +229,7 @@ async function loadScannerSnapshot(){
   const response=await fetch("./data/opportunities.json?ts="+Date.now(),{cache:"no-store"});
   if(!response.ok)throw new Error("HTTP "+response.status);
   const payload=await response.json();
+  window.tradingBacktestStats=payload.backtest_stats||{};
   const raw=(payload.opportunities||[]).filter(o=>o&&o.id&&o.symbol&&o.timeframe&&o.side);
   if(client&&user&&raw.length){
    const rows=raw.map(o=>{
@@ -353,89 +354,19 @@ window.addEventListener("trading-top20-membership",async event=>{
 
 function getBestScannerIdeas(rows){
  const ranked=(rows||[]).map(o=>{
-  const st=window.getTradingSignalStats?window.getTradingSignalStats(o.pattern,o.timeframe,String(o.side||"").toLowerCase(),o.symbol):null;
-  return {o,st};
- }).filter(v=>["watching","triggered","activated","active"].includes(String(v.o.status||"watching").toLowerCase())&&v.st&&Number(v.st.sample_size)>=30&&Number.isFinite(Number(v.st.win_rate))&&Number.isFinite(Number(v.st.average_r))&&Number.isFinite(Number(v.st.realized_rr))&&Number(v.st.realized_rr)>0);
- // Prioridad estricta: probabilidad histórica; desempate por R:R realizado y después expectativa.
- ranked.sort((a,b)=>Number(b.st.win_rate)-Number(a.st.win_rate)||Number(b.st.realized_rr)-Number(a.st.realized_rr)||Number(b.st.average_r)-Number(a.st.average_r)||new Date(b.o.activated_at||b.o.created_at||0)-new Date(a.o.activated_at||a.o.created_at||0));
- return ranked.slice(0,20).map(v=>({...v.o,_rankWinRate:Number(v.st.win_rate),_rankRR:Number(v.st.realized_rr),_rankExpectancy:Number(v.st.average_r),_rankSample:Number(v.st.sample_size)}));
+  const st=window.getTradingSignalStats?window.getTradingSignalStats(o.pattern,o.timeframe,String(o.side||"").toLowerCase(),o.symbol):{sample_size:0};
+  const key=[o.asset_class||"crypto",o.pattern,o.timeframe,String(o.side||"").toLowerCase()].join("|");
+  const bt=window.tradingBacktestStats?.[key]||null;
+  const liveSample=Number(st?.sample_size||0),liveWin=Number(st?.win_rate),liveRR=Number(st?.realized_rr),liveExp=Number(st?.average_r);
+  const useLive=liveSample>=30&&Number.isFinite(liveWin)&&Number.isFinite(liveRR)&&liveRR>0&&Number.isFinite(liveExp);
+  const sample=useLive?liveSample:Number(bt?.sample_size||0);
+  const winRate=useLive?liveWin:Number(bt?.win_rate),rr=useLive?liveRR:Number(bt?.realized_rr),expectancy=useLive?liveExp:Number(bt?.average_r);
+  return {o,sample,winRate,rr,expectancy,rankSource:useLive?"live":"backtest"};
+ }).filter(v=>["watching","triggered","activated","active"].includes(String(v.o.dbStatus||v.o.status||"watching").toLowerCase())&&v.sample>=30&&Number.isFinite(v.winRate)&&v.winRate>=0&&v.winRate<=100&&Number.isFinite(v.rr)&&v.rr>0&&Number.isFinite(v.expectancy));
+ ranked.sort((a,b)=>b.winRate-a.winRate||b.rr-a.rr||b.expectancy-a.expectancy);
+ return ranked.slice(0,20).map(v=>({...v.o,_rankWinRate:v.winRate,_rankRR:v.rr,_rankExpectancy:v.expectancy,_rankSample:v.sample,_rankSource:v.rankSource}));
 }
-window.getTradingSignalStats=(pattern,timeframe,side,symbol)=>{
- const rows=cache.top20History.filter(o=>o.pattern===pattern&&o.timeframe===timeframe&&o.side===String(side||"").toLowerCase()&&String(o.symbol||"").toUpperCase()===String(symbol||"").toUpperCase()
-  &&["won","lost"].includes(o.outcome)&&o.outcome_r!==null&&o.outcome_r!==undefined&&Number.isFinite(Number(o.outcome_r))&&Number(o.outcome_r)!==0);
- const winning=rows.filter(o=>Number(o.outcome_r)>0),losing=rows.filter(o=>Number(o.outcome_r)<0);
- const wins=winning.length,losses=losing.length;
- const averageWinR=wins?winning.reduce((sum,o)=>sum+Number(o.outcome_r),0)/wins:null;
- const averageLossR=losses?Math.abs(losing.reduce((sum,o)=>sum+Number(o.outcome_r),0)/losses):null;
- const averageR=rows.length?rows.reduce((sum,o)=>sum+Number(o.outcome_r),0)/rows.length:null;
- return {sample_size:rows.length,wins,losses,
-  win_rate:rows.length>=30?100*wins/rows.length:null,
-  average_r:rows.length>=30?averageR:null,average_win_r:averageWinR,average_loss_r:averageLossR,
-  realized_rr:averageWinR!==null&&averageLossR>0?averageWinR/averageLossR:null,min_sample:30};
-};
-window.recordScannerOutcome=async id=>{
- const row=cache.opps.find(o=>o.id===id&&o.is_scanner_signal===true);
- if(!row||!user)return;
- if(row.top20_active!==true){alert("Solo se registra el desenlace de una operación que pertenece al Top 20 activo. Las ideas desplazadas no pasan al historial.");return;}
- const choice=prompt("Resultado confirmado: escribe won (Take Profit) o lost (Stop Loss)","won");
- if(!["won","lost"].includes(choice))return;
- let outcome=null;
- if(choice==="won"||choice==="lost"){
-  const raw=prompt("Resultado neto en R (ej. 2 para +2R o -1 para -1R)");
-  if(raw===null||raw.trim()===""||!Number.isFinite(Number(raw))){alert("Para cuantificar una victoria o pérdida debes introducir el resultado en R.");return;}
-  outcome=Number(raw);
-  if((choice==="won"&&outcome<=0)||(choice==="lost"&&outcome>=0)){alert("El signo del resultado no coincide con la clasificación elegida.");return;}
- }
- const update={status:choice,resolved_at:new Date().toISOString(),outcome_r:outcome,updated_at:new Date().toISOString()};
- const {error}=await client.from("trading_opportunities").update(update).eq("id",id).eq("owner_id",user.id);
- if(error){alert("No se pudo guardar el resultado: "+error.message);return;}
- const eventType="outcome_confirmed";
- const {error:eventError}=await client.from("trading_opportunity_events").insert({owner_id:user.id,opportunity_id:id,event_type:eventType,outcome_r:outcome,details:{recorded_manually:true,signal_id:row.signal_id,pattern:row.pattern,timeframe:row.timeframe,side:row.side,was_top20:row.top20_active===true,top20_rank:row.top20_rank??null}});
- if(eventError)alert("Resultado guardado; no se pudo añadir el evento de auditoría: "+eventError.message);
- await loadData();
-};
-
-function renderTradingFloor(){
- const floor=$("tradingFloor");if(!floor)return;
- const depts=[...cache.departments].sort((a,b)=>a.sort_order-b.sort_order);
- floor.innerHTML=depts.map((d,i)=>'<button type="button" class="office3d-room '+(i===0?'hq ':'')+(i===0?'selected':'')+'" data-room="'+esc(d.code)+'"><strong>'+esc(d.name)+'</strong><small>Área operativa</small></button>').join("");
- floor.querySelectorAll("[data-room]").forEach(b=>b.onclick=()=>{
-  const d=depts.find(x=>x.code===b.dataset.room);if(!d)return;
-  if(/mercad|market|an[aá]lisis|analysis|opportunit|oportunid/i.test(String(d.code||"")+" "+String(d.name||""))){openMarketAnalysis();return;}
-  floor.querySelectorAll(".office3d-room").forEach(x=>x.classList.toggle("selected",x===b));
-  $("roomTitle").textContent=d.name;$("roomDesc").textContent=d.mission+" · "+d.scope;
-  $("departmentWorkspaceTitle").textContent=d.name;$("departmentWorkspaceMission").textContent=(d.mission||"")+(d.scope?" · "+d.scope:"");
-  const agents=cache.agents.filter(a=>a.department_code===d.code||a.department_id===d.id||a.department===d.code),tasks=cache.tasks.filter(t=>t.department_code===d.code||t.department_id===d.id||t.department===d.code);
-  $("departmentWorkspaceAgents").innerHTML=agents.length?agents.map(a=>'<div class="card"><strong>'+esc(a.display_name)+'</strong><small>'+esc(a.status||"Sin estado")+'</small></div>').join(""):'<div class="empty">No hay empleados asignados explícitamente a este departamento.</div>';
-  $("departmentWorkspaceTasks").innerHTML=tasks.length?tasks.map(t=>'<div class="item"><strong>'+esc(t.title)+'</strong><span class="tag">'+esc(t.status)+'</span><p>'+esc(t.description||"")+'</p></div>').join(""):'<div class="empty">No hay tareas vinculadas explícitamente a este departamento.</div>';
-  $("departmentWorkspace").classList.remove("hidden");tab("team");
- });
- const first=depts[0];if(first){$("roomTitle").textContent=first.name;$("roomDesc").textContent=first.mission+" · "+first.scope;}
-}
-function renderPerformance(){
- const done=cache.opps.filter(o=>["won","lost"].includes(o.status)&&o.outcome_r!==null&&o.outcome_r!==undefined&&Number.isFinite(Number(o.outcome_r))).sort((a,b)=>new Date(a.resolved_at||a.created_at)-new Date(b.resolved_at||b.created_at));
- if(!done.length){$("performanceSummary").innerHTML='<div class="empty">Todavía no hay resultados cuantificados. Registra el resultado y el R de cada oportunidad para construir estadísticas reales.</div>';return;}
- const wins=done.filter(o=>Number(o.outcome_r)>0),losses=done.filter(o=>Number(o.outcome_r)<0);
- const grossWin=wins.reduce((s,o)=>s+Number(o.outcome_r),0),grossLoss=Math.abs(losses.reduce((s,o)=>s+Number(o.outcome_r),0));
- const net=grossWin-grossLoss,winRate=100*wins.length/done.length,avg=net/done.length;
- let equity=0,peak=0,maxDd=0;for(const o of done){equity+=Number(o.outcome_r);peak=Math.max(peak,equity);maxDd=Math.max(maxDd,peak-equity);}
- const byTf={};for(const o of done){const k=o.timeframe||"n/d";(byTf[k]??=[]).push(o);}
- const fmt=n=>Number(n).toFixed(2);
- $("performanceSummary").innerHTML='<div class="grid"><div class="card"><strong>'+done.length+'</strong><small>Resultados cuantificados</small></div><div class="card"><strong>'+fmt(winRate)+'%</strong><small>Porcentaje de acierto</small></div><div class="card"><strong class="'+(net>=0?'good':'bad')+'">'+(net>0?'+':'')+fmt(net)+'R</strong><small>Resultado neto acumulado</small></div><div class="card"><strong>'+(grossLoss?fmt(grossWin/grossLoss):(grossWin>0?"∞":"—"))+'</strong><small>Profit factor '+(grossLoss?'':'(sin pérdidas registradas)')+'</small></div><div class="card"><strong>'+fmt(avg)+'R</strong><small>Esperanza media por operación</small></div><div class="card"><strong>'+fmt(maxDd)+'R</strong><small>Drawdown máximo en R</small></div></div><div class="item"><strong>Resultados por temporalidad</strong><p>'+Object.entries(byTf).sort((a,b)=>(order[a[0]]??9)-(order[b[0]]??9)).map(([tf,items])=>tfLabel[tf]||tf).join(" · ")+'</p>'+Object.entries(byTf).sort((a,b)=>(order[a[0]]??9)-(order[b[0]]??9)).map(([tf,items])=>'<p>'+esc(tfLabel[tf]||tf)+': '+items.filter(x=>Number(x.outcome_r)>0).length+'/'+items.length+' aciertos · '+(items.reduce((s,x)=>s+Number(x.outcome_r),0)>0?'+':'')+fmt(items.reduce((s,x)=>s+Number(x.outcome_r),0))+'R</p>').join("")+'</div><p class="small muted">Métricas calculadas solo con resultados registrados y cuantificados. No representan una tasa futura ni garantizan rentabilidad. Revisa el tamaño de muestra antes de cambiar una estrategia.</p>';
-}
-function renderDiary(){
- const open=cache.trades.filter(t=>t.status==="open").sort((a,b)=>new Date(b.opened_at)-new Date(a.opened_at));
- const closed=cache.trades.filter(t=>t.status!=="open").sort((a,b)=>new Date(b.closed_at||b.opened_at)-new Date(a.closed_at||a.opened_at));
- $("diaryOpenCount").textContent=open.length+" abiertas";
- const card=t=>{
-  const thesis=t.thesis||{},url=typeof thesis.screenshot_url==="string"&&/^https:\/\//i.test(thesis.screenshot_url)?thesis.screenshot_url:null;
-  return '<article class="item"><div class="item-head"><strong>'+esc(t.symbol)+' · '+esc(t.side.toUpperCase())+'</strong><span class="tag">'+esc(t.status)+'</span></div><p>Entrada: '+esc(t.entry_price??"—")+' · Salida: '+esc(t.exit_price??"Pendiente")+' · Cantidad: '+esc(t.quantity??"—")+'</p><p>Setup: '+esc(thesis.setup||"No indicado")+' · Stop: '+esc(thesis.stop_loss??"—")+' · Comisiones: '+esc(t.fees??0)+'</p><p>'+esc(thesis.notes||"Sin tesis registrada.")+'</p>'+(url?'<p><a href="'+esc(url)+'" target="_blank" rel="noopener">Abrir captura</a></p>':"")+(t.status==="open"?'<button class="btn secondary" data-close-paper="'+esc(t.id)+'">Cerrar operación y calcular resultado</button>':'<p>Resultado neto registrado: '+esc(t.pnl??"—")+'</p>')+'</article>';
- };
- $("diaryOpenList").innerHTML=open.length?open.map(card).join(""):'<div class="empty">No hay operaciones abiertas en el diario.</div>';
- $("diaryClosedList").innerHTML=closed.length?closed.map(card).join(""):'<div class="empty">Todavía no hay operaciones cerradas.</div>';
-}
-function render(){
- const allOpps=[...getBestScannerIdeas(cache.scanner),...cache.opps.filter(o=>!o.is_scanner_signal)];
+const allOpps=[...getBestScannerIdeas(cache.scanner),...cache.opps.filter(o=>!o.is_scanner_signal)];
  $("sOpp").textContent=allOpps.filter(o=>["watching","triggered","activated"].includes(o.status)).length;
  $("sAgents").textContent=cache.agents.length;
  $("sTasks").textContent=cache.tasks.filter(t=>!["completed","cancelled","failed"].includes(t.status)).length;
