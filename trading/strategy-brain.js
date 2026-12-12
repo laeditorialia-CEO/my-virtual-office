@@ -18,13 +18,18 @@ let data=null,currentRows=[];
 let groupedRows=[];
 function rankBestIdeas(rows){
  const qualified=(rows||[]).map(x=>{
-  const st=window.getTradingSignalStats?window.getTradingSignalStats(x.pattern,x.timeframe,String(x.side||"").toLowerCase(),x.symbol):{sample_size:0,win_rate:null,average_r:null,realized_rr:null,min_sample:30};
-  const winRate=Number(st?.win_rate),expectancy=Number(st?.average_r),rr=Number(st?.realized_rr);
-  return {x,st,rr,winRate,expectancy};
- }).filter(v=>["watching","triggered","activated","active"].includes(String(v.x.dbStatus||v.x.status||"watching").toLowerCase())&&v.st&&Number(v.st.sample_size)>=30&&Number.isFinite(v.winRate)&&v.winRate>=0&&v.winRate<=100&&Number.isFinite(v.expectancy)&&Number.isFinite(v.rr)&&v.rr>0);
- // Prioridad estricta: mayor probabilidad histórica; desempate por R:R realizado y después expectativa.
+  const st=window.getTradingSignalStats?window.getTradingSignalStats(x.pattern,x.timeframe,String(x.side||"").toLowerCase(),x.symbol):{sample_size:0};
+  const key=[x.asset_class||"crypto",x.pattern,x.timeframe,String(x.side||"").toLowerCase()].join("|");
+  const bt=data?.backtest_stats?.[key]||null;
+  const liveSample=Number(st?.sample_size||0),liveWin=Number(st?.win_rate),liveRR=Number(st?.realized_rr),liveExp=Number(st?.average_r);
+  const useLive=liveSample>=30&&Number.isFinite(liveWin)&&Number.isFinite(liveRR)&&liveRR>0&&Number.isFinite(liveExp);
+  const sample=useLive?liveSample:Number(bt?.sample_size||0);
+  const winRate=useLive?liveWin:Number(bt?.win_rate),rr=useLive?liveRR:Number(bt?.realized_rr),expectancy=useLive?liveExp:Number(bt?.average_r);
+  return {x,st,sample,winRate,rr,expectancy,rankSource:useLive?"live":"backtest"};
+ }).filter(v=>["watching","triggered","activated","active"].includes(String(v.x.dbStatus||v.x.status||"watching").toLowerCase())&&v.sample>=30&&Number.isFinite(v.winRate)&&v.winRate>=0&&v.winRate<=100&&Number.isFinite(v.expectancy)&&Number.isFinite(v.rr)&&v.rr>0);
+ // Prioridad estricta: mayor probabilidad; desempate por R:R realizado y después expectativa.
  qualified.sort((a,b)=>b.winRate-a.winRate||b.rr-a.rr||b.expectancy-a.expectancy||new Date(b.x.activated_at||0)-new Date(a.x.activated_at||0));
- return qualified.slice(0,20).map(v=>({...v.x,_rankWinRate:v.winRate,_rankSample:Number(v.st.sample_size),_rankRR:v.rr,_rankExpectancy:v.expectancy}));
+ return qualified.slice(0,20).map(v=>({...v.x,_rankWinRate:v.winRate,_rankSample:v.sample,_rankRR:v.rr,_rankExpectancy:v.expectancy,_rankSource:v.rankSource}));
 }
 function renderTimeframeGroups(){
  if(!data||!tfGroups)return;
@@ -40,10 +45,10 @@ function renderTimeframeGroups(){
    const index=groupedRows.push(x)-1;
    const metrics=tradeMetrics(x),targetSummary=metrics.targets.map(t=>t.label+': '+fmt(t.value)+' · movimiento '+pct(t.reward)+' · R:R 1:'+(t.rr===null?'—':t.rr.toFixed(2))).join(' | ');
    const isValidated=Number.isFinite(Number(x._rankWinRate))&&Number(x._rankSample)>=30;
-   const statusLine=isValidated?'Acierto realizado: '+x._rankWinRate.toFixed(1)+'% (n='+x._rankSample+') · R:R medio realizado 1:'+Number(x._rankRR).toFixed(2)+' · expectativa '+Number(x._rankExpectancy).toFixed(2)+'R/op':'CANDIDATA · Probabilidad histórica no validada · R:R objetivo 1:'+Number(x.rr??x.risk_reward).toFixed(2);
+   const statusLine=isValidated?(x._rankSource==='live'?'Acierto real Top 20: ':'Backtest histórico: ')+x._rankWinRate.toFixed(1)+'% (n='+x._rankSample+') · R:R 1:'+Number(x._rankRR).toFixed(2)+' · expectativa '+Number(x._rankExpectancy).toFixed(2)+'R/op:'CANDIDATA · Probabilidad histórica no validada · R:R objetivo 1:'+Number(x.rr??x.risk_reward).toFixed(2);
    return '<button type="button" class="timeframe-idea" data-timeframe-idea="'+index+'" ><strong>#'+(rank+1)+' · '+safe(x.symbol)+' · '+safe(x.side)+'</strong><small>'+safe(x.pattern)+' · '+new Date(x.activated_at).toLocaleString("es-ES")+'</small><small>Entrada: '+fmt(x.entry_reference??(Array.isArray(x.entry_zone)?(Number(x.entry_zone[0])+Number(x.entry_zone[1]))/2:x.price))+' · SL: '+fmt(x.invalidation)+' · distancia entrada→SL: '+pct(metrics.risk)+'</small><small>Take Profits: '+safe(targetSummary||'Sin objetivos')+'</small><small>'+safe(statusLine)+'</small></button>';
   }).join("");
-  return '<section class="timeframe-idea-group"><div class="timeframe-idea-head"><strong>'+safe(timeframeNames[tf])+'</strong><span class="tag">'+rows.length+' '+(rows.length===1?'idea':'ideas')+'</span></div><div class="timeframe-idea-list">'+(cards||'<div class="timeframe-idea-empty">No hay ideas con al menos 30 resultados históricos confirmados en esta temporalidad. No se rellenan puestos con candidatas sin probabilidad validada.</div>')+'</div></section>';
+  return '<section class="timeframe-idea-group"><div class="timeframe-idea-head"><strong>'+safe(timeframeNames[tf])+'</strong><span class="tag">'+rows.length+' '+(rows.length===1?'idea':'ideas')+'</span></div><div class="timeframe-idea-list">'+(cards||'<div class="timeframe-idea-empty">No hay ideas con al menos 30 muestras históricas de backtest o resultados reales en esta temporalidad. No se rellenan puestos con probabilidades inventadas.</div>')+'</div></section>';
  }).join("");
 }
 tfGroups.addEventListener("click",e=>{
@@ -162,7 +167,7 @@ function render(){
  $("scanStats").innerHTML='<div class="card"><strong>'+data.symbols_scanned+'</strong><small>Activos revisados</small></div><div class="card"><strong>'+data.frames_scanned+'</strong><small>Marcos revisados</small></div><div class="card"><strong>'+currentRows.length+'</strong><small>Ideas clasificadas · máximo 20</small></div>';
  const scanAge=Date.now()-new Date(data.updated_at).getTime();$("scanStatus").className=scanAge>600000?"notice danger":"notice";$("scanStatus").textContent="Ranking: "+currentRows.length+"/20 ideas válidas de "+candidates.length+" candidatas · mínimo 30 resultados por estrategia · orden: mayor probabilidad histórica; desempate por mayor R:R realizado y después expectativa. Último escaneo: "+new Date(data.updated_at).toLocaleString("es-ES")+" · hace "+Math.max(0,Math.floor(scanAge/60000))+" min · "+(data.errors?.length||0)+" errores de lectura.";
  if(!currentRows.length){
-  $("scanList").innerHTML='<div class="notice">Todavía no hay 20 ideas que cumplan los criterios de clasificación: mínimo 30 operaciones cerradas y verificadas para calcular una probabilidad histórica por activo, patrón, temporalidad y dirección. Las candidatas sin muestra suficiente no se presentan como parte del Top 20 ni se registran como operaciones completadas.</div><div class="empty">No hay ideas validadas disponibles para el Top 20 en este momento. El ranking se actualizará cuando existan resultados verificables.</div>';
+  $("scanList").innerHTML='<div class="notice">Todavía no hay 20 ideas que cumplan los criterios: mínimo 30 muestras de backtest OHLC o resultados reales del Top 20 para estimar la probabilidad por clase de activo, patrón, temporalidad y dirección. Las candidatas sin muestra suficiente no se presentan como parte del Top 20.</div><div class="empty">No hay ideas validadas disponibles para el Top 20 en este momento. El ranking se actualizará cuando existan resultados verificables.</div>';
   detail.classList.add("hidden");$("scanList").classList.remove("hidden");return;
  }
  $("scanList").innerHTML=currentRows.map((x,i)=>{const perf="Acierto realizado "+x._rankWinRate.toFixed(1)+"% · R:R medio realizado 1:"+x._rankRR.toFixed(2)+" · expectativa real "+(x._rankExpectancy>=0?"+":"")+x._rankExpectancy.toFixed(2)+"R/operación · n="+x._rankSample,metrics=tradeMetrics(x),targetSummary=metrics.targets.map(t=>t.label+': '+fmt(t.value)+' · movimiento '+pct(t.reward)+' · R:R 1:'+(t.rr===null?'—':t.rr.toFixed(2))).join(' | ');return '<article class="item idea-card" role="button" tabindex="0" data-idea="'+i+'"><div class="item-head"><div><strong>'+safe(x.symbol)+' · '+safe(x.side)+'</strong><div class="small muted">'+safe(x.timeframe)+' · '+safe(x.pattern)+'</div></div><span class="tag">'+new Date(x.activated_at).toLocaleTimeString("es-ES")+'</span></div><p>Entrada: '+fmt(x.entry_zone[0])+' – '+fmt(x.entry_zone[1])+' · Stop Loss: '+fmt(x.invalidation)+' · distancia entrada→SL: '+pct(metrics.risk)+'</p><p>Take Profits: '+safe(targetSummary||'Sin objetivos registrados')+'</p><div class="small muted">'+new Date(x.activated_at).toLocaleString("es-ES")+' · '+safe(x.source)+'</div><div class="small muted">'+safe(perf)+'</div><div class="small good" style="margin-top:7px">Abrir ficha y gráfico específico de esta operativa →</div></article>';}).join("");
