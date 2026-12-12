@@ -107,15 +107,25 @@ Deno.serve(async(req:Request)=>{
     const rows=await allRows("trading_opportunities?is_scanner_signal=eq.true&select=*"),history=await allRows("trading_top20_history?select=*");
     const summaries=new Map<string,any>();
     for(const h of history){const key=[h.owner_id,h.pattern,h.timeframe,h.side,h.symbol].join("|"),s=summaries.get(key)||{wins:[],losses:[]};(h.outcome==="won"?s.wins:s.losses).push(Number(h.outcome_r));summaries.set(key,s);}
+    const backtestStats=snapshot.backtest_stats||{};
     const ownersAll=[...new Set(rows.map((r:any)=>r.owner_id))];let rankedTotal=0,monitorErrors=0;
     for(const ownerId of ownersAll){
       const candidates=rows.filter((r:any)=>r.owner_id===ownerId&&["watching","triggered"].includes(r.status));
       const ranked=candidates.map((o:any)=>{
         const s=summaries.get([ownerId,o.pattern,o.timeframe,o.side,o.symbol].join("|"));
-        if(!s||s.wins.length+s.losses.length<30||!s.losses.length)return null;
-        const winRate=100*s.wins.length/(s.wins.length+s.losses.length),avgWin=s.wins.reduce((a:number,b:number)=>a+b,0)/s.wins.length;
-        const avgLoss=Math.abs(s.losses.reduce((a:number,b:number)=>a+b,0)/s.losses.length),rr=avgLoss>0?avgWin/avgLoss:0;
-        return rr>0?{o,winRate,rr}:null;
+        let winRate:number,rr:number;
+        if(s&&s.wins.length+s.losses.length>=30&&s.losses.length){
+          winRate=100*s.wins.length/(s.wins.length+s.losses.length);
+          const avgWin=s.wins.reduce((a:number,b:number)=>a+b,0)/s.wins.length;
+          const avgLoss=Math.abs(s.losses.reduce((a:number,b:number)=>a+b,0)/s.losses.length);
+          rr=avgLoss>0?avgWin/avgLoss:0;
+        }else{
+          const key=[o.asset_class||"crypto",o.pattern,o.timeframe,o.side].join("|");
+          const bt=backtestStats[key];
+          if(!bt||Number(bt.sample_size)<30)return null;
+          winRate=Number(bt.win_rate);rr=Number(bt.realized_rr);
+        }
+        return Number.isFinite(winRate)&&winRate>=0&&winRate<=100&&Number.isFinite(rr)&&rr>0?{o,winRate,rr}:null;
       }).filter(Boolean).sort((a:any,b:any)=>b.winRate-a.winRate||b.rr-a.rr).slice(0,20);
       const rankedIds=new Map(ranked.map((v:any,i:number)=>[v.o.id,{rank:i+1,probability:v.winRate,rr:v.rr}]));
       for(const row of candidates){
