@@ -28,7 +28,7 @@ function rankBestIdeas(rows){
   return {x,st,sample,winRate,rr,expectancy,rankSource:useLive?"live":"backtest"};
  }).filter(v=>["watching","triggered","activated","active"].includes(String(v.x.dbStatus||v.x.status||"watching").toLowerCase())&&v.sample>=30&&Number.isFinite(v.winRate)&&v.winRate>=0&&v.winRate<=100&&Number.isFinite(v.expectancy)&&Number.isFinite(v.rr)&&v.rr>0);
  // Prioridad estricta: mayor probabilidad; desempate por R:R realizado y después expectativa.
- qualified.sort((a,b)=>b.winRate-a.winRate||b.rr-a.rr||b.expectancy-a.expectancy||new Date(b.x.activated_at||0)-new Date(a.x.activated_at||0));
+ qualified.sort((a,b)=>b.winRate-a.winRate||b.rr-a.rr||new Date(b.x.activated_at||0)-new Date(a.x.activated_at||0));
  const seen=new Set();
  const unique=qualified.filter(v=>{const key=[v.x.asset_class||"crypto",v.x.symbol,v.x.timeframe,String(v.x.side||"").toLowerCase(),v.x.pattern].join("|");if(seen.has(key))return false;seen.add(key);return true;});
  return unique.slice(0,20).map(v=>({...v.x,_rankWinRate:v.winRate,_rankSample:v.sample,_rankRR:v.rr,_rankExpectancy:v.expectancy,_rankSource:v.rankSource}));
