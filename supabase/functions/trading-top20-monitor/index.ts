@@ -75,7 +75,10 @@ async function monitorSignal(row:any){
       return;
     }
   }
-  const last=bars.length?new Date(bars[bars.length-1].t+59_999).toISOString():new Date().toISOString();
+  // A provider outage or empty response is not evidence that time was monitored.
+  // Never advance the cursor without valid candles: doing so can skip missed SL/TP touches.
+  if(!bars.length)return;
+  const last=new Date(bars[bars.length-1].t+59_999).toISOString();
   const q=new URLSearchParams({id:`eq.${row.id}`,owner_id:`eq.${row.owner_id}`,status:`eq.${status}`});
   await rest(`trading_opportunities?${q}`,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({monitor_checked_at:last,updated_at:new Date().toISOString()})});
 }
@@ -118,6 +121,11 @@ Deno.serve(async(req:Request)=>{
       }
       const candidates=rows.filter((r:any)=>r.owner_id===ownerId&&snapshotIds.has(String(r.signal_id))&&["watching","triggered"].includes(r.status));
       const rankedSorted=candidates.map((o:any)=>{
+        const entryMin=Number(o.entry_min),entryMax=Number(o.entry_max),stop=Number(o.stop_loss),target=Number(o.take_profit_1);
+        const levelsValid=[entryMin,entryMax,stop,target].every(Number.isFinite)&&entryMin>0&&entryMax>0&&stop>0&&target>0&&
+          (o.side==="long"?stop<Math.min(entryMin,entryMax)&&target>Math.max(entryMin,entryMax):
+           o.side==="short"?stop>Math.max(entryMin,entryMax)&&target<Math.min(entryMin,entryMax):false);
+        if(!levelsValid)return null;
         const s=summaries.get([ownerId,o.pattern,o.timeframe,o.side,o.symbol].join("|"));
         let winRate:number,rr:number,expectancy:number,rankSource:string,sampleSize:number;
         if(s&&s.wins.length+s.losses.length>=30&&s.losses.length){
