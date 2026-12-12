@@ -298,7 +298,7 @@ function getBestScannerIdeas(rows){
 }
 window.getTradingSignalStats=(pattern,timeframe,side)=>{
  const rows=cache.opps.filter(o=>o.is_scanner_signal===true&&o.pattern===pattern&&o.timeframe===timeframe&&o.side===String(side||"").toLowerCase()
-  &&["won","lost"].includes(o.status)&&o.outcome_r!==null&&o.outcome_r!==undefined&&Number.isFinite(Number(o.outcome_r)));
+  &&["won","lost"].includes(o.status)&&o.outcome_r!==null&&o.outcome_r!==undefined&&Number.isFinite(Number(o.outcome_r))&&Number(o.outcome_r)!==0);
  const winning=rows.filter(o=>Number(o.outcome_r)>0),losing=rows.filter(o=>Number(o.outcome_r)<0);
  const wins=winning.length,losses=losing.length;
  const averageWinR=wins?winning.reduce((sum,o)=>sum+Number(o.outcome_r),0)/wins:null;
