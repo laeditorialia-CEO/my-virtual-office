@@ -55,3 +55,14 @@ test("explicit Cloudflare jobs use the isolated free bridge without paid-provide
   assert.match(worker, /"apikey": serviceKey/);
   assert.match(worker, /candidate === "cloudflare" \? result\?\.response/);
 });
+
+
+test("Cloudflare gateway setup never asks users for account IDs or API tokens", () => {
+  const html = read("../index.html");
+  const adapter = read("../backend-adapter.js");
+  assert.match(html, /gateway privado de My Virtual Office/);
+  assert.match(html, /Pendiente de despliegue y prueba real/);
+  assert.doesNotMatch(html, /cloudflareAccountId|cloudflareApiToken|saveCloudflareCredentials/);
+  assert.doesNotMatch(adapter, /saveCloudflareCredentials/);
+  assert.match(html, /testProviderConnection"\)\.disabled=p==="cloudflare"/);
+});
