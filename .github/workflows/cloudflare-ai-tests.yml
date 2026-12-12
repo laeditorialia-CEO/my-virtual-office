@@ -1,0 +1,26 @@
+name: Cloudflare AI gateway tests
+on:
+  push:
+    branches: [feat/cloudflare-workers-ai-isolated]
+    paths:
+      - "cloudflare/mvo-ai-worker/**"
+      - ".github/workflows/cloudflare-ai-tests.yml"
+  pull_request:
+    branches: [feature/cloudflare-workers-ai]
+    paths:
+      - "cloudflare/mvo-ai-worker/**"
+      - ".github/workflows/cloudflare-ai-tests.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run isolated Worker tests
+        working-directory: cloudflare/mvo-ai-worker
+        run: node --test
