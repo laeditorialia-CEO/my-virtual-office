@@ -19,7 +19,7 @@ const defaults: Record<string,string> = {
   gemini: "gemini-3.6-flash",
   groq: "openai/gpt-oss-20b",
   openai: "gpt-4.1-mini",
-  sambanova: "GLM-5.3"
+  sambanova: "gpt-oss-120b"
 };
 const endpoints: Record<string,string> = {
   groq: "https://api.groq.com/openai/v1",
