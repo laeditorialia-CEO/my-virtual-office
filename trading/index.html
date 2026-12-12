@@ -249,9 +249,7 @@ async function loadScannerSnapshot(){
    });
    const {error:saveError}=await client.from("trading_opportunities").upsert(rows,{onConflict:"owner_id,signal_id",ignoreDuplicates:true});
    if(saveError)throw saveError;
-   const {data:records,error:readError}=await client.from("trading_opportunities").select("*")
-    .eq("owner_id",user.id).eq("is_scanner_signal",true).order("created_at",{ascending:false}).limit(1000);
-   if(readError)throw readError;
+   const records=await fetchAllScannerRecords();
    const bySignal=new Map((records||[]).map(r=>[r.signal_id,r]));
    window.tradingScannerRecordsById=Object.fromEntries((records||[]).filter(r=>r.signal_id).map(r=>[r.signal_id,r]));
    cache.opps=[...cache.opps.filter(o=>!o.is_scanner_signal),...(records||[])];
@@ -279,9 +277,36 @@ async function loadScannerSnapshot(){
   cache.scannerPersistError=cache.scannerError;
  }
 }
+async function fetchAllScannerRecords(){
+ const pageSize=1000;let all=[],from=0;
+ while(true){
+  const {data,error}=await client.from("trading_opportunities").select("*")
+   .eq("owner_id",user.id).eq("is_scanner_signal",true)
+   .order("created_at",{ascending:false}).order("id",{ascending:true})
+   .range(from,from+pageSize-1);
+  if(error)throw error;
+  const page=data||[];all.push(...page);
+  if(page.length<pageSize)break;
+  from+=pageSize;
+ }
+ return all;
+}
+async function fetchAllTradingOpportunities(){
+ const pageSize=1000;let all=[],from=0;
+ while(true){
+  const {data,error}=await client.from("trading_opportunities").select("*")
+   .order("created_at",{ascending:false}).order("id",{ascending:true})
+   .range(from,from+pageSize-1);
+  if(error)throw error;
+  const page=data||[];all.push(...page);
+  if(page.length<pageSize)break;
+  from+=pageSize;
+ }
+ return all;
+}
 async function loadData(){
  const tables=["trading_department_catalog","trading_agent_templates","trading_agents","trading_tasks","trading_reports","trading_watchlists","trading_opportunities","trading_paper_trades"];
- const results=await Promise.all(tables.map(t=>client.from(t).select("*").order((t==="trading_department_catalog"||t==="trading_agent_templates")?"sort_order":(t==="trading_paper_trades"?"opened_at":"created_at"),{ascending:t==="trading_department_catalog"||t==="trading_agent_templates"}).limit(t==="trading_opportunities"?1000:150)));
+ const results=await Promise.all(tables.map(t=>t==="trading_opportunities"?fetchAllTradingOpportunities().then(data=>({data,error:null})):client.from(t).select("*").order((t==="trading_department_catalog"||t==="trading_agent_templates")?"sort_order":(t==="trading_paper_trades"?"opened_at":"created_at"),{ascending:t==="trading_department_catalog"||t==="trading_agent_templates"}).limit(150)));
  for(let i=0;i<tables.length;i++){if(results[i].error)throw results[i].error;}
  cache.departments=results[0].data||[];cache.templates=results[1].data||[];cache.agents=results[2].data||[];cache.tasks=results[3].data||[];cache.reports=results[4].data||[];cache.watch=results[5].data||[];cache.opps=results[6].data||[];cache.trades=results[7].data||[];
  await loadScannerSnapshot();
@@ -290,14 +315,14 @@ async function loadData(){
 
 function getBestScannerIdeas(rows){
  const ranked=(rows||[]).map(o=>{
-  const st=window.getTradingSignalStats?window.getTradingSignalStats(o.pattern,o.timeframe,String(o.side||"").toLowerCase()):null;
+  const st=window.getTradingSignalStats?window.getTradingSignalStats(o.pattern,o.timeframe,String(o.side||"").toLowerCase(),o.symbol):null;
   return {o,st};
  }).filter(v=>v.st&&Number(v.st.sample_size)>=30&&Number.isFinite(Number(v.st.win_rate))&&Number.isFinite(Number(v.st.average_r))&&Number.isFinite(Number(v.st.realized_rr))&&Number(v.st.realized_rr)>0);
  ranked.sort((a,b)=>Number(b.st.average_r)-Number(a.st.average_r)||Number(b.st.win_rate)-Number(a.st.win_rate)||Number(b.st.realized_rr)-Number(a.st.realized_rr)||new Date(b.o.activated_at||b.o.created_at||0)-new Date(a.o.activated_at||a.o.created_at||0));
  return ranked.slice(0,20).map(v=>({...v.o,_rankWinRate:Number(v.st.win_rate),_rankRR:Number(v.st.realized_rr),_rankExpectancy:Number(v.st.average_r),_rankSample:Number(v.st.sample_size)}));
 }
-window.getTradingSignalStats=(pattern,timeframe,side)=>{
- const rows=cache.opps.filter(o=>o.is_scanner_signal===true&&o.pattern===pattern&&o.timeframe===timeframe&&o.side===String(side||"").toLowerCase()
+window.getTradingSignalStats=(pattern,timeframe,side,symbol)=>{
+ const rows=cache.opps.filter(o=>o.is_scanner_signal===true&&o.pattern===pattern&&o.timeframe===timeframe&&o.side===String(side||"").toLowerCase()&&String(o.symbol||"").toUpperCase()===String(symbol||"").toUpperCase()
   &&["won","lost"].includes(o.status)&&o.outcome_r!==null&&o.outcome_r!==undefined&&Number.isFinite(Number(o.outcome_r))&&Number(o.outcome_r)!==0);
  const winning=rows.filter(o=>Number(o.outcome_r)>0),losing=rows.filter(o=>Number(o.outcome_r)<0);
  const wins=winning.length,losses=losing.length;
