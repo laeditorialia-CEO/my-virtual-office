@@ -7,6 +7,9 @@ on:
       - "supabase/functions/mvo-job-runner/**"
       - "supabase/functions/mvo-cloudflare-ai-bridge/**"
       - "supabase/config.toml"
+      - "index.html"
+      - "backend-adapter.js"
+      - "tests/agent-provider-workflow.test.mjs"
       - ".github/workflows/cloudflare-ai-tests.yml"
   pull_request:
     branches: [feature/cloudflare-workers-ai]
@@ -15,6 +18,9 @@ on:
       - "supabase/functions/mvo-job-runner/**"
       - "supabase/functions/mvo-cloudflare-ai-bridge/**"
       - "supabase/config.toml"
+      - "index.html"
+      - "backend-adapter.js"
+      - "tests/agent-provider-workflow.test.mjs"
       - ".github/workflows/cloudflare-ai-tests.yml"
   workflow_dispatch:
 permissions:
