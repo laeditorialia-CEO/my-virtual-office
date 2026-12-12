@@ -343,7 +343,7 @@ def main():
     total=len(symbols)
     import hashlib
     universe_fingerprint=hashlib.sha256("\n".join(symbols).encode("utf-8")).hexdigest()[:16]
-    batch_size=3
+    batch_size=15
     cursor=int(previous.get("scan_cursor",0) or 0)
     if total:
         cursor=cursor%total
