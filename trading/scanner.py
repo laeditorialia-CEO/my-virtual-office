@@ -379,6 +379,8 @@ def main():
         last_cycle=None
 
     symbol_errors={}
+    failure_diagnostics=dict(previous.get("failure_diagnostics") or {}) if same_universe else {}
+    symbol_error_details={}
     batch_frame_counts={}
     frames_succeeded=0
     for symbol in batch:
@@ -396,6 +398,7 @@ def main():
                 message=str(exc)[:180]
                 errors.append({"source":"Phemex Futures","symbol":symbol,"timeframe":tf,"error":message})
                 symbol_errors.setdefault(symbol,[]).append(tf)
+                symbol_error_details.setdefault(symbol,{})[tf]=message
             time.sleep(.12)
         batch_frame_counts[symbol]=frame_counts
 
@@ -409,12 +412,17 @@ def main():
             if not missing_frames:
                 completed.add(symbol)
                 failed.pop(symbol,None)
+                failure_diagnostics.pop(symbol,None)
             else:
                 failed[symbol]=sorted(set(symbol_errors.get(symbol,[])) | set(missing_frames))
+                if symbol_error_details.get(symbol):
+                    failure_diagnostics[symbol]={**failure_diagnostics.get(symbol,{}),**symbol_error_details[symbol]}
         else:
             missing=[tf for tf in required_frames if tf not in bars_by_tf or len(bars_by_tf[tf])<70]
             missing.extend(tf for tf in ("1d","1w") if tf not in bars_by_tf or len(bars_by_tf[tf])<1)
             failed[symbol]=sorted(set(symbol_errors.get(symbol,[])) | set(missing))
+            if symbol_error_details.get(symbol):
+                failure_diagnostics[symbol]={**failure_diagnostics.get(symbol,{}),**symbol_error_details[symbol]}
 
         # Current signals are created only after all required MTF data is present.
         if all(tf in bars_by_tf and len(bars_by_tf[tf])>=70 for tf in required_frames):
@@ -482,6 +490,7 @@ def main():
              "frames_succeeded":frames_succeeded,
              "phemex_symbols_scanned":len(batch),"universe_symbols":total,"scan_cursor":next_cursor,"batch_size":batch_size,
              "coverage_complete_this_cycle":coverage_complete,"scan_progress":next_progress,"last_batch_frame_counts":batch_frame_counts,
+             "failure_diagnostics":failure_diagnostics,
              "opportunities":all_results,"backtest_version":2,"backtest_stats":stats,
              "backtest_sample_count":sum(int(v.get("sample_size",0)) for k,v in stats.items() if not k.startswith("strategy|")),
              "strategy_sample_count":sum(int(v.get("sample_size",0)) for k,v in stats.items() if k.startswith("strategy|")),
