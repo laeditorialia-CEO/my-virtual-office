@@ -6,6 +6,7 @@ on:
     paths:
       - "trading/scanner.py"
       - "trading/strategy-brain.js"
+      - "trading/index.html"
       - ".github/workflows/trading-scanner.yml"
   schedule:
     - cron: "*/5 * * * *"
