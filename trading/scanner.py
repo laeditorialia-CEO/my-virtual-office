@@ -375,6 +375,7 @@ def main():
         last_cycle=None
 
     symbol_errors={}
+    frames_succeeded=0
     for symbol in batch:
         attempted.add(symbol)
         bars_by_tf={}
@@ -382,6 +383,7 @@ def main():
             try:
                 candles=phemex_bars(symbol,tf)
                 bars_by_tf[tf]=candles
+                frames_succeeded+=1
             except Exception as exc:
                 message=str(exc)[:180]
                 errors.append({"source":"Phemex Futures","symbol":symbol,"timeframe":tf,"error":message})
@@ -460,7 +462,7 @@ def main():
              "universe":"Universo completo del catálogo oficial de perpetuos activos de Phemex, recorrido por lotes rotatorios; sin límite de universo ni filtro por volumen.",
              "timeframes":{"Phemex Futures":list(PHEMEX_FRAMES)},"symbols_scanned":len(batch),
              "frames_scanned":len(batch)*len(PHEMEX_FRAMES),
-             "frames_succeeded":sum(len([tf for tf in PHEMEX_FRAMES if tf in []]) for _ in []),
+             "frames_succeeded":frames_succeeded,
              "phemex_symbols_scanned":len(batch),"universe_symbols":total,"scan_cursor":next_cursor,"batch_size":batch_size,
              "coverage_complete_this_cycle":coverage_complete,"scan_progress":next_progress,
              "opportunities":all_results,"backtest_version":2,"backtest_stats":stats,
