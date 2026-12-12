@@ -4,13 +4,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from trading.scanner import simulate_historical_outcome, summarize_backtests, aggregate_strategy_stats
+from trading.scanner import simulate_historical_outcome, summarize_backtests, aggregate_strategy_stats, scan_cycle_is_complete
 from trading.mtf_gate import evaluate_mtf_gate
-
-
-def scan_cycle_is_complete(total, next_cursor, completed_count):
-    return bool(total and next_cursor == 0 and completed_count == total)
-
 
 
 class ScanCycleCompletionTests(unittest.TestCase):
