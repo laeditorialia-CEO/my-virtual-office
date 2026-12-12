@@ -17,13 +17,29 @@ concurrency:
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           ref: main
           fetch-depth: 0
+      - name: Validate trading scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile trading/scanner.py
+          node --check trading/strategy-brain.js
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("trading/index.html").read_text(encoding="utf-8")
+          match = re.search(r'<script type="module">(.*?)</script>', html, re.S)
+          if not match:
+              raise SystemExit("Inline Trading module not found")
+          Path("/tmp/trading-inline-module.js").write_text(match.group(1), encoding="utf-8")
+          PY
+          node --check /tmp/trading-inline-module.js
       - name: Run independent timeframe scanner
         run: python3 trading/scanner.py
       - name: Publish latest scan snapshot
