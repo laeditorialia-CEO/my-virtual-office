@@ -18,7 +18,7 @@ let data=null,currentRows=[];
 let groupedRows=[];
 function rankBestIdeas(rows){
  const qualified=(rows||[]).map(x=>{
-  const st=window.getTradingSignalStats?window.getTradingSignalStats(x.pattern,x.timeframe,String(x.side||"").toLowerCase(),x.symbol):{sample_size:0};
+  const st=window.getTradingStrategyStats?window.getTradingStrategyStats(x.pattern,x.timeframe,String(x.side||"").toLowerCase()):{sample_size:0};
   const key=[x.asset_class||"crypto",String(x.symbol||"").toUpperCase(),x.pattern,x.timeframe,String(x.side||"").toLowerCase()].join("|");
   const strategyKey=["strategy",x.pattern,x.timeframe,String(x.side||"").toLowerCase()].join("|");
   const bt=data?.backtest_stats?.[strategyKey]||null;
