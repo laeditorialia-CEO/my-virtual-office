@@ -1,0 +1,80 @@
+name: Engineering task intake (plan only)
+on:
+  pull_request:
+    paths:
+      - "tools/engineering/**"
+      - "tests/engineering-intake.test.mjs"
+      - "schemas/engineering-task.schema.json"
+      - ".github/workflows/engineering-intake.yml"
+  push:
+    branches: [main, "feat/**"]
+    paths:
+      - "tools/engineering/**"
+      - "tests/engineering-intake.test.mjs"
+      - "schemas/engineering-task.schema.json"
+      - ".github/workflows/engineering-intake.yml"
+  workflow_dispatch:
+    inputs:
+      task_id:
+        description: "Short unique task ID (lowercase letters, numbers, hyphens)"
+        required: true
+        type: string
+      department:
+        description: "Owning department"
+        required: true
+        type: choice
+        options: [platform, social, kdp, youtube, trading, shared]
+      request:
+        description: "What should be investigated or improved? Do not include secrets."
+        required: true
+        type: string
+      risk:
+        description: "Initial risk classification"
+        required: true
+        type: choice
+        options: [low, medium, high, critical]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.task_id || 'check' }}
+  cancel-in-progress: false
+jobs:
+  test-contract:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Checkout without write credentials
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test intake validation and safety boundaries
+        run: node --test tests/engineering-intake.test.mjs tests/engineering-context.test.mjs
+  validate-intake:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Checkout without write credentials
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate task contract
+        env:
+          TASK_ID: ${{ inputs.task_id }}
+          DEPARTMENT: ${{ inputs.department }}
+          REQUEST: ${{ inputs.request }}
+          RISK: ${{ inputs.risk }}
+        run: node tools/engineering/intake.mjs
+      - name: Build department-scoped repository manifest
+        env:
+          DEPARTMENT: ${{ inputs.department }}
+        run: node tools/engineering/context.mjs --department "$DEPARTMENT"
+      - name: Upload validated task and context records
+        uses: actions/upload-artifact@v4
+        with:
+          name: engineering-task-${{ inputs.task_id }}
+          path: engineering-artifacts/
+          if-no-files-found: error
+          retention-days: 7
