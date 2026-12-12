@@ -11,7 +11,7 @@
 //   model and thinking override the connection's for one call (the chat's model and effort pickers).
 // - models: the provider's model list, for the pages' pickers. test: the smallest possible call, for Settings.
 // - moderate: the provider's moderation service checks a text an agent would say in public (OpenAI's; no charge).
-// Providers: OpenAI, OpenRouter, Google (its documented OpenAI-compatible endpoint) and any OpenAI-compatible server
+// Providers: OpenAI, OpenRouter, Google and SambaNova (their documented OpenAI-compatible endpoints), Anthropic, and any OpenAI-compatible server
 // ("custom") through POST {base}/chat/completions; Anthropic through its Messages API. A custom server must be a public
 // HTTPS address (checked when the connection is made, so a name that later points inside cannot reach in) unless the
 // connection is an administrator's (the server says so: Connections.mayReachLocal — the installation's, or an
