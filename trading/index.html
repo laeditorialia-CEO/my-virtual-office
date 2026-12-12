@@ -359,14 +359,14 @@ window.getTradingSignalStats=(pattern,timeframe,side,symbol)=>{
 function getBestScannerIdeas(rows){
  const ranked=(rows||[]).map(o=>{
   const st=window.getTradingSignalStats?window.getTradingSignalStats(o.pattern,o.timeframe,String(o.side||"").toLowerCase(),o.symbol):{sample_size:0};
-  const key=[o.asset_class||"crypto",String(o.symbol||"").toUpperCase(),o.pattern,o.timeframe,String(o.side||"").toLowerCase()].join("|");
+  const key=["strategy",o.pattern,o.timeframe,String(o.side||"").toLowerCase()].join("|");
   const bt=window.tradingBacktestStats?.[key]||null;
   const liveSample=Number(st?.sample_size||0),liveWin=Number(st?.win_rate),liveRR=Number(st?.realized_rr),liveExp=Number(st?.average_r);
   const useLive=liveSample>=30&&Number.isFinite(liveWin)&&Number.isFinite(liveRR)&&liveRR>0&&Number.isFinite(liveExp);
   const sample=useLive?liveSample:Number(bt?.sample_size||0);
   const winRate=useLive?liveWin:Number(bt?.win_rate),rr=useLive?liveRR:Number(bt?.realized_rr),expectancy=useLive?liveExp:Number(bt?.average_r);
   return {o,sample,winRate,rr,expectancy,rankSource:useLive?"live":"backtest"};
- }).filter(v=>["watching","triggered","activated","active"].includes(String(v.o.dbStatus||v.o.status||"watching").toLowerCase())&&v.sample>=30&&Number.isFinite(v.winRate)&&v.winRate>=0&&v.winRate<=100&&Number.isFinite(v.rr)&&v.rr>0&&Number.isFinite(v.expectancy));
+ }).filter(v=>["watching","triggered","activated","active"].includes(String(v.o.dbStatus||v.o.status||"watching").toLowerCase())&&v.sample>=30&&Number.isFinite(v.winRate)&&v.winRate>=0&&v.winRate<=100&&Number.isFinite(v.rr)&&v.rr>0&&Number.isFinite(v.expectancy)&&v.expectancy>0);
  ranked.sort((a,b)=>b.winRate-a.winRate||b.rr-a.rr||new Date(b.o.created_at||0)-new Date(a.o.created_at||0));
  const seen=new Set();
  const unique=ranked.filter(v=>{const key=[v.o.asset_class||"crypto",v.o.symbol,v.o.timeframe,String(v.o.side||"").toLowerCase(),v.o.pattern].join("|");if(seen.has(key))return false;seen.add(key);return true;});
