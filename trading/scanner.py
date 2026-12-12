@@ -448,7 +448,7 @@ def main():
     stats.update(summarize_backtests(backtest_outcomes))
     stats.update(aggregate_strategy_stats(stats))
 
-    cycle_complete=bool(total and next_cursor==0)
+    cycle_complete=bool(total and next_cursor==0 and len(completed)==total)
     complete_count=len(completed)
     coverage_pct=round(100*complete_count/total,2) if total else 0.0
     if cycle_complete:
