@@ -151,7 +151,7 @@ modal.addEventListener("click",e=>{if(e.target===modal){modal.classList.remove("
 function renderTop20History(rows){
  const el=$("top20HistoryList");if(!el)return;
  const items=Array.isArray(rows)?rows:[];
- el.innerHTML=items.length?items.map(h=>'<article class="item"><div class="item-head"><strong>'+safe(h.symbol)+' · '+safe(String(h.side||"").toUpperCase())+'</strong><span class="tag '+(h.outcome==="won"?"good":"bad")+'">'+(h.outcome==="won"?"TAKE PROFIT":"STOP LOSS")+'</span></div><p>Posición al entrar: #'+safe(h.rank_position)+' · Probabilidad histórica: '+safe(Number(h.rank_probability).toFixed(1))+'% · R:R realizado: 1:'+safe(Number(h.rank_rr).toFixed(2))+'</p><p>Resultado: '+safe(Number(h.outcome_r).toFixed(2))+'R · '+safe(h.timeframe)+' · '+safe(h.pattern||"")+'</p><small class="muted">'+new Date(h.resolved_at).toLocaleString("es-ES")+'</small></article>').join(""):'<div class="empty">Todavía no hay operaciones del Top 20 que hayan completado TP o SL. Las ideas desplazadas no se guardan en este historial.</div>';
+ el.innerHTML=items.length?items.map(h=>'<article class="item"><div class="item-head"><strong>'+safe(h.symbol)+' · '+safe(String(h.side||"").toUpperCase())+'</strong><span class="tag '+(h.outcome==="won"?"good":"bad")+'">'+(h.outcome==="won"?"TAKE PROFIT":"STOP LOSS")+'</span></div><p>Posición al entrar: #'+safe(h.rank_position)+' · Probabilidad: '+safe(Number(h.rank_probability).toFixed(1))+'% · Fuente: '+(h.rank_source==='live'?'resultados reales Top 20':'backtest OHLC')+' · R:R: 1:'+safe(Number(h.rank_rr).toFixed(2))+'</p><p>Resultado: '+safe(Number(h.outcome_r).toFixed(2))+'R · '+safe(h.timeframe)+' · '+safe(h.pattern||"")+'</p><small class="muted">'+new Date(h.resolved_at).toLocaleString("es-ES")+'</small></article>').join(""):'<div class="empty">Todavía no hay operaciones del Top 20 que hayan completado TP o SL. Las ideas desplazadas no se guardan en este historial.</div>';
 }
 window.tradingTop20History=window.tradingTop20History||[];
 renderTop20History(window.tradingTop20History);
@@ -161,7 +161,7 @@ function render(){
  if(!data)return;
  renderTimeframeGroups();
  const globalTop20=rankBestIdeas(data.opportunities||[]);
- window.dispatchEvent(new CustomEvent("trading-top20-membership",{detail:{items:globalTop20.map((x,i)=>({signal_id:x.id,rank:i+1,probability:x._rankWinRate,rr:x._rankRR}))}}));
+ window.dispatchEvent(new CustomEvent("trading-top20-membership",{detail:{items:globalTop20.map((x,i)=>({signal_id:x.id,rank:i+1,probability:x._rankWinRate,rr:x._rankRR,source:x._rankSource}))}}));
  const tf=window.marketSelectedTimeframe||"all";
  const candidates=(data.opportunities||[]).filter(x=>tf==="all"||x.timeframe===tf);currentRows=rankBestIdeas(candidates);
  $("scanStats").innerHTML='<div class="card"><strong>'+data.symbols_scanned+'</strong><small>Activos revisados</small></div><div class="card"><strong>'+data.frames_scanned+'</strong><small>Marcos revisados</small></div><div class="card"><strong>'+currentRows.length+'</strong><small>Ideas clasificadas · máximo 20</small></div>';
@@ -174,7 +174,7 @@ function render(){
 }
 $("scanList").addEventListener("click",e=>{const card=e.target.closest("[data-idea]");if(card)showIdea(currentRows[Number(card.dataset.idea)]);});
 $("scanList").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){const card=e.target.closest("[data-idea]");if(card){e.preventDefault();showIdea(currentRows[Number(card.dataset.idea)]);}}});
-function mergeStoredSignals(){if(!data)return;const records=window.tradingScannerRecordsById||{};data.opportunities=(data.opportunities||[]).map(x=>{const r=records[x.id];return r?{...x,dbId:r.id,dbStatus:r.status,outcome_r:r.outcome_r,top20Active:r.top20_active===true,top20Rank:r.top20_rank??null}:x;});}window.addEventListener("trading-signal-records-updated",()=>{mergeStoredSignals();render();});
+function mergeStoredSignals(){if(!data)return;const records=window.tradingScannerRecordsById||{};data.opportunities=(data.opportunities||[]).map(x=>{const r=records[x.id];return r?{...x,dbId:r.id,dbStatus:r.status,outcome_r:r.outcome_r,top20Active:r.top20_active===true,top20Rank:r.top20_rank??null,top20Source:r.top20_source??null}:x;});}window.addEventListener("trading-signal-records-updated",()=>{mergeStoredSignals();render();});
 async function load(){try{const r=await fetch("./data/opportunities.json?ts="+Date.now(),{cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);data=await r.json();mergeStoredSignals();render();}catch(e){$("scanStatus").className="notice danger";$("scanStatus").textContent="No se ha podido cargar el escáner: "+e.message+". El análisis automático aún no ha publicado datos.";}}
 window.addEventListener("market-timeframe-change",()=>{detail.classList.add("hidden");$("scanList").classList.remove("hidden");render();});
 load();setInterval(load,60000);
