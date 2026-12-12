@@ -11,8 +11,8 @@ PHEMEX_FRAMES=FRAMES+("1d","1w")
 PHEMEX_RES={"1m":60,"5m":300,"15m":900,"1h":3600,"4h":14400,"1d":86400,"1w":604800}
 PHEMEX_MAX_SYMBOLS=10
 PHEMEX_MAX_TICKER_CHECKS=15
-PHEMEX_KLINE_LIMIT=100
-LIMIT=120
+PHEMEX_KLINE_LIMIT=500
+LIMIT=500
 MAX_SYMBOLS=25
 EXCLUDED_BASES={"USDC","USDT","FDUSD","TUSD","USDP","DAI","USDE","PYUSD","BUSD","EUR","AEUR","USTC","USDD","FRAX","USD1"}
 EXCLUDED_SUFFIXES=("UP","DOWN","BULL","BEAR")
@@ -131,12 +131,12 @@ def bars(symbol, tf):
 def overlap(a,b):
     return max(a[0],b[0]) <= min(a[1],b[1])
 
-def detect(symbol, tf, data):
+def detect(symbol, tf, data, historical=False):
     if len(data)<70: return []
     last=data[-1]; prev=data[-2]; prior=data[-61:-2]
     # Reprocess recent closed candles across scheduled runs; reject signals older than the replay window.
     now=int(time.time()*1000)
-    if now-last["close_time"] > max(MAX_SIGNAL_AGE_MS, int(TF_MS[tf]*1.5)): return []
+    if not historical and now-last["close_time"] > max(MAX_SIGNAL_AGE_MS, int(TF_MS[tf]*1.5)): return []
     hi=max(x["h"] for x in prior); lo=min(x["l"] for x in prior)
     found=[]
     # Bullish and bearish OBs: last opposite candle before a close-through displacement.
@@ -204,6 +204,75 @@ def detect(symbol, tf, data):
                     if risk>0: found.append(make(symbol,tf,"SHORT","Ruptura OB menor + retesteo OB/OTE",last,zone,stop,last["c"]-risk*2,"short",retest_ob,ote,data[-60:]))
     return found
 
+
+def simulate_historical_outcome(signal, data, signal_index, max_holding_bars=100):
+    zone=signal.get("entry_zone") or []
+    if len(zone)!=2:return None
+    low,high=sorted((float(zone[0]),float(zone[1])))
+    entry=(low+high)/2
+    stop=float(signal.get("invalidation") or 0)
+    target=float(signal.get("target_2r") or 0)
+    risk=abs(entry-stop)
+    if risk<=0 or not target:return None
+    long=str(signal.get("side","")).upper()=="LONG"
+    entered=False
+    last_index=min(len(data),signal_index+1+max_holding_bars)
+    for j in range(signal_index+1,last_index):
+        bar=data[j]
+        if not entered:
+            if float(bar["l"])<=high and float(bar["h"])>=low:
+                entered=True
+            else:
+                continue
+        stop_hit=float(bar["l"])<=stop if long else float(bar["h"])>=stop
+        target_hit=float(bar["h"])>=target if long else float(bar["l"])<=target
+        # If both levels fall inside one candle, count the adverse result first.
+        if stop_hit:
+            return {"outcome":"lost","outcome_r":-1.0,"exit_index":j}
+        if target_hit:
+            return {"outcome":"won","outcome_r":abs(target-entry)/risk,"exit_index":j}
+    return None
+
+def backtest_symbol(symbol, tf, data, asset_class, source):
+    outcomes=[]
+    blocked_until={}
+    for end in range(70,max(70,len(data)-1)):
+        found=detect(symbol,tf,data[:end+1],historical=True)
+        for signal in found:
+            if not signal.get("id"):continue
+            key=(signal.get("pattern"),signal.get("side"))
+            if end<=blocked_until.get(key,-1):continue
+            result=simulate_historical_outcome(signal,data,end)
+            if result:
+                blocked_until[key]=result["exit_index"]
+                outcomes.append({"asset_class":asset_class,"pattern":signal["pattern"],
+                    "timeframe":tf,"side":signal["side"].lower(),"outcome":result["outcome"],
+                    "outcome_r":result["outcome_r"],"symbol":symbol,"source":source})
+            else:
+                blocked_until[key]=min(len(data)-1,end+100)
+    return outcomes
+
+def summarize_backtests(outcomes):
+    grouped={}
+    for item in outcomes:
+        key="|".join((item["asset_class"],item["pattern"],item["timeframe"],item["side"]))
+        bucket=grouped.setdefault(key,{"wins":[],"losses":[]})
+        bucket["wins" if item["outcome"]=="won" else "losses"].append(float(item["outcome_r"]))
+    stats={}
+    for key,bucket in grouped.items():
+        wins,losses=bucket["wins"],bucket["losses"]
+        sample=len(wins)+len(losses)
+        if not sample:continue
+        avg_win=sum(wins)/len(wins) if wins else None
+        avg_loss=abs(sum(losses)/len(losses)) if losses else None
+        rr=avg_win/avg_loss if avg_win is not None and avg_loss and avg_loss>0 else None
+        stats[key]={"sample_size":sample,"wins":len(wins),"losses":len(losses),
+            "win_rate":round(100*len(wins)/sample,3),
+            "realized_rr":round(rr,6) if rr is not None else None,
+            "average_r":round(sum(wins+losses)/sample,6),
+            "source":"historical_ohlc_backtest","minimum_sample":30}
+    return stats
+
 def make(symbol,tf,side,pattern,last,zone,stop,target,kind,ob_zone,ote_zone,chart_candles):
     closed=last["close_time"]
     entry=(zone[0]+zone[1])/2
@@ -248,16 +317,21 @@ def main():
                     and not any(x["symbol"][:-4].endswith(y) for y in EXCLUDED_SUFFIXES)
                     and float(x.get("quoteVolume",0))>2_000_000],
                    key=lambda x:float(x.get("quoteVolume",0)),reverse=True)[:MAX_SYMBOLS]
-    results=[]; errors=[]
+    results=[]; backtest_outcomes=[]; errors=[]
     for item in symbols:
         symbol=item["symbol"]
         for tf in BINANCE_FRAMES:
             try:
                 candles=bars(symbol,tf)
+                backtest_outcomes.extend(backtest_symbol(symbol,tf,candles,"crypto","Binance Spot"))
                 # Replay up to 20 minutes of closed candles so 1m/5m/15m activations between runs are not lost.
                 lookback=max(2,min(30,(REPLAY_WINDOW_MS//TF_MS[tf])+1))
                 for end in range(max(70,len(candles)-lookback+1),len(candles)+1):
-                    results.extend(x for x in detect(symbol,tf,candles[:end]) if x.get("id"))
+                    found=detect(symbol,tf,candles[:end])
+                    for signal in found:
+                        signal["asset_class"]="crypto"
+                        signal["source"]="Binance Spot"
+                    results.extend(x for x in found if x.get("id"))
             except Exception as exc:
                 errors.append({"source":"Binance Spot","symbol":symbol,"timeframe":tf,"error":str(exc)[:180]})
             time.sleep(.035)
@@ -271,12 +345,14 @@ def main():
         for tf in PHEMEX_FRAMES:
             try:
                 candles=phemex_bars(symbol,tf)
+                backtest_outcomes.extend(backtest_symbol(symbol,tf,candles,"crypto","Phemex Perpetual Futures"))
                 lookback=max(2,min(30,(REPLAY_WINDOW_MS//TF_MS[tf])+1))
                 for end in range(max(70,len(candles)-lookback+1),len(candles)+1):
                     found=[x for x in detect(symbol,tf,candles[:end]) if x.get("id")]
                     for item in found:
                         item["id"]="PHEMEX-"+item["id"]
                         item["source"]="Phemex Perpetual Futures"
+                        item["asset_class"]="crypto"
                     results.extend(found)
             except Exception as exc:
                 errors.append({"source":"Phemex Perpetual Futures","symbol":symbol,"timeframe":tf,"error":str(exc)[:180]})
@@ -295,6 +371,7 @@ def main():
                 for tf in yahoo_frames:
                     candles=series[tf]
                     if len(candles)<70: continue
+                    backtest_outcomes.extend(backtest_symbol(symbol,tf,candles,asset_class,"Yahoo Finance · "+asset_class))
                     yahoo_frame_counts[tf]+=1
                     lookback=max(2,min(30,(REPLAY_WINDOW_MS//TF_MS[tf])+1))
                     for end in range(max(70,len(candles)-lookback+1),len(candles)+1):
@@ -316,11 +393,11 @@ def main():
              "universe":"Top 25 non-stablecoin Binance USDT spot pairs by quote volume + top 10 by turnover among first 15 eligible Phemex contracts + curated Yahoo Finance symbols: 11 equities/ETFs, 5 commodities, 3 forex pairs, 3 indices",
              "timeframes":{"Binance Spot":list(BINANCE_FRAMES),"Phemex Perpetual Futures":list(PHEMEX_FRAMES),"Yahoo Finance":list(yahoo_frames)},"symbols_scanned":total_symbols+sum(yahoo_counts.values()),"frames_scanned":binance_count*len(BINANCE_FRAMES)+len(phemex_symbols)*len(PHEMEX_FRAMES)+sum(yahoo_frame_counts.values()),
              "binance_symbols_scanned":binance_count,"phemex_symbols_scanned":len(phemex_symbols),"yahoo_symbols_scanned":yahoo_counts,"yahoo_timeframes_scanned":yahoo_frame_counts,
-             "opportunities":results,"errors":errors[:50],
+             "opportunities":results,"backtest_stats":summarize_backtests(backtest_outcomes),"backtest_sample_count":len(backtest_outcomes),"errors":errors[:50],
              "limitations":["Each timeframe is analyzed independently; no higher-timeframe confirmation gate.",
              "Yahoo Finance adds equities, ETFs, commodities, forex and indices on 1h, 4h, 1d and 1w. Its public chart endpoint is unofficial and may be delayed, rate-limited or unavailable; failures are reported per symbol.",
              "Both long and short setups are evaluated with equal priority; sorted by activation time.",
-             "Heuristic OB/OTE detection; recent closed candles are checked to reduce missed short-timeframe activations. Human verification required; no orders are sent.",
+             "Historical OB/OTE backtest uses closed OHLC bars, next 100 bars maximum, entry-zone touch before exit, and stop-first handling when TP/SL occur in the same candle. Backtest estimates are not guarantees; no orders are sent.",
              "GitHub Actions schedule is nominally every 5 minutes and is not guaranteed real-time."]}
     os.makedirs("trading/data",exist_ok=True)
     with open("trading/data/opportunities.json","w",encoding="utf-8") as f: json.dump(payload,f,ensure_ascii=False,separators=(",",":"))
