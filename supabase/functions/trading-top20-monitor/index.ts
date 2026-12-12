@@ -146,7 +146,7 @@ Deno.serve(async(req:Request)=>{
           expectancy=outcomes.reduce((a:number,b:number)=>a+b,0)/outcomes.length;
           rankSource="live";sampleSize=outcomes.length;
         }else{
-          const key=[o.asset_class||"crypto",o.pattern,o.timeframe,o.side].join("|");
+          const key=[o.asset_class||"crypto",o.symbol,o.pattern,o.timeframe,o.side].join("|");
           const bt=backtestStats[key];
           if(!bt||Number(bt.sample_size)<30)return null;
           winRate=Number(bt.win_rate);rr=Number(bt.realized_rr);expectancy=Number(bt.average_r);rankSource="backtest";sampleSize=Number(bt.sample_size);
