@@ -349,8 +349,8 @@ function getBestScannerIdeas(rows){
  return ranked.slice(0,20).map(v=>({...v.o,_rankWinRate:Number(v.st.win_rate),_rankRR:Number(v.st.realized_rr),_rankExpectancy:Number(v.st.average_r),_rankSample:Number(v.st.sample_size)}));
 }
 window.getTradingSignalStats=(pattern,timeframe,side,symbol)=>{
- const rows=cache.opps.filter(o=>o.is_scanner_signal===true&&o.pattern===pattern&&o.timeframe===timeframe&&o.side===String(side||"").toLowerCase()&&String(o.symbol||"").toUpperCase()===String(symbol||"").toUpperCase()
-  &&["won","lost"].includes(o.status)&&o.outcome_r!==null&&o.outcome_r!==undefined&&Number.isFinite(Number(o.outcome_r))&&Number(o.outcome_r)!==0);
+ const rows=cache.top20History.filter(o=>o.pattern===pattern&&o.timeframe===timeframe&&o.side===String(side||"").toLowerCase()&&String(o.symbol||"").toUpperCase()===String(symbol||"").toUpperCase()
+  &&["won","lost"].includes(o.outcome)&&o.outcome_r!==null&&o.outcome_r!==undefined&&Number.isFinite(Number(o.outcome_r))&&Number(o.outcome_r)!==0);
  const winning=rows.filter(o=>Number(o.outcome_r)>0),losing=rows.filter(o=>Number(o.outcome_r)<0);
  const wins=winning.length,losses=losing.length;
  const averageWinR=wins?winning.reduce((sum,o)=>sum+Number(o.outcome_r),0)/wins:null;
@@ -364,8 +364,9 @@ window.getTradingSignalStats=(pattern,timeframe,side,symbol)=>{
 window.recordScannerOutcome=async id=>{
  const row=cache.opps.find(o=>o.id===id&&o.is_scanner_signal===true);
  if(!row||!user)return;
- const choice=prompt("Resultado confirmado de esta idea: escribe won, lost, invalidated o expired","won");
- if(!["won","lost","invalidated","expired"].includes(choice))return;
+ if(row.top20_active!==true){alert("Solo se registra el desenlace de una operación que pertenece al Top 20 activo. Las ideas desplazadas no pasan al historial.");return;}
+ const choice=prompt("Resultado confirmado: escribe won (Take Profit) o lost (Stop Loss)","won");
+ if(!["won","lost"].includes(choice))return;
  let outcome=null;
  if(choice==="won"||choice==="lost"){
   const raw=prompt("Resultado neto en R (ej. 2 para +2R o -1 para -1R)");
