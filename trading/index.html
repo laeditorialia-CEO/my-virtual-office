@@ -308,7 +308,7 @@ async function loadData(){
  const tables=["trading_department_catalog","trading_agent_templates","trading_agents","trading_tasks","trading_reports","trading_watchlists","trading_opportunities","trading_paper_trades","trading_top20_history"];
  const results=await Promise.all(tables.map(t=>t==="trading_opportunities"?fetchAllTradingOpportunities().then(data=>({data,error:null})):client.from(t).select("*").order((t==="trading_department_catalog"||t==="trading_agent_templates")?"sort_order":(t==="trading_paper_trades"?"opened_at":(t==="trading_top20_history"?"resolved_at":"created_at")),{ascending:t==="trading_department_catalog"||t==="trading_agent_templates"}).limit(150)));
  for(let i=0;i<tables.length;i++){if(results[i].error)throw results[i].error;}
- cache.departments=results[0].data||[];cache.templates=results[1].data||[];cache.agents=results[2].data||[];cache.tasks=results[3].data||[];cache.reports=results[4].data||[];cache.watch=results[5].data||[];cache.opps=results[6].data||[];cache.trades=results[7].data||[];cache.top20History=results[8].data||[];
+ cache.departments=results[0].data||[];cache.templates=results[1].data||[];cache.agents=results[2].data||[];cache.tasks=results[3].data||[];cache.reports=results[4].data||[];cache.watch=results[5].data||[];cache.opps=results[6].data||[];cache.trades=results[7].data||[];cache.top20History=results[8].data||[];window.tradingTop20History=cache.top20History;
  window.dispatchEvent(new CustomEvent("trading-top20-history-updated",{detail:{items:cache.top20History}}));
  await loadScannerSnapshot();
  render();
