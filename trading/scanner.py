@@ -234,12 +234,28 @@ def make(symbol,tf,side,pattern,last,zone,stop,target,kind,ob_zone,ote_zone,char
 
 def main():
     results=[]; backtest_outcomes=[]; errors=[]
+    snapshot_path="trading/data/opportunities.json"
+    try:
+        with open(snapshot_path,"r",encoding="utf-8") as fh: previous=json.load(fh)
+    except Exception:
+        previous={}
     try:
         symbols=phemex_universe()
     except Exception as exc:
         symbols=[]
         errors.append({"source":"Phemex Futures","error":"Catálogo: "+str(exc)[:180]})
-    for symbol in symbols:
+    total=len(symbols)
+    batch_size=8
+    cursor=int(previous.get("scan_cursor",0) or 0)
+    if total:
+        cursor=cursor%total
+        batch=symbols[cursor:cursor+batch_size]
+        if len(batch)<batch_size:
+            batch.extend(symbols[:batch_size-len(batch)])
+        next_cursor=(cursor+len(batch))%total
+    else:
+        batch=[]; next_cursor=0
+    for symbol in batch:
         for tf in PHEMEX_FRAMES:
             try:
                 candles=phemex_bars(symbol,tf)
@@ -255,20 +271,28 @@ def main():
             except Exception as exc:
                 errors.append({"source":"Phemex Futures","symbol":symbol,"timeframe":tf,"error":str(exc)[:180]})
             time.sleep(.12)
-    results=list({x["id"]:x for x in results if x.get("id")}.values())
-    results.sort(key=lambda x:x["activated_at"],reverse=True)
+    now_ms=int(time.time()*1000)
+    retained=[x for x in previous.get("opportunities",[]) if x.get("id") and now_ms-int(x.get("candle_close",0))<=6*60*60*1000]
+    merged={x["id"]:x for x in retained}
+    merged.update({x["id"]:x for x in results if x.get("id")})
+    all_results=sorted(merged.values(),key=lambda x:x.get("activated_at",""),reverse=True)[:500]
+    stats=dict(previous.get("backtest_stats",{}))
+    stats.update(summarize_backtests(backtest_outcomes))
     payload={"updated_at":datetime.now(timezone.utc).isoformat(),"source":"Phemex Futures API",
-             "universe":"Todos los contratos perpetuos activos del catálogo oficial de Phemex; sin límite artificial ni filtro por volumen.",
-             "timeframes":{"Phemex Futures":list(PHEMEX_FRAMES)},"symbols_scanned":len(symbols),
-             "frames_scanned":len(symbols)*len(PHEMEX_FRAMES),"phemex_symbols_scanned":len(symbols),
-             "opportunities":results,"backtest_stats":summarize_backtests(backtest_outcomes),
-             "backtest_sample_count":len(backtest_outcomes),"errors":errors[:100],
+             "universe":"Universo completo del catálogo oficial de perpetuos activos de Phemex, recorrido por lotes rotatorios; sin límite de universo ni filtro por volumen.",
+             "timeframes":{"Phemex Futures":list(PHEMEX_FRAMES)},"symbols_scanned":len(batch),
+             "frames_scanned":len(batch)*len(PHEMEX_FRAMES),"phemex_symbols_scanned":len(batch),
+             "universe_symbols":total,"scan_cursor":next_cursor,"batch_size":batch_size,
+             "coverage_complete_this_cycle":bool(total and next_cursor==0),
+             "opportunities":all_results,"backtest_stats":stats,
+             "backtest_sample_count":sum(int(v.get("sample_size",0)) for v in stats.values()),"errors":errors[:100],
              "limitations":["Solo contratos perpetuos activos de Phemex; no spot, otros exchanges ni mercados tradicionales.",
+             "El universo completo se recorre en lotes rotatorios de hasta 8 contratos por ejecución; la cobertura total requiere varios ciclos.",
              "La cobertura depende del histórico OHLCV publicado por Phemex; los fallos se registran por contrato.",
              "Cada temporalidad se analiza de forma independiente; no aplica aún una compuerta multi-temporal.",
              "El backtest OB/OTE usa velas cerradas y no garantiza resultados ni envía órdenes.",
              "GitHub Actions se programa nominalmente cada 5 minutos; no garantiza tiempo real."]}
     os.makedirs("trading/data",exist_ok=True)
-    with open("trading/data/opportunities.json","w",encoding="utf-8") as f: json.dump(payload,f,ensure_ascii=False,separators=(",",":"))
-    print("Scanned",len(symbols),"Phemex perpetual futures contracts across",len(PHEMEX_FRAMES),"timeframes; activated:",len(results),"errors:",len(errors))
+    with open(snapshot_path,"w",encoding="utf-8") as fh: json.dump(payload,fh,ensure_ascii=False,separators=(",",":"))
+    print("Scanned batch",len(batch),"of",total,"Phemex perpetual contracts across",len(PHEMEX_FRAMES),"timeframes; next cursor:",next_cursor,"activated:",len(results),"errors:",len(errors))
 if __name__=="__main__": main()
