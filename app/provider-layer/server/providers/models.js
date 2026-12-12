@@ -41,10 +41,11 @@ export const BASE = {   // (the tests point a provider at a local fake)
   openai: 'https://api.openai.com/v1',
   openrouter: 'https://openrouter.ai/api/v1',
   google: 'https://generativelanguage.googleapis.com/v1beta/openai',
+  sambanova: 'https://api.sambanova.ai/v1',
   anthropic: 'https://api.anthropic.com/v1',
 };
 /** The model when the connection names none: each provider's small, fast one (the Mind writes short plans and notes). */
-export const DEFAULT_MODEL = { openai: 'gpt-5.6-luna', openrouter: 'deepseek/deepseek-v4.1-flash', google: 'gemini-3.1-flash-lite', anthropic: 'claude-haiku-4-5-20251001' };
+export const DEFAULT_MODEL = { openai: 'gpt-5.6-luna', openrouter: 'deepseek/deepseek-v4.1-flash', google: 'gemini-3.1-flash-lite', sambanova: 'GLM-5.3', anthropic: 'claude-haiku-4-5-20251001' };
 
 const fail = (code, message, extra = {}) => Object.assign(new Error(message), { code, ...extra });
 
