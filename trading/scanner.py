@@ -34,6 +34,11 @@ def phemex_bars(symbol, tf):
         interval=int(row[1])*1000
         data.append({"t":start,"o":float(row[3]),"h":float(row[4]),"l":float(row[5]),
                      "c":float(row[6]),"v":float(row[7]),"close_time":start+interval-1})
+    # Never leave attempted contracts unclassified: expose unresolved symbols until a later retry completes them.
+    for unresolved_symbol in attempted:
+        if unresolved_symbol not in completed and unresolved_symbol not in failed:
+            failed[unresolved_symbol]=["not_completed_in_current_scan_cycle"]
+
     now_ms=int(time.time()*1000)
     return sorted((x for x in data if x["close_time"] < now_ms),key=lambda x:x["t"])
 def phemex_universe():
