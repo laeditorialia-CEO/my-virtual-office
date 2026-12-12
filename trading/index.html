@@ -84,7 +84,7 @@ button,input,select,textarea{font:inherit}button,a{cursor:pointer}a{color:var(--
 <section class="hero">
  <div class="eyebrow">EMPRESA INDEPENDIENTE · INTELIGENCIA FINANCIERA</div>
  <h2>Trading Intelligence</h2>
- <p>Centro de análisis técnico independiente. Escáner automático de cripto en Binance Spot y Phemex Perpetual, además de acciones, ETF, divisas, índices y materias primas mediante datos públicos de Yahoo Finance.</p>
+ <p>Centro de análisis técnico especializado exclusivamente en contratos perpetuos de Phemex Futures.</p>
 </section>
 <section id="authView" class="auth" style="position:relative;z-index:20;pointer-events:auto;isolation:isolate">
  <div class="panel" style="position:relative;z-index:21;pointer-events:auto">
@@ -116,7 +116,7 @@ button,input,select,textarea{font:inherit}button,a{cursor:pointer}a{color:var(--
   </div>
   <div class="layout">
    <div class="panel"><div class="sectionhead"><h3>Departamentos</h3><span class="muted small">Trading Intelligence</span></div><div id="departments" class="grid"></div></div>
-   <div class="panel"><h3>Estado operativo</h3><div id="health" class="list"></div><div class="notice">El escáner analiza Binance Spot en 1m–1w, Phemex Perpetual en 1m–1w y acciones, ETF, divisas, índices y materias primas en 1h–1w mediante Yahoo Finance. Los feeds públicos pueden retrasarse o limitarse. No se inventan señales. Base de datos independiente.</div></div>
+   <div class="panel"><h3>Estado operativo</h3><div id="health" class="list"></div><div class="notice">El escáner analiza exclusivamente contratos perpetuos activos de Phemex Futures en 1m–1w. No incorpora spot, otros exchanges ni mercados tradicionales.</div></div>
   </div>
   <div class="panel" style="margin-top:12px"><div class="sectionhead"><h3>Análisis de mercado</h3><button class="btn secondary" data-go="opportunities">Abrir análisis de mercado</button></div><div id="recentOpp" class="list"></div></div>
  </section>
@@ -126,7 +126,7 @@ button,input,select,textarea{font:inherit}button,a{cursor:pointer}a{color:var(--
   <div id="marketResults" class="hidden"><div class="panel"><div class="sectionhead"><div><h3 id="marketResultsTitle">Oportunidades</h3><p class="muted small" id="marketResultsSubtitle"></p></div><button id="backMarketTimeframes" class="btn ghost">← Temporalidades</button></div><div id="marketResultsPanel"></div></div></div>
   <div id="marketManualRegistry" class="panel hidden"><div class="sectionhead"><div><h3>Registro manual</h3><p class="muted small">Ideas propias guardadas en tu cuenta.</p></div><button id="backManualHome" class="btn ghost">← Volver</button></div><div class="sectionhead"><span class="muted small">Crear una idea</span><button id="newOppToggle" class="btn">＋ Nueva idea</button></div>
    <form id="oppForm" class="hidden">
-    <div class="row"><input class="field" name="symbol" required placeholder="Activo / símbolo (ej. BTCUSDT)"><select class="field" name="asset_class"><option value="crypto">Criptomoneda</option><option value="equity">Acción</option><option value="commodity">Materia prima</option><option value="index">Índice</option><option value="forex">Forex</option><option value="other">Otro</option></select></div>
+    <div class="row"><input class="field" name="symbol" required placeholder="Activo / símbolo (ej. BTCUSDT)"><select class="field" name="asset_class"><option value="crypto">Contrato perpetuo Phemex</option></select></div>
     <div class="row"><select class="field" name="timeframe"><option value="1m">1 minuto</option><option value="15m">15 minutos</option><option value="1h">1 hora</option><option value="4h">4 horas</option><option value="1d">Diario</option><option value="1w">Semanal</option></select><select class="field" name="side"><option value="long">LONG</option><option value="short">SHORT</option></select></div>
     <div class="row"><input class="field" name="entry_min" type="number" step="any" placeholder="Entrada mínima"><input class="field" name="entry_max" type="number" step="any" placeholder="Entrada máxima"></div>
     <div class="row"><input class="field" name="stop_loss" type="number" step="any" required placeholder="Stop Loss"><input class="field" name="take_profit_1" type="number" step="any" required placeholder="Take Profit 1"></div>
@@ -146,45 +146,25 @@ button,input,select,textarea{font:inherit}button,a{cursor:pointer}a{color:var(--
   </div>
  </section>
  <section id="markets" class="view hidden">
-  <div class="panel">
-   <div class="sectionhead"><div><h3>Escáner de criptomonedas · universo completo</h3><p class="muted small">Catálogo global, búsqueda por cualquier activo y cotizaciones consultadas bajo demanda.</p></div><button id="refreshCrypto" class="btn">Actualizar mercado</button></div>
-   <div id="cryptoGlobal" class="market-metric"><div class="empty">Pulsa actualizar para consultar el mercado.</div></div>
-   <div class="market-toolbar"><input id="cryptoSearch" class="field" placeholder="Buscar cualquier cripto por nombre o símbolo"><button id="loadMoreCrypto" class="btn secondary">Cargar siguientes 100</button></div>
-   <div id="cryptoStatus" class="small muted">Fuente pendiente de consulta.</div>
-   <div class="market-scroll"><div id="cryptoTable" class="empty">Sin datos todavía.</div></div>
-   <div class="market-credit">Datos de mercado: CoinLore · <a href="https://www.coinlore.com/cryptocurrency-data-api" target="_blank" rel="noopener">documentación y condiciones de uso</a>. Cotizaciones informativas; el catálogo no implica que todos los activos tengan liquidez o mercado negociable.</div>
-  </div>
-  <div class="panel" style="margin-top:12px">
-   <div class="sectionhead"><div><h3>Velas intradía y lectura técnica</h3><p class="muted small">Datos públicos de Binance Spot. Solo pares disponibles en ese mercado; no representa todo el universo cripto.</p></div><span class="pill warn">Beta · solo análisis</span></div>
-   <form id="candleForm" class="market-toolbar"><input id="candleSymbol" class="field" value="BTCUSDT" maxlength="24" placeholder="Par, por ejemplo BTCUSDT" required><select id="candleInterval" class="field"><option value="1m">1 minuto</option><option value="15m">15 minutos</option><option value="1h">1 hora</option><option value="4h">4 horas</option><option value="1d">1 día</option><option value="1w">1 semana</option></select><button class="btn" type="submit">Analizar velas</button></form>
-   <div id="candleStatus" class="small muted">Elige un par y una temporalidad para cargar hasta 500 velas.</div>
-   <div id="candleSummary" class="market-metric"></div>
-   <div class="market-scroll"><div id="candleTable" class="empty">Todavía no se han cargado velas.</div></div>
-   <p class="small muted">Las EMA y la lectura de tendencia son cálculos técnicos descriptivos, no señales de compra/venta ni probabilidades de éxito. Comprueba liquidez, spread, noticias y contexto antes de tomar decisiones.</p>
-  </div>
-  <div class="panel" style="margin-top:12px" id="globalMarketPanel">
-   <div class="sectionhead"><div><h3>Acciones, divisas, índices y materias primas</h3><p class="muted small">El escáner de señales ya incorpora estos mercados con Yahoo Finance. Este panel de consulta manual de velas sigue pendiente de conexión.</p></div><span class="pill warn">Datos públicos · no oficiales</span></div>
-   <div class="notice warn">El escáner automático ya evalúa estos mercados con datos públicos de Yahoo Finance. La consulta manual de velas en este panel aún no está habilitada; los datos pueden ser indicativos o retrasados.</div>
-   <div id="globalMarketStatus" class="small muted">Consulta manual pendiente; las señales aparecen en Oportunidades.</div>
-   <div id="globalMarketSummary" class="market-metric"></div>
-   <div class="market-scroll"><div id="globalMarketTable" class="empty">La consulta manual de velas aún no está habilitada.</div></div>
-   <p class="small muted">La consulta manual de velas aún no está habilitada; las señales del escáner se muestran en Oportunidades.</p>
-  </div>
-  <div class="layout" style="margin-top:12px">
-   <div class="panel"><h3>Otros mercados</h3><div class="grid">
-    <div class="card"><strong>Acciones globales</strong><small>Escáner de señales activo mediante Yahoo Finance; cobertura y disponibilidad variables.</small></div>
-    <div class="card"><strong>Materias primas y commodities</strong><small>Escáner activo vía Yahoo Finance; datos públicos sujetos a retrasos y disponibilidad.</small></div>
-    <div class="card"><strong>Índices y divisas</strong><small>Escáner activo vía Yahoo Finance; datos públicos sujetos a retrasos y disponibilidad.</small></div>
-   </div></div>
-   <div class="panel"><h3>Lista de seguimiento</h3><form id="watchForm"><input class="field" name="symbol" required placeholder="Símbolo o contrato"><div class="row"><select class="field" name="asset_class"><option value="crypto">Cripto</option><option value="equity">Acción</option><option value="commodity">Commodity</option><option value="index">Índice</option><option value="forex">Forex</option><option value="other">Otro</option></select><input class="field" name="venue" placeholder="Mercado / plataforma"></div><button class="btn" type="submit">Añadir a seguimiento</button></form><div id="watchList" class="list"></div></div>
-  </div>
- </section>
+   <div class="panel">
+    <div class="sectionhead"><div><h3>Mercado completo · Phemex Futures</h3><p class="muted small">Universo de contratos perpetuos activos del catálogo de Phemex. Sin datos spot ni fuentes externas de otros mercados.</p></div><span class="pill">PHEMEX FUTURES</span></div>
+    <div class="sectionhead"><div><h3>Velas y lectura técnica</h3><p class="muted small">Histórico OHLCV consultado directamente en Phemex Futures.</p></div><span class="pill warn">Solo análisis</span></div>
+    <form id="candleForm" class="market-toolbar"><input id="candleSymbol" class="field" name="symbol" value="BTCUSDT" maxlength="30" placeholder="Contrato Phemex, por ejemplo BTCUSDT" required><select id="candleInterval" class="field"><option value="1m">1 minuto</option><option value="5m">5 minutos</option><option value="15m">15 minutos</option><option value="1h">1 hora</option><option value="4h">4 horas</option><option value="1d">1 día</option><option value="1w">1 semana</option></select><button class="btn" type="submit">Analizar velas</button></form>
+    <div id="candleStatus" class="small muted">Introduce un contrato perpetuo disponible en Phemex.</div>
+    <div id="candleSummary" class="market-metric"></div>
+    <div class="market-scroll"><div id="candleTable" class="empty">Todavía no se han cargado velas.</div></div>
+    <p class="small muted">Las lecturas son cálculos técnicos descriptivos; no son señales garantizadas ni ejecutan órdenes.</p>
+   </div>
+   <div class="layout" style="margin-top:12px">
+    <div class="panel"><h3>Lista de seguimiento · Phemex Futures</h3><form id="watchForm"><input class="field" name="symbol" required placeholder="Símbolo del contrato Phemex"><input type="hidden" name="asset_class" value="crypto"><input type="hidden" name="venue" value="Phemex Futures"><button class="btn" type="submit">Añadir contrato</button></form><div id="watchList" class="list"></div></div>
+   </div>
+  </section>
  <section id="team" class="view hidden"><div id="departmentWorkspace" class="panel hidden" style="margin-bottom:12px"><div class="sectionhead"><div><div class="eyebrow">DEPARTAMENTO · TRADING</div><h3 id="departmentWorkspaceTitle">Departamento</h3></div><button id="leaveDepartment" class="btn ghost">← Volver a la oficina</button></div><p id="departmentWorkspaceMission" class="muted"></p><div id="departmentWorkspaceAgents" class="grid"></div><div id="departmentWorkspaceTasks" class="list" style="margin-top:10px"></div></div><div class="panel"><div class="sectionhead"><div><h3>Equipo de analistas</h3><p class="muted small">Puestos independientes de Editorial. Configurado no significa que el motor IA esté conectado.</p></div><button id="createTeam" class="btn">Crear equipo inicial</button></div><div id="teamList" class="grid"></div></div></section>
  <section id="work" class="view hidden"><div class="panel"><div class="sectionhead"><h3>Trabajo de Trading</h3><button id="newTask" class="btn">＋ Nueva tarea</button></div><div id="taskList" class="list"></div></div></section>
  <section id="diary" class="view hidden">
   <div class="panel"><div class="sectionhead"><div><h3>Diario de trading</h3><p class="muted small">Registra operaciones simuladas, tesis, contexto y revisión. Sin conexión con exchanges.</p></div><span class="tag">PAPER TRADING</span></div>
    <form id="diaryForm">
-    <div class="row"><input class="field" name="symbol" required placeholder="Activo · BTCUSDT"><select class="field" name="asset_class"><option value="crypto">Cripto</option><option value="equity">Acción</option><option value="etf">ETF</option><option value="commodity">Materia prima</option><option value="forex">Forex</option><option value="index">Índice</option><option value="other">Otro</option></select></div>
+    <div class="row"><input class="field" name="symbol" required placeholder="Activo · BTCUSDT"><select class="field" name="asset_class"><option value="crypto">Contrato perpetuo Phemex</option></select></div>
     <div class="row"><select class="field" name="side"><option value="long">Long</option><option value="short">Short</option></select><input class="field" name="entry_price" type="number" min="0" step="any" required placeholder="Precio de entrada"><input class="field" name="quantity" type="number" min="0" step="any" required placeholder="Cantidad"></div>
     <div class="row"><input class="field" name="stop_loss" type="number" min="0" step="any" placeholder="Stop loss (opcional)"><input class="field" name="fees" type="number" min="0" step="any" value="0" placeholder="Comisiones"></div>
     <input class="field" name="setup" placeholder="Setup · sweep + MSS + OB / OTE"><textarea class="field" name="thesis" rows="3" placeholder="Tesis: contexto 4H/1H, confirmación 15M, ejecución 5M/1M, motivo de entrada…"></textarea>
@@ -200,7 +180,7 @@ button,input,select,textarea{font:inherit}button,a{cursor:pointer}a{color:var(--
   <div class="item"><strong class="good">Sesión independiente</strong><p>La autenticación utiliza una clave de almacenamiento exclusiva: mvo-trading-auth-v1.</p></div>
   <div class="item"><strong class="good">Acceso por propietario</strong><p>Las tablas operativas aplican políticas RLS vinculadas al usuario autenticado.</p></div>
   <div class="item"><strong class="good">Sin ejecución financiera</strong><p>Esta oficina no tiene permisos para operar con dinero real, transferir fondos ni cambiar cuentas.</p></div>
-  <div class="item"><strong class="warn">Cobertura de mercado parcial</strong><p>El escáner cubre Binance Spot (1m–1w), Phemex Perpetual (1m–1w) y mercados globales vía Yahoo Finance (1h–1w). La consulta manual de velas sigue pendiente.</p></div>
+  <div class="item"><strong class="warn">Cobertura de mercado parcial</strong><p>El escáner cubre Phemex Futures (1m–1w), Phemex Futures (1m–1w) y mercados globales vía Phemex Futures (1h–1w). La consulta manual de velas sigue pendiente.</p></div>
  </div><div class="row" style="margin-top:14px"><button id="signOut" class="btn secondary">Cerrar sesión de Trading</button><a class="btn ghost" href="https://laeditorialia-ceo.github.io/my-virtual-office/?office=editorial">Volver a Editorial</a></div></div></section>
 </section>
 <footer class="foot">MY VIRTUAL OFFICE · DOS EMPRESAS · DOS BASES DE DATOS · UNA INTERFAZ</footer>
@@ -234,7 +214,7 @@ async function loadScannerSnapshot(){
   if(client&&user&&raw.length){
    const rows=raw.map(o=>{
     const source=String(o.source||"");
-    const assetClass=(o.asset_class==="etf"?"equity":(o.asset_class||(source.includes("Yahoo Finance")?"equity":"crypto")));
+    const assetClass=(o.asset_class==="etf"?"equity":(o.asset_class||("crypto")));
     const zone=Array.isArray(o.entry_zone)?o.entry_zone:[null,null];
     const targets=o.targets_r||{};
     return {owner_id:user.id,signal_id:String(o.id),is_scanner_signal:true,pattern:String(o.pattern||"OB + OTE"),
@@ -256,7 +236,7 @@ async function loadScannerSnapshot(){
    cache.opps=[...cache.opps.filter(o=>!o.is_scanner_signal),...(records||[])];
    cache.scanner=raw.map(o=>{
     const db=bySignal.get(String(o.id)),source=String(o.source||"");
-    const assetClass=(o.asset_class==="etf"?"equity":(o.asset_class||(source.includes("Yahoo Finance")?"equity":"crypto")));
+    const assetClass=(o.asset_class==="etf"?"equity":(o.asset_class||(source.includes("Phemex Futures")?"equity":"crypto")));
     const zone=Array.isArray(o.entry_zone)?o.entry_zone:[null,null];
     return {id:"scanner:"+o.id,signal_id:String(o.id),dbId:db?.id||null,dbStatus:db?.status||"watching",top20Active:db?.top20_active===true,top20Rank:db?.top20_rank??null,
      top20Probability:db?.top20_probability??null,top20RR:db?.top20_rr??null,top20Source:db?.top20_source??null,top20SampleSize:db?.top20_sample_size??null,outcome_r:db?.outcome_r??null,pattern:o.pattern,symbol:o.symbol,timeframe:o.timeframe,side:String(o.side||"").toLowerCase(),
@@ -463,7 +443,7 @@ function render(){
  $("sTrades").textContent=cache.trades.length;
  renderTradingFloor();
  $("departments").innerHTML=cache.departments.sort((a,b)=>a.sort_order-b.sort_order).map(d=>'<div class="card"><strong>'+esc(d.name)+'</strong><small>'+esc(d.mission)+'</small></div>').join("")||'<div class="empty">No se han cargado departamentos.</div>';
- $("health").innerHTML='<div class="item"><strong class="good">Base Trading conectada</strong><p>Sesión independiente verificada.</p></div><div class="item"><strong>'+cache.agents.length+' analistas configurados</strong><p>Los puestos aún necesitan proveedor de IA y tareas asignadas para trabajar.</p></div><div class="item"><strong>'+allOpps.length+' oportunidades visibles</strong><p>'+cache.scanner.length+' señales del escáner público y '+cache.opps.length+' registros personales. Snapshot: '+(cache.scannerUpdatedAt?new Date(cache.scannerUpdatedAt).toLocaleString():cache.scannerError||"sin actualizar")+'</p></div><div class="item"><strong>Datos de mercado</strong><p>El motor analiza velas cerradas de Binance Spot, Phemex Perpetual y Yahoo Finance para acciones, ETF, forex, índices y materias primas. Yahoo Finance usa un endpoint público no oficial.</p></div>';
+ $("health").innerHTML='<div class="item"><strong class="good">Base Trading conectada</strong><p>Sesión independiente verificada.</p></div><div class="item"><strong>'+cache.agents.length+' analistas configurados</strong><p>Los puestos aún necesitan proveedor de IA y tareas asignadas para trabajar.</p></div><div class="item"><strong>'+allOpps.length+' oportunidades visibles</strong><p>'+cache.scanner.length+' señales del escáner público y '+cache.opps.length+' registros personales. Snapshot: '+(cache.scannerUpdatedAt?new Date(cache.scannerUpdatedAt).toLocaleString():cache.scannerError||"sin actualizar")+'</p></div><div class="item"><strong>Datos de mercado</strong><p>El motor analiza exclusivamente velas cerradas de contratos perpetuos de Phemex Futures.</p></div>';
  const recent=allOpps.slice(0,8);$("recentOpp").innerHTML=recent.length?recent.map(oppCard).join(""):'<div class="empty">Todavía no hay oportunidades con probabilidad histórica validada. Se requieren al menos 30 resultados cuantificados.</div>';
  const sorted=allOpps;
  $("opportunityList").innerHTML=sorted.length?sorted.map(oppCard).join(""):'<div class="empty">No hay oportunidades registradas.</div>';
