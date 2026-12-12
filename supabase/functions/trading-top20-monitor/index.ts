@@ -119,19 +119,23 @@ Deno.serve(async(req:Request)=>{
       const candidates=rows.filter((r:any)=>r.owner_id===ownerId&&snapshotIds.has(String(r.signal_id))&&["watching","triggered"].includes(r.status));
       const rankedSorted=candidates.map((o:any)=>{
         const s=summaries.get([ownerId,o.pattern,o.timeframe,o.side,o.symbol].join("|"));
-        let winRate:number,rr:number,rankSource:string,sampleSize:number;
+        let winRate:number,rr:number,expectancy:number,rankSource:string,sampleSize:number;
         if(s&&s.wins.length+s.losses.length>=30&&s.losses.length){
-          winRate=100*s.wins.length/(s.wins.length+s.losses.length);
+          const outcomes=[...s.wins,...s.losses];
+          if(!outcomes.every((v:number)=>Number.isFinite(v))||!s.wins.every((v:number)=>v>0)||!s.losses.every((v:number)=>v<0))return null;
+          winRate=100*s.wins.length/outcomes.length;
           const avgWin=s.wins.reduce((a:number,b:number)=>a+b,0)/s.wins.length;
           const avgLoss=Math.abs(s.losses.reduce((a:number,b:number)=>a+b,0)/s.losses.length);
-          rr=avgLoss>0?avgWin/avgLoss:0;rankSource="live";sampleSize=s.wins.length+s.losses.length;
+          rr=avgLoss>0?avgWin/avgLoss:0;
+          expectancy=outcomes.reduce((a:number,b:number)=>a+b,0)/outcomes.length;
+          rankSource="live";sampleSize=outcomes.length;
         }else{
           const key=[o.asset_class||"crypto",o.pattern,o.timeframe,o.side].join("|");
           const bt=backtestStats[key];
           if(!bt||Number(bt.sample_size)<30)return null;
-          winRate=Number(bt.win_rate);rr=Number(bt.realized_rr);rankSource="backtest";sampleSize=Number(bt.sample_size);
+          winRate=Number(bt.win_rate);rr=Number(bt.realized_rr);expectancy=Number(bt.average_r);rankSource="backtest";sampleSize=Number(bt.sample_size);
         }
-        return Number.isFinite(winRate)&&winRate>=0&&winRate<=100&&Number.isFinite(rr)&&rr>0?{o,winRate,rr,rankSource,sampleSize}:null;
+        return Number.isFinite(winRate)&&winRate>=0&&winRate<=100&&Number.isFinite(rr)&&rr>0&&Number.isFinite(expectancy)?{o,winRate,rr,expectancy,rankSource,sampleSize}:null;
       }).filter(Boolean).sort((a:any,b:any)=>b.winRate-a.winRate||b.rr-a.rr||new Date(b.o.signal_snapshot?.activated_at||b.o.observed_at||b.o.created_at||0).getTime()-new Date(a.o.signal_snapshot?.activated_at||a.o.observed_at||a.o.created_at||0).getTime());
       const seen=new Set<string>();
       const ranked=rankedSorted.filter((v:any)=>{const key=[v.o.asset_class||"crypto",v.o.symbol,v.o.timeframe,v.o.side,v.o.pattern].join("|");if(seen.has(key))return false;seen.add(key);return true;}).slice(0,20);
