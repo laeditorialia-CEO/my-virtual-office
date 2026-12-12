@@ -175,6 +175,24 @@
     return data;
   }
 
+  async function testProvider(provider) {
+    provider = String(provider || "gemini").toLowerCase();
+    if (!["gemini", "openai", "groq", "sambanova"].includes(provider)) throw new TypeError("Proveedor no admitido.");
+    const client = await getClient();
+    await currentUser(client);
+    const { data: sessionData, error: sessionError } = await client.auth.getSession();
+    if (sessionError) throw sessionError;
+    const token = sessionData.session?.access_token;
+    if (!token) throw new Error("Inicia sesión antes de probar el proveedor.");
+    const { data, error } = await client.functions.invoke("mvo-test-provider", {
+      body: { provider },
+      headers: { Authorization: "Bearer " + token }
+    });
+    if (error) throw error;
+    if (!data?.ok) throw new Error(data?.error || "El proveedor no ha superado la prueba.");
+    return data;
+  }
+
   async function enqueueAgentTask(taskId, agentId) {
     if (!taskId || !agentId) throw new TypeError("Falta la tarea o el agente.");
     const client = await getClient();
@@ -327,6 +345,7 @@
     createTask,
     updateTask,
     saveProviderKey,
+    testProvider,
     configureAgent,
     enqueueAgentTask,
     requestApproval,
