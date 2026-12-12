@@ -209,7 +209,7 @@ button,input,select,textarea{font:inherit}button,a{cursor:pointer}a{color:var(--
 const PROJECT_URL="https://xolzrnviiborhbqzlgwe.supabase.co";
 const PUBLIC_KEY="sb_publishable_Qjiy32-RzMZYOK45xntGWg_JfTKL9_K";
 const $=id=>document.getElementById(id);
-let client=null,user=null,scannerRefreshTimer=null,cache={departments:[],templates:[],agents:[],tasks:[],reports:[],watch:[],opps:[],scanner:[],trades:[]};
+let client=null,user=null,scannerRefreshTimer=null,cache={departments:[],templates:[],agents:[],tasks:[],reports:[],watch:[],opps:[],scanner:[],trades:[],top20History:[]};
 const order={ "1m":0,"5m":1,"15m":2,"1h":3,"4h":4,"1d":5,"1w":6 };
 const tfLabel={"1m":"1 minuto","5m":"5 minutos","15m":"15 minutos","1h":"1 hora","4h":"4 horas","1d":"Diario","1w":"Semanal"};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -257,8 +257,8 @@ async function loadScannerSnapshot(){
     const db=bySignal.get(String(o.id)),source=String(o.source||"");
     const assetClass=(o.asset_class==="etf"?"equity":(o.asset_class||(source.includes("Yahoo Finance")?"equity":"crypto")));
     const zone=Array.isArray(o.entry_zone)?o.entry_zone:[null,null];
-    return {id:"scanner:"+o.id,signal_id:String(o.id),dbId:db?.id||null,dbStatus:db?.status||"watching",
-     outcome_r:db?.outcome_r??null,pattern:o.pattern,symbol:o.symbol,timeframe:o.timeframe,side:String(o.side||"").toLowerCase(),
+    return {id:"scanner:"+o.id,signal_id:String(o.id),dbId:db?.id||null,dbStatus:db?.status||"watching",top20Active:db?.top20_active===true,top20Rank:db?.top20_rank??null,
+     top20Probability:db?.top20_probability??null,top20RR:db?.top20_rr??null,outcome_r:db?.outcome_r??null,pattern:o.pattern,symbol:o.symbol,timeframe:o.timeframe,side:String(o.side||"").toLowerCase(),
      status:db?.status||"watching",asset_class:assetClass,entry_min:zone[0],entry_max:zone[1],
      stop_loss:o.invalidation,take_profit_1:o.target_2r,targets_r:o.targets_r||{"2R":o.target_2r},
      risk_reward:o.rr||2,rationale:(o.pattern||"OB + OTE")+" · "+source+" · Precio de cierre: "+(o.price??"n/d"),
@@ -305,13 +305,39 @@ async function fetchAllTradingOpportunities(){
  return all;
 }
 async function loadData(){
- const tables=["trading_department_catalog","trading_agent_templates","trading_agents","trading_tasks","trading_reports","trading_watchlists","trading_opportunities","trading_paper_trades"];
- const results=await Promise.all(tables.map(t=>t==="trading_opportunities"?fetchAllTradingOpportunities().then(data=>({data,error:null})):client.from(t).select("*").order((t==="trading_department_catalog"||t==="trading_agent_templates")?"sort_order":(t==="trading_paper_trades"?"opened_at":"created_at"),{ascending:t==="trading_department_catalog"||t==="trading_agent_templates"}).limit(150)));
+ const tables=["trading_department_catalog","trading_agent_templates","trading_agents","trading_tasks","trading_reports","trading_watchlists","trading_opportunities","trading_paper_trades","trading_top20_history"];
+ const results=await Promise.all(tables.map(t=>t==="trading_opportunities"?fetchAllTradingOpportunities().then(data=>({data,error:null})):client.from(t).select("*").order((t==="trading_department_catalog"||t==="trading_agent_templates")?"sort_order":(t==="trading_paper_trades"?"opened_at":(t==="trading_top20_history"?"resolved_at":"created_at")),{ascending:t==="trading_department_catalog"||t==="trading_agent_templates"}).limit(150)));
  for(let i=0;i<tables.length;i++){if(results[i].error)throw results[i].error;}
- cache.departments=results[0].data||[];cache.templates=results[1].data||[];cache.agents=results[2].data||[];cache.tasks=results[3].data||[];cache.reports=results[4].data||[];cache.watch=results[5].data||[];cache.opps=results[6].data||[];cache.trades=results[7].data||[];
+ cache.departments=results[0].data||[];cache.templates=results[1].data||[];cache.agents=results[2].data||[];cache.tasks=results[3].data||[];cache.reports=results[4].data||[];cache.watch=results[5].data||[];cache.opps=results[6].data||[];cache.trades=results[7].data||[];cache.top20History=results[8].data||[];
+ window.dispatchEvent(new CustomEvent("trading-top20-history-updated",{detail:{items:cache.top20History}}));
  await loadScannerSnapshot();
  render();
 }
+
+
+window.addEventListener("trading-top20-membership",async event=>{
+ if(!client||!user)return;
+ const ranked=Array.isArray(event.detail?.items)?event.detail.items:[];
+ const bySignal=new Map(ranked.map(x=>[String(x.signal_id),x]));
+ const changes=[];
+ for(const row of cache.opps.filter(x=>x.is_scanner_signal===true&&x.signal_id)){
+  const target=bySignal.get(String(row.signal_id));
+  const active=!!target;
+  const rank=target?.rank??null,prob=target?.probability??null,rr=target?.rr??null;
+  if(row.top20_active===active&&(!active||(Number(row.top20_rank)===Number(rank)&&Number(row.top20_probability)===Number(prob)&&Number(row.top20_rr)===Number(rr))))continue;
+  const update={top20_active:active,top20_rank:rank,top20_probability:prob,top20_rr:rr,top20_entered_at:active?(row.top20_active?row.top20_entered_at:new Date().toISOString()):null,updated_at:new Date().toISOString()};
+  changes.push({row,update});
+ }
+ if(!changes.length)return;
+ const results=await Promise.all(changes.map(async item=>{
+  const {error}=await client.from("trading_opportunities").update(item.update).eq("id",item.row.id).eq("owner_id",user.id);
+  return {item,error};
+ }));
+ for(const result of results){
+  if(result.error){console.error("No se pudo sincronizar la pertenencia al Top 20:",result.error.message);continue;}
+  Object.assign(result.item.row,result.item.update);
+ }
+});
 
 function getBestScannerIdeas(rows){
  const ranked=(rows||[]).map(o=>{
@@ -350,8 +376,8 @@ window.recordScannerOutcome=async id=>{
  const update={status:choice,resolved_at:new Date().toISOString(),outcome_r:outcome,updated_at:new Date().toISOString()};
  const {error}=await client.from("trading_opportunities").update(update).eq("id",id).eq("owner_id",user.id);
  if(error){alert("No se pudo guardar el resultado: "+error.message);return;}
- const eventType="manual_note";
- const {error:eventError}=await client.from("trading_opportunity_events").insert({owner_id:user.id,opportunity_id:id,event_type:eventType,outcome_r:outcome,details:{recorded_manually:true,signal_id:row.signal_id,pattern:row.pattern,timeframe:row.timeframe,side:row.side}});
+ const eventType="outcome_confirmed";
+ const {error:eventError}=await client.from("trading_opportunity_events").insert({owner_id:user.id,opportunity_id:id,event_type:eventType,outcome_r:outcome,details:{recorded_manually:true,signal_id:row.signal_id,pattern:row.pattern,timeframe:row.timeframe,side:row.side,was_top20:row.top20_active===true,top20_rank:row.top20_rank??null}});
  if(eventError)alert("Resultado guardado; no se pudo añadir el evento de auditoría: "+eventError.message);
  await loadData();
 };
