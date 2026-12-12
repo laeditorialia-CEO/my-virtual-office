@@ -138,7 +138,8 @@ Deno.serve(async(req:Request)=>{
       const rankedIds=new Map(ranked.map((v:any,i:number)=>[v.o.id,{rank:i+1,probability:v.winRate,rr:v.rr,source:v.rankSource,sampleSize:v.sampleSize}]));
       for(const row of candidates){
         const target:any=rankedIds.get(row.id),active=!!target,rank=target?.rank??null,probability=target?.probability??null,rr=target?.rr??null;
-        if(row.top20_active===active&&(!active||(Number(row.top20_rank)===rank&&Number(row.top20_probability)===Number(probability)&&Number(row.top20_rr)===Number(rr)&&row.top20_source===target?.source&&Number(row.top20_sample_size)===Number(target?.sampleSize)))continue;
+        const unchanged=row.top20_active===active&&(!active||(Number(row.top20_rank)===rank&&Number(row.top20_probability)===Number(probability)&&Number(row.top20_rr)===Number(rr)&&row.top20_source===target?.source&&Number(row.top20_sample_size)===Number(target?.sampleSize)));
+        if(unchanged)continue;
         const update={top20_active:active,top20_rank:rank,top20_probability:probability,top20_rr:rr,top20_source:target?.source??null,top20_sample_size:target?.sampleSize??null,
           top20_entered_at:active?(row.top20_active?row.top20_entered_at:new Date().toISOString()):null,
           monitor_checked_at:active?row.monitor_checked_at:null,updated_at:new Date().toISOString()};
