@@ -10,12 +10,12 @@ on:
       - "tests/test_trading_backtest.py"
       - ".github/workflows/trading-scanner.yml"
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "*/10 * * * *"
 permissions:
   contents: write
 concurrency:
   group: trading-opportunity-scanner
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   scan:
     runs-on: ubuntu-latest
