@@ -1,10 +1,10 @@
-const CACHE_NAME = "mvo-shell-v57";
+const CACHE_NAME = "mvo-shell-v58";
 const CORE_FILES = ["./", "./index.html", "./trading/", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(CORE_FILES).then(() => cache.addAll(["./backend-adapter.js?v=mvo24", "./owner-panel.js?v=21", "./metricool-connect.js?v=4"])) )
+      .then(cache => cache.addAll(CORE_FILES).then(() => cache.addAll(["./backend-adapter.js?v=mvo25", "./owner-panel.js?v=21", "./metricool-connect.js?v=4"])) )
       .then(() => self.skipWaiting())
   );
 });
