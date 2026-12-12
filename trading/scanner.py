@@ -1,111 +1,20 @@
 #!/usr/bin/env python3
-"""Independent per-timeframe OB/OTE scanner for Binance Spot and Phemex USDT perpetuals."""
+"""OB/OTE scanner exclusively for all active Phemex perpetual futures."""
 import json, os, time, urllib.request, urllib.parse
 from datetime import datetime, timezone
-
-BASE="https://data-api.binance.vision"
 PHEMEX_BASE="https://api.phemex.com"
-FRAMES=("4h","1h","15m","5m","1m")
-BINANCE_FRAMES=FRAMES+("1d","1w")
-PHEMEX_FRAMES=FRAMES+("1d","1w")
+PHEMEX_FRAMES=("4h","1h","15m","5m","1m","1d","1w")
 PHEMEX_RES={"1m":60,"5m":300,"15m":900,"1h":3600,"4h":14400,"1d":86400,"1w":604800}
-PHEMEX_MAX_SYMBOLS=10
-PHEMEX_MAX_TICKER_CHECKS=15
 PHEMEX_KLINE_LIMIT=500
-LIMIT=500
-MAX_SYMBOLS=25
-EXCLUDED_BASES={"USDC","USDT","FDUSD","TUSD","USDP","DAI","USDE","PYUSD","BUSD","EUR","AEUR","USTC","USDD","FRAX","USD1","RLUSD","USDS","USDG","USDY","EURC","EURI","EURCV"}
-EXCLUDED_SUFFIXES=("UP","DOWN","BULL","BEAR")
 TF_MS={"1m":60_000,"5m":300_000,"15m":900_000,"1h":3_600_000,"4h":14_400_000,"1d":86_400_000,"1w":604_800_000}
 REPLAY_WINDOW_MS=20*60_000
 MAX_SIGNAL_AGE_MS=30*60_000
 UA={"User-Agent":"Mozilla/5.0 MyVirtualOffice-TradingScanner/1.0"}
-YAHOO_BASE="https://query1.finance.yahoo.com"
-YAHOO_UNIVERSE={
-    "equity":["AAPL","MSFT","NVDA","AMZN","GOOGL","META","TSLA","JPM","BRK-B","SPY","QQQ"],
-    "commodity":["GC=F","SI=F","CL=F","NG=F","HG=F"],
-    "forex":["EURUSD=X","GBPUSD=X","USDJPY=X"],
-    "index":["^GSPC","^NDX","^DJI"]
-}
-
-def get(path, params=None):
-    url=BASE+path+("?"+urllib.parse.urlencode(params) if params else "")
-    req=urllib.request.Request(url,headers=UA)
-    with urllib.request.urlopen(req,timeout=18) as res:
-        return json.loads(res.read().decode())
-
-def yahoo_bars(symbol, interval="1h", period="60d"):
-    encoded=urllib.parse.quote(symbol,safe="")
-    duration_ms={"1h":3_600_000,"1d":86_400_000}[interval]
-    url=YAHOO_BASE+"/v8/finance/chart/"+encoded+"?"+urllib.parse.urlencode({"range":period,"interval":interval,"events":"div,splits"})
-    req=urllib.request.Request(url,headers=UA)
-    with urllib.request.urlopen(req,timeout=18) as res:
-        payload=json.loads(res.read().decode())
-    result=payload.get("chart",{}).get("result") or []
-    if not result: raise RuntimeError("Yahoo Finance sin datos para el símbolo")
-    item=result[0]
-    stamps=item.get("timestamp") or []
-    quote_data=(item.get("indicators",{}).get("quote") or [{}])[0]
-    rows=[]
-    for i,stamp in enumerate(stamps):
-        try:
-            o=quote_data["open"][i]; h=quote_data["high"][i]; l=quote_data["low"][i]; close=quote_data["close"][i]
-            if None in (o,h,l,close): continue
-            start=int(stamp)*1000
-            rows.append({"t":start,"o":float(o),"h":float(h),"l":float(l),"c":float(close),
-                         "v":float((quote_data.get("volume") or [0]*len(stamps))[i] or 0),
-                         "close_time":start+duration_ms-1})
-        except (IndexError,TypeError,ValueError):
-            continue
-    return sorted([x for x in rows if x["close_time"]<int(time.time()*1000)],key=lambda x:x["t"])
-
-def aggregate_bars(data, duration_ms, offset_ms=0):
-    groups={}
-    for bar in data:
-        bucket=((bar["t"]+offset_ms)//duration_ms)*duration_ms-offset_ms
-        if bucket not in groups:
-            groups[bucket]={"t":bucket,"o":bar["o"],"h":bar["h"],"l":bar["l"],"c":bar["c"],"v":bar["v"]}
-        else:
-            g=groups[bucket]; g["h"]=max(g["h"],bar["h"]); g["l"]=min(g["l"],bar["l"])
-            g["c"]=bar["c"]; g["v"]+=bar["v"]
-    now=int(time.time()*1000)
-    return [{"t":t,**g,"close_time":t+duration_ms-1} for t,g in sorted(groups.items()) if t+duration_ms<=now]
-
 def phemex_get(path, params=None):
     url=PHEMEX_BASE+path+("?"+urllib.parse.urlencode(params) if params else "")
     req=urllib.request.Request(url,headers=UA)
     with urllib.request.urlopen(req,timeout=10) as res:
         return json.loads(res.read().decode())
-
-def phemex_universe():
-    response=phemex_get("/public/products")
-    data=response.get("data",{})
-    products=data.get("perpProductsV2",[])
-    eligible=[]
-    for product in products:
-        symbol=product.get("symbol","")
-        status=product.get("status","Listed")
-        if not symbol.endswith("USDT") or status not in ("Listed","Trading","Normal",""):
-            continue
-        if product.get("quoteCurrency","USDT")!="USDT":
-            continue
-        base=symbol[:-4]
-        if base in EXCLUDED_BASES or any(base.endswith(x) for x in EXCLUDED_SUFFIXES):
-            continue
-        eligible.append(symbol)
-    candidates=[]
-    # Bound ticker lookups to protect the public API rate limit.
-    for symbol in eligible[:PHEMEX_MAX_TICKER_CHECKS]:
-        try:
-            ticker=phemex_get("/md/v2/ticker/24hr",{"symbol":symbol}).get("result",{})
-            turnover=float(ticker.get("turnoverRv",0) or 0)
-            if turnover>0:
-                candidates.append((turnover,symbol))
-        except Exception:
-            continue
-        time.sleep(.12)
-    candidates.sort(reverse=True)
-    return [symbol for _,symbol in candidates[:PHEMEX_MAX_SYMBOLS]]
 
 def phemex_bars(symbol, tf):
     response=phemex_get("/exchange/public/md/v2/kline/last",{
@@ -121,12 +30,16 @@ def phemex_bars(symbol, tf):
         data.append({"t":start,"o":float(row[3]),"h":float(row[4]),"l":float(row[5]),
                      "c":float(row[6]),"v":float(row[7]),"close_time":start+interval-1})
     return sorted(data,key=lambda x:x["t"])
-
-def bars(symbol, tf):
-    raw=get("/api/v3/klines",{"symbol":symbol,"interval":tf,"limit":LIMIT})
-    now=int(time.time()*1000)
-    return [{"t":int(x[0]),"o":float(x[1]),"h":float(x[2]),"l":float(x[3]),"c":float(x[4]),"v":float(x[5]),"close_time":int(x[6])}
-            for x in raw if int(x[6])<now]
+def phemex_universe():
+    response=phemex_get("/public/products")
+    products=response.get("data",{}).get("perpProductsV2",[])
+    eligible=[]
+    for product in products:
+        symbol=str(product.get("symbol","")).strip()
+        status=product.get("status","Listed")
+        if symbol and status in ("Listed","Trading","Normal",""):
+            eligible.append(symbol)
+    return sorted(set(eligible))
 
 def overlap(a,b):
     return max(a[0],b[0]) <= min(a[1],b[1])
@@ -317,99 +230,45 @@ def make(symbol,tf,side,pattern,last,zone,stop,target,kind,ob_zone,ote_zone,char
             "chart_candles":[{"t":int(c["t"]),"o":round(c["o"],10),"h":round(c["h"],10),"l":round(c["l"],10),"c":round(c["c"],10)} for c in chart_candles],
             "structure_reference":round(structure_reference,10),"stop_basis":stop_basis,
             "invalidation":round(stop,10),"target_2r":round(target,10),"targets_r":targets,
-            "rr":2.0,"source":"Binance Spot","candle_close":closed}
+            "rr":2.0,"source":"Phemex Futures","candle_close":closed}
 
 def main():
-    tickers=get("/api/v3/ticker/24hr")
-    symbols=sorted([x for x in tickers
-                    if x["symbol"].endswith("USDT")
-                    and x["symbol"][:-4] not in EXCLUDED_BASES
-                    and not any(x["symbol"][:-4].endswith(y) for y in EXCLUDED_SUFFIXES)
-                    and float(x.get("quoteVolume",0))>2_000_000],
-                   key=lambda x:float(x.get("quoteVolume",0)),reverse=True)[:MAX_SYMBOLS]
     results=[]; backtest_outcomes=[]; errors=[]
-    for item in symbols:
-        symbol=item["symbol"]
-        for tf in BINANCE_FRAMES:
-            try:
-                candles=bars(symbol,tf)
-                backtest_outcomes.extend(backtest_symbol(symbol,tf,candles,"crypto","Binance Spot"))
-                # Replay up to 20 minutes of closed candles so 1m/5m/15m activations between runs are not lost.
-                lookback=max(2,min(30,(REPLAY_WINDOW_MS//TF_MS[tf])+1))
-                for end in range(max(70,len(candles)-lookback+1),len(candles)+1):
-                    found=detect(symbol,tf,candles[:end])
-                    for signal in found:
-                        signal["asset_class"]="crypto"
-                        signal["source"]="Binance Spot"
-                    results.extend(x for x in found if x.get("id"))
-            except Exception as exc:
-                errors.append({"source":"Binance Spot","symbol":symbol,"timeframe":tf,"error":str(exc)[:180]})
-            time.sleep(.035)
-    binance_count=len(symbols)
-    phemex_symbols=[]
     try:
-        phemex_symbols=phemex_universe()
+        symbols=phemex_universe()
     except Exception as exc:
-        errors.append({"source":"Phemex Perpetual Futures","error":"Product catalogue: "+str(exc)[:180]})
-    for symbol in phemex_symbols:
+        symbols=[]
+        errors.append({"source":"Phemex Futures","error":"Catálogo: "+str(exc)[:180]})
+    for symbol in symbols:
         for tf in PHEMEX_FRAMES:
             try:
                 candles=phemex_bars(symbol,tf)
-                backtest_outcomes.extend(backtest_symbol(symbol,tf,candles,"crypto","Phemex Perpetual Futures"))
+                backtest_outcomes.extend(backtest_symbol(symbol,tf,candles,"crypto","Phemex Futures"))
                 lookback=max(2,min(30,(REPLAY_WINDOW_MS//TF_MS[tf])+1))
                 for end in range(max(70,len(candles)-lookback+1),len(candles)+1):
                     found=[x for x in detect(symbol,tf,candles[:end]) if x.get("id")]
                     for item in found:
                         item["id"]="PHEMEX-"+item["id"]
-                        item["source"]="Phemex Perpetual Futures"
+                        item["source"]="Phemex Futures"
                         item["asset_class"]="crypto"
                     results.extend(found)
             except Exception as exc:
-                errors.append({"source":"Phemex Perpetual Futures","symbol":symbol,"timeframe":tf,"error":str(exc)[:180]})
+                errors.append({"source":"Phemex Futures","symbol":symbol,"timeframe":tf,"error":str(exc)[:180]})
             time.sleep(.12)
-    # Broad non-crypto coverage through Yahoo Finance public chart data.
-    yahoo_counts={k:0 for k in YAHOO_UNIVERSE}
-    yahoo_frames=("1h","4h","1d","1w")
-    yahoo_frame_counts={tf:0 for tf in yahoo_frames}
-    for asset_class, symbols_yf in YAHOO_UNIVERSE.items():
-        for symbol in symbols_yf:
-            try:
-                hourly=yahoo_bars(symbol,"1h","60d")
-                daily=yahoo_bars(symbol,"1d","730d")
-                series={"1h":hourly,"4h":aggregate_bars(hourly,4*3_600_000),
-                        "1d":daily,"1w":aggregate_bars(daily,7*86_400_000,3*86_400_000)}
-                for tf in yahoo_frames:
-                    candles=series[tf]
-                    if len(candles)<70: continue
-                    backtest_outcomes.extend(backtest_symbol(symbol,tf,candles,asset_class,"Yahoo Finance · "+asset_class))
-                    yahoo_frame_counts[tf]+=1
-                    lookback=max(2,min(30,(REPLAY_WINDOW_MS//TF_MS[tf])+1))
-                    for end in range(max(70,len(candles)-lookback+1),len(candles)+1):
-                        found=[x for x in detect(symbol,tf,candles[:end]) if x.get("id")]
-                        for item in found:
-                            item["id"]="YF-"+item["id"]
-                            item["source"]="Yahoo Finance · "+asset_class
-                            item["asset_class"]=asset_class
-                        results.extend(found)
-                yahoo_counts[asset_class]+=1
-            except Exception as exc:
-                errors.append({"source":"Yahoo Finance","asset_class":asset_class,"symbol":symbol,"error":str(exc)[:180]})
-            time.sleep(.06)
-    # Replayed candles can rediscover the same setup; keep one record per stable signal ID.
     results=list({x["id"]:x for x in results if x.get("id")}.values())
     results.sort(key=lambda x:x["activated_at"],reverse=True)
-    total_symbols=binance_count+len(phemex_symbols)
-    payload={"updated_at":datetime.now(timezone.utc).isoformat(),"source":"Binance Spot + Phemex Perpetual Futures + Yahoo Finance public chart data",
-             "universe":"Top 25 non-stablecoin Binance USDT spot pairs by quote volume + top 10 by turnover among first 15 eligible Phemex contracts + curated Yahoo Finance symbols: 11 equities/ETFs, 5 commodities, 3 forex pairs, 3 indices",
-             "timeframes":{"Binance Spot":list(BINANCE_FRAMES),"Phemex Perpetual Futures":list(PHEMEX_FRAMES),"Yahoo Finance":list(yahoo_frames)},"symbols_scanned":total_symbols+sum(yahoo_counts.values()),"frames_scanned":binance_count*len(BINANCE_FRAMES)+len(phemex_symbols)*len(PHEMEX_FRAMES)+sum(yahoo_frame_counts.values()),
-             "binance_symbols_scanned":binance_count,"phemex_symbols_scanned":len(phemex_symbols),"yahoo_symbols_scanned":yahoo_counts,"yahoo_timeframes_scanned":yahoo_frame_counts,
-             "opportunities":results,"backtest_stats":summarize_backtests(backtest_outcomes),"backtest_sample_count":len(backtest_outcomes),"errors":errors[:50],
-             "limitations":["Each timeframe is analyzed independently; no higher-timeframe confirmation gate.",
-             "Yahoo Finance adds equities, ETFs, commodities, forex and indices on 1h, 4h, 1d and 1w. Its public chart endpoint is unofficial and may be delayed, rate-limited or unavailable; failures are reported per symbol.",
-             "Both long and short setups are evaluated with equal priority; sorted by activation time.",
-             "Historical OB/OTE backtest uses closed OHLC bars, next 100 bars maximum, entry-zone touch before exit, and stop-first handling when TP/SL occur in the same candle. Backtest estimates are not guarantees; no orders are sent.",
-             "GitHub Actions schedule is nominally every 5 minutes and is not guaranteed real-time."]}
+    payload={"updated_at":datetime.now(timezone.utc).isoformat(),"source":"Phemex Futures API",
+             "universe":"Todos los contratos perpetuos activos del catálogo oficial de Phemex; sin límite artificial ni filtro por volumen.",
+             "timeframes":{"Phemex Futures":list(PHEMEX_FRAMES)},"symbols_scanned":len(symbols),
+             "frames_scanned":len(symbols)*len(PHEMEX_FRAMES),"phemex_symbols_scanned":len(symbols),
+             "opportunities":results,"backtest_stats":summarize_backtests(backtest_outcomes),
+             "backtest_sample_count":len(backtest_outcomes),"errors":errors[:100],
+             "limitations":["Solo contratos perpetuos activos de Phemex; no spot, otros exchanges ni mercados tradicionales.",
+             "La cobertura depende del histórico OHLCV publicado por Phemex; los fallos se registran por contrato.",
+             "Cada temporalidad se analiza de forma independiente; no aplica aún una compuerta multi-temporal.",
+             "El backtest OB/OTE usa velas cerradas y no garantiza resultados ni envía órdenes.",
+             "GitHub Actions se programa nominalmente cada 5 minutos; no garantiza tiempo real."]}
     os.makedirs("trading/data",exist_ok=True)
     with open("trading/data/opportunities.json","w",encoding="utf-8") as f: json.dump(payload,f,ensure_ascii=False,separators=(",",":"))
-    print("Scanned",binance_count,"Binance spot +",len(phemex_symbols),"Phemex perpetual +",sum(yahoo_counts.values()),"Yahoo Finance symbols /",binance_count*len(BINANCE_FRAMES)+len(phemex_symbols)*len(FRAMES)+sum(yahoo_frame_counts.values()),"symbol-timeframe combinations; activated:",len(results),"errors:",len(errors))
+    print("Scanned",len(symbols),"Phemex perpetual futures contracts across",len(PHEMEX_FRAMES),"timeframes; activated:",len(results),"errors:",len(errors))
 if __name__=="__main__": main()
