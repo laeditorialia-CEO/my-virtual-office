@@ -479,7 +479,7 @@ def main():
              "mtf_gate":{"enabled":True,"version":2,"context":["4h","1h"],"confirmation":"15m BOS o barrido de liquidez reciente","execution":["5m","1m"],"require_context_alignment":True,"historical_backtest_uses_same_gate":True},
              "errors":errors[:100],
              "limitations":["Solo contratos perpetuos activos de Phemex; no spot, otros exchanges ni mercados tradicionales.",
-             "El universo completo se recorre en lotes rotatorios de hasta 3 contratos por ejecución; la cobertura total requiere varios ciclos.",
+             "El universo completo se recorre en lotes rotatorios de hasta 15 contratos por ejecución; la cobertura total requiere varios ciclos.",
              "La cobertura se registra por contrato y solo cuenta como completa cuando los siete marcos han devuelto histórico suficiente.",
              "Las probabilidades de 5m/1m se recalculan con backtest histórico que aplica la misma compuerta 4H/1H, 15m y 5m/1m sin datos futuros.",
              "Las probabilidades históricas se agregan por patrón, temporalidad de ejecución y dirección; exigen 30 resultados cerrados.",
