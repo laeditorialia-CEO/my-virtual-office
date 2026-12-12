@@ -132,7 +132,7 @@ Deno.serve(async(req:Request)=>{
           winRate=Number(bt.win_rate);rr=Number(bt.realized_rr);rankSource="backtest";
         }
         return Number.isFinite(winRate)&&winRate>=0&&winRate<=100&&Number.isFinite(rr)&&rr>0?{o,winRate,rr,rankSource}:null;
-      }).filter(Boolean).sort((a:any,b:any)=>b.winRate-a.winRate||b.rr-a.rr||new Date(b.o.activated_at||b.o.created_at||0).getTime()-new Date(a.o.activated_at||a.o.created_at||0).getTime());
+      }).filter(Boolean).sort((a:any,b:any)=>b.winRate-a.winRate||b.rr-a.rr||new Date(b.o.signal_snapshot?.activated_at||b.o.observed_at||b.o.created_at||0).getTime()-new Date(a.o.signal_snapshot?.activated_at||a.o.observed_at||a.o.created_at||0).getTime());
       const seen=new Set<string>();
       const ranked=rankedSorted.filter((v:any)=>{const key=[v.o.asset_class||"crypto",v.o.symbol,v.o.timeframe,v.o.side,v.o.pattern].join("|");if(seen.has(key))return false;seen.add(key);return true;}).slice(0,20);
       const rankedIds=new Map(ranked.map((v:any,i:number)=>[v.o.id,{rank:i+1,probability:v.winRate,rr:v.rr,source:v.rankSource}]));
