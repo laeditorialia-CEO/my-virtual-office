@@ -352,6 +352,30 @@ window.addEventListener("trading-top20-membership",async event=>{
  }
 });
 
+window.getTradingSignalStats=(pattern,timeframe,side,symbol)=>{
+ const owner=String(user?.id||"");
+ const wantedSymbol=String(symbol||"").trim().toUpperCase();
+ if(!owner||!wantedSymbol)return {sample_size:0,win_rate:null,realized_rr:null,average_r:null};
+ const rows=(cache.top20History||[]).filter(h=>
+  String(h.owner_id||"")===owner&&
+  String(h.symbol||"").trim().toUpperCase()===wantedSymbol&&
+  String(h.pattern||"")===String(pattern||"")&&
+  String(h.timeframe||"")===String(timeframe||"")&&
+  String(h.side||"").toLowerCase()===String(side||"").toLowerCase()&&
+  (h.outcome==="won"||h.outcome==="lost")
+ ).filter(h=>{
+  const r=Number(h.outcome_r);
+  return Number.isFinite(r)&&((h.outcome==="won"&&r>0)||(h.outcome==="lost"&&r<0));
+ });
+ const wins=rows.filter(h=>h.outcome==="won").map(h=>Number(h.outcome_r));
+ const losses=rows.filter(h=>h.outcome==="lost").map(h=>Math.abs(Number(h.outcome_r)));
+ const sample=wins.length+losses.length;
+ const avgWin=wins.length?wins.reduce((a,b)=>a+b,0)/wins.length:null;
+ const avgLoss=losses.length?losses.reduce((a,b)=>a+b,0)/losses.length:null;
+ const rr=avgWin!==null&&avgLoss!==null&&avgLoss>0?avgWin/avgLoss:null;
+ const averageR=sample?([...wins,...losses.map(x=>-x)].reduce((a,b)=>a+b,0)/sample):null;
+ return {sample_size:sample,win_rate:sample?100*wins.length/sample:null,realized_rr:rr,average_r:averageR,min_sample:30};
+};
 function getBestScannerIdeas(rows){
  const ranked=(rows||[]).map(o=>{
   const st=window.getTradingSignalStats?window.getTradingSignalStats(o.pattern,o.timeframe,String(o.side||"").toLowerCase(),o.symbol):{sample_size:0};
