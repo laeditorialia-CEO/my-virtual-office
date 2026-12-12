@@ -356,9 +356,31 @@ window.getTradingSignalStats=(pattern,timeframe,side,symbol)=>{
  const averageR=sample?([...wins,...losses.map(x=>-x)].reduce((a,b)=>a+b,0)/sample):null;
  return {sample_size:sample,win_rate:sample?100*wins.length/sample:null,realized_rr:rr,average_r:averageR,min_sample:30};
 };
+window.getTradingStrategyStats=(pattern,timeframe,side)=>{
+ const owner=String(user?.id||"");
+ if(!owner)return {sample_size:0,win_rate:null,realized_rr:null,average_r:null,min_sample:30};
+ const rows=(cache.top20History||[]).filter(h=>
+  String(h.owner_id||"")===owner&&
+  String(h.pattern||"")===String(pattern||"")&&
+  String(h.timeframe||"")===String(timeframe||"")&&
+  String(h.side||"").toLowerCase()===String(side||"").toLowerCase()&&
+  (h.outcome==="won"||h.outcome==="lost")
+ ).filter(h=>{
+  const r=Number(h.outcome_r);
+  return Number.isFinite(r)&&((h.outcome==="won"&&r>0)||(h.outcome==="lost"&&r<0));
+ });
+ const wins=rows.filter(h=>h.outcome==="won").map(h=>Number(h.outcome_r));
+ const losses=rows.filter(h=>h.outcome==="lost").map(h=>Math.abs(Number(h.outcome_r)));
+ const sample=wins.length+losses.length;
+ const sumWin=wins.reduce((a,b)=>a+b,0),sumLoss=losses.reduce((a,b)=>a+b,0);
+ const avgWin=wins.length?sumWin/wins.length:null,avgLoss=losses.length?sumLoss/losses.length:null;
+ return {sample_size:sample,win_rate:sample?100*wins.length/sample:null,
+  realized_rr:avgWin!==null&&avgLoss!==null&&avgLoss>0?avgWin/avgLoss:null,
+  average_r:sample?(sumWin-sumLoss)/sample:null,min_sample:30};
+};
 function getBestScannerIdeas(rows){
  const ranked=(rows||[]).map(o=>{
-  const st=window.getTradingSignalStats?window.getTradingSignalStats(o.pattern,o.timeframe,String(o.side||"").toLowerCase(),o.symbol):{sample_size:0};
+  const st=window.getTradingStrategyStats?window.getTradingStrategyStats(o.pattern,o.timeframe,String(o.side||"").toLowerCase()):{sample_size:0};
   const key=["strategy",o.pattern,o.timeframe,String(o.side||"").toLowerCase()].join("|");
   const bt=window.tradingBacktestStats?.[key]||null;
   const liveSample=Number(st?.sample_size||0),liveWin=Number(st?.win_rate),liveRR=Number(st?.realized_rr),liveExp=Number(st?.average_r);
