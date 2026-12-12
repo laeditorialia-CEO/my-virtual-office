@@ -42,7 +42,10 @@ Deno.serve(async (req: Request) => {
   // The function is intended for server-to-server calls from mvo-job-runner only.
   // Keep verify_jwt enabled and additionally require the exact server-side service key.
   const bearer = req.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1] || "";
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  const secretKeysRaw = Deno.env.get("SUPABASE_SECRET_KEYS");
+  let secretKeys: Record<string, string> = {};
+  try { secretKeys = secretKeysRaw ? JSON.parse(secretKeysRaw) : {}; } catch { return json({ ok: false, error: "server_auth_not_configured" }, 503); }
+  const serviceKey = secretKeys.default || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
   if (!serviceKey || !bearer || !constantTimeEqual(bearer, serviceKey)) {
     return json({ ok: false, error: "unauthorized" }, 401);
   }
