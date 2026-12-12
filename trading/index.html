@@ -409,7 +409,26 @@ function oppCard(o){
  const stopText=stopValid?priceText(stop)+" (−"+pctText(riskPct)+")":priceText(stop)+" · porcentaje no calculable: revisa entrada/dirección";
  return '<article class="item"><div class="item-head"><div><strong>'+esc(o.symbol)+' · '+esc(side.toUpperCase())+'</strong><div><span class="tag">'+esc(tfLabel[o.timeframe]||o.timeframe)+'</span><span class="tag">'+esc(o.asset_class)+'</span><span class="tag">'+esc(o.status)+'</span></div></div><strong class="good">'+(o.risk_reward?'R:R objetivo 1:'+esc(o.risk_reward):"R:R n/d")+'</strong></div><p>Entrada: '+priceText(entryMin)+' – '+priceText(entryMax)+' · Stop Loss: '+stopText+'</p><p>Take Profit: '+(targetText||"Sin objetivos registrados")+'</p><p>'+esc(o.rationale||"Sin justificación añadida.")+'</p>'+(o.setup&&Object.values(o.setup).some(Boolean)?'<p>OB: '+esc(o.setup.order_block||"—")+' · OTE: '+esc(o.setup.ote_zone||"—")+' · Liquidez: '+esc(o.setup.liquidity||"—")+' · EMA20/50/200: '+esc([o.setup.ema20,o.setup.ema50,o.setup.ema200].map(x=>x??"—").join(" / "))+' · Riesgo: '+esc(o.setup.risk_percent??"n/d")+'% · Estado emocional: '+esc(o.setup.emotional_state||"n/d")+'</p>':"") +((o.status==="watching"||o.status==="triggered")?'<button class="btn secondary" data-close="'+o.id+'">Registrar resultado</button>':"")+'</article>';
 }
-$("opportunityList").addEventListener("click",async e=>{const b=e.target.closest("[data-close]");if(!b)return;const id=b.dataset.close;const choice=prompt("Resultado: escribe won, lost, invalidated o expired");if(!["won","lost","invalidated","expired"].includes(choice))return;const r=prompt("Resultado en R (ej. 3 para +3R o -1 para -1R). Déjalo vacío si no se conoce.");const value=r===""||r===null?null:Number(r);const update={status:choice,resolved_at:new Date().toISOString(),outcome_r:Number.isFinite(value)?value:null,updated_at:new Date().toISOString()};const {error}=await client.from("trading_opportunities").update(update).eq("id",id);if(error){alert(error.message);return;}const {error:eventError}=await client.from("trading_opportunity_events").insert({owner_id:user.id,opportunity_id:id,event_type:choice==="won"?"take_profit_1":choice==="lost"?"stop_loss":choice, outcome_r:update.outcome_r,details:{recorded_manually:true}});if(eventError)alert("Resultado guardado; no se pudo añadir el evento: "+eventError.message);await loadData();});
+$("opportunityList").addEventListener("click",async e=>{
+ const b=e.target.closest("[data-close]");if(!b)return;
+ const id=b.dataset.close,scanner=cache.scanner.find(o=>o.id===id);
+ if(scanner){if(!scanner.dbId){alert("Esta señal aún no está guardada en tu historial. No se puede registrar un resultado.");return;}await window.recordScannerOutcome(scanner.dbId);return;}
+ const choice=prompt("Resultado: escribe won, lost, invalidated o expired");
+ if(!["won","lost","invalidated","expired"].includes(choice))return;
+ let outcome=null;
+ if(choice==="won"||choice==="lost"){
+  const raw=prompt("Resultado neto en R (ej. +2 para victoria o -1 para pérdida)");
+  if(raw===null||raw.trim()===""||!Number.isFinite(Number(raw))){alert("Introduce el resultado neto en R.");return;}
+  outcome=Number(raw);
+  if((choice==="won"&&outcome<=0)||(choice==="lost"&&outcome>=0)){alert("El signo del resultado no coincide con la clasificación.");return;}
+ }
+ const update={status:choice,resolved_at:new Date().toISOString(),outcome_r:outcome,updated_at:new Date().toISOString()};
+ const {error}=await client.from("trading_opportunities").update(update).eq("id",id).eq("owner_id",user.id);
+ if(error){alert(error.message);return;}
+ const {error:eventError}=await client.from("trading_opportunity_events").insert({owner_id:user.id,opportunity_id:id,event_type:"manual_note",outcome_r:outcome,details:{recorded_manually:true}});
+ if(eventError)alert("Resultado guardado; no se pudo añadir el evento de auditoría: "+eventError.message);
+ await loadData();
+});
 $("diaryForm").onsubmit=async e=>{
  e.preventDefault();const v=Object.fromEntries(new FormData(e.target).entries());
  const entry=Number(v.entry_price),qty=Number(v.quantity),fees=Number(v.fees||0),stop=v.stop_loss?Number(v.stop_loss):null;
